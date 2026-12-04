@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#161712">
+    <meta name="description" content="Cross Fire and Water beams to defend an alchemical core in a 3D tower defense prototype.">
+    <title>Prism Ward</title>
+  </head>
+  <body>
+    <main class="game">
+      <header class="topbar">
+        <h1>Prism <em>Ward</em></h1>
+        <dl class="scoreboard" aria-label="Wave status">
+          <div><dt>Core</dt><dd id="core">5<span> / 5</span></dd></div>
+          <div><dt>Banished</dt><dd id="banished">0<span> / 12</span></dd></div>
+          <div><dt>Wave</dt><dd id="phase">Ready</dd></div>
+        </dl>
+      </header>
+
+      <section class="arena" aria-label="Game board" tabindex="0">
+        <div class="board-key" aria-hidden="true">
+          <span><i class="entry-key"></i> Entry</span>
+          <span><i class="core-key"></i> Core</span>
+          <span id="steam-key" hidden><i class="steam-key"></i> Steam Burst</span>
+        </div>
+        <div id="viewport"></div>
+        <div id="site-hotspots"></div>
+        <div class="view-controls" aria-label="Camera zoom">
+          <button type="button" class="minor" id="zoom-out" aria-label="Zoom out" disabled>−</button>
+          <button type="button" class="minor" id="zoom-in" aria-label="Zoom in">+</button>
+        </div>
+        <div id="site-menu" class="site-menu" role="group" aria-labelledby="site-name" hidden>
+          <h2 id="site-name"></h2>
+          <div class="build-options" id="build-options">
+            <button type="button" class="minor build-tower" data-element="fire" aria-label="Build Fire tower">
+              <span class="fire-symbol" aria-hidden="true"></span>
+              <span>Fire</span>
+            </button>
+            <button type="button" class="minor build-tower" data-element="water" aria-label="Build Water tower">
+              <span class="water-symbol" aria-hidden="true"></span>
+              <span>Water</span>
+            </button>
+          </div>
+          <p id="reaction-hint" hidden>Steam Burst at the marked crossing.</p>
+          <p id="build-limit" hidden>Remove a tower to build here.</p>
+          <div id="tower-actions" class="tower-actions" hidden>
+            <button type="button" class="minor" id="rotate">Rotate <kbd>R</kbd></button>
+            <button type="button" class="minor" id="lift">Remove</button>
+          </div>
+        </div>
+        <p id="board-error" class="board-error" hidden>WebGL 2 is required to display the board.</p>
+      </section>
+
+      <footer class="toolbar">
+        <p class="status" id="status" role="status">Select a marked site to build. Zoom in to pan.</p>
+        <div class="wave-controls">
+          <span id="supply"></span>
+          <button type="button" class="primary" id="wave">Start wave</button>
+          <button type="button" class="minor reset" id="reset">Reset</button>
+        </div>
+      </footer>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

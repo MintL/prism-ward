@@ -1,0 +1,96 @@
+# Prism Ward
+
+Core Concept, Enemies, and Elemental Reactions
+
+Prism Ward is a real-time tower defense game about an alchemist defending a core with a ward drawn in light. The game takes place on a flat grid presented as a 3D tabletop. Enemies follow set paths and drain the core’s energy if they reach it. The player places crystals in engraved stone pedestals and rotates them during waves.
+
+## Camera and Board
+
+Use a fixed, high orthographic camera with a slight tilt. The player can see the tops of the tiles and enough of each model to read its shape and facing. Keep pedestals low, draw beams close to the floor, and mark active and previewed crossings on their tiles. The enemy route and crossing markers should stay visible during combat.
+
+Build the first board with simple 3D shapes. A faceted crystal on a squat base reads as a tower, a broad shield shows which way its bearer faces, and a translucent shell with smaller forms inside identifies the Glass Splitter.
+
+## Beam Placement and Rotation
+
+Each pedestal projects a straight beam along a row or column and affects enemies along its length. Turn a pedestal 90 degrees to change which tiles it covers. When two beams cross at a right angle, their elements create a reaction on that tile. Some reactions spread along the path or travel with an enemy.
+
+A beam aimed down a straight path covers a long stretch of the enemy route. Turning the same beam across another can trade that coverage for a reaction at a bend. For example, fire Lightning down the lane to strike incoming enemies, then rotate it across Water when a soaked pack reaches the bend and let the spark jump through the group.
+
+## Enemy Roster
+
+The enemies are escaped constructs and spirits from the alchemist’s workshop. Their bodies and movement give players a clue about how to fight them before they reach the ward.
+
+| Enemy | Behavior and visual cue | What it asks of the player |
+| --- | --- | --- |
+| Clay Construct | A plain clay body and a steady walk. | Aim down a straightaway and learn how much damage sustained beam coverage can do. |
+| Stone Golem | A heavy walker with stone armor plates that visibly chip away under Earth. | Choose where to strip its armor and where to deal damage to the exposed golem. |
+| Shieldbearer | A broad shield turns with the bearer and blocks beams coming from the front. | Aim at its side or rear as it rounds a bend, or use Grounding to drop the shield briefly. |
+| Glass Splitter | Smaller creatures move visibly inside a glass shell. They scatter along the path when it breaks. | Choose where to break the shell so the fragments emerge near a crossing that can catch them. |
+| Wraith | A translucent spirit that becomes solid for a short time when it enters any active beam crossing. | Use the crossing to expose it, then aim ordinary beams along the next stretch of path. Flash Reveal extends the time it stays solid. |
+
+### First Enemy Playtest
+
+Start with Clay Constructs and Glass Splitters on a path with a straightaway and a bend. Let the player use Fire down the straightaway against the constructs, then turn it toward the bend when a Splitter approaches. A Fire and Earth crossing can leave a pool of Magma that keeps damaging the smaller creatures after the shell breaks. Watch whether players recognize the Splitter in time and deliberately choose where to break it.
+
+## The Eight Elements
+
+The beam shows what its crystal carries. Before a rotation, preview the new beam path and crossing tile. When the reaction starts, show the elements combining on the board.
+
+| Element | Beam effect | Visual cue |
+| --- | --- | --- |
+| Fire | Burns enemies while they occupy the beam. | Embers and heat shimmer |
+| Water | Soaks enemies. They stay wet after leaving the beam. | Droplets and wet footprints |
+| Ice | Slows enemies while they occupy the beam. | Frost along the beam and on enemies |
+| Lightning | Strikes enemies as they enter the beam. | Sharp, branching sparks |
+| Earth | Abrades enemy armor. | Grains of stone and chips of armor |
+| Wind | Shoves enemies backward along their route. | A visible rush of air |
+| Nature | Briefly roots enemies when they enter the beam. | Seeds and curling roots |
+| Light | Marks a weak spot. The next damaging hit gets a bonus. | Bright motes that settle on the mark |
+
+## Mixed Element Reactions
+
+Each pair creates the same reaction whichever beam is horizontal. The direction of a beam still matters when the reaction follows it, as with Flame Jet and Spray.
+
+| Crossing | Reaction | Effect |
+| --- | --- | --- |
+| Fire + Water | Steam Burst | An enemy entering the crossing releases scalding steam that damages nearby enemies. |
+| Fire + Ice | Thermal Shock | The sudden temperature change deals a burst of damage that bypasses armor. |
+| Fire + Lightning | Plasma | An arc latches onto an enemy and grows more damaging while it stays on the crossing. |
+| Fire + Earth | Magma | A molten pool keeps burning enemies for a while after either beam rotates away. |
+| Fire + Wind | Flame Jet | Fire shoots from the crossing in the Wind beam’s firing direction, hitting enemies lined up downwind. |
+| Fire + Nature | Wildfire | Burning vines cling to enemies and spread fire to others they brush past. |
+| Fire + Light | Searing Brand | Light burns a mark into the enemy. The next hit releases a burst of heat. |
+| Water + Ice | Flash Freeze | Soaked enemies briefly freeze solid when they enter the crossing. |
+| Water + Lightning | Chain Lightning | A spark jumps from an enemy at the crossing to nearby soaked enemies. |
+| Water + Earth | Mud | The first enemy churns up the ground. Enemies following it sink deeper and move more slowly. |
+| Water + Wind | Spray | Wind carries droplets downwind, soaking enemies outside the Water beam. |
+| Water + Nature | Germination | A wet seed sticks to an enemy and sprouts farther down the path, rooting it in place. |
+| Water + Light | Rainbow | Water fans out the Light beam and marks enemies across several nearby tiles. |
+| Ice + Lightning | Shatter | Lightning cracks the ice on a chilled enemy, ending the slow early for a burst of damage. |
+| Ice + Earth | Frost Heave | Frozen ground buckles under heavy enemies, lifting and dropping them for damage. |
+| Ice + Wind | Ice Slick | A gust slides enemies backward farther than a Wind beam can shove them on its own. |
+| Ice + Nature | Frost Thorns | Frozen roots snap into sharp thorns and damage the enemy when it breaks free. |
+| Ice + Light | Ice Lens | An ice crystal focuses Light down the lane, marking the lead enemy. |
+| Lightning + Earth | Grounding | The earth carries away the charge and briefly drops an enemy’s shield, opening it to hits from any direction. |
+| Lightning + Wind | Thunderclap | A shock wave pushes enemies away from the crossing. Enemies ahead move toward the core. |
+| Lightning + Nature | Live Wire | Conductive roots link a group. Damage to one linked enemy is partly shared with the others. |
+| Lightning + Light | Flash Reveal | A flash keeps wraiths solid longer than an ordinary crossing, giving downstream beams more time to hit them. |
+| Earth + Wind | Sandstorm | Wind blasts grit across the surrounding tiles, stripping armor from a group. |
+| Earth + Nature | Bramble Wall | Roots bind rubble into a barricade. Enemies break through it before advancing. |
+| Earth + Light | Crystal Splinters | When an enemy’s armor breaks at the crossing, bright shards mark enemies behind it. |
+| Wind + Nature | Seed Gust | Wind scatters seeds downwind. They take root where they land and snare enemies that step on them. |
+| Wind + Light | Glowing Dust | Wind shoves enemies and sweeps Light’s motes downstream, marking enemies the motes touch. |
+| Nature + Light | Overgrowth | Concentrated light spreads roots onto nearby path tiles, pinning groups around a bend or switchback. |
+
+## Same Element Reactions
+
+| Crossing | Reaction | Effect |
+| --- | --- | --- |
+| Fire + Fire | Inferno | Each enemy killed on the crossing feeds the flames for the next enemy. |
+| Water + Water | Flood | A surge washes away temporary enemy buffs, such as a speed boost. |
+| Ice + Ice | Deep Chill | Enemies stay slowed after they leave the crossing. |
+| Lightning + Lightning | Overload | The crossing stores charge while empty and releases it into the next enemy that enters. |
+| Earth + Earth | Stone Spikes | Stone spikes deal more damage to enemies that enter at higher speed. |
+| Wind + Wind | Vortex | A swirl of air pulls nearby enemies toward the crossing and bunches them up. |
+| Nature + Nature | Seed Pod | A rooted enemy drops a seed where it dies. The seed snares the next enemy to step there. |
+| Light + Light | Spotlight | The mark stays active on the crossing, so every hit gets the weak-spot bonus there. |

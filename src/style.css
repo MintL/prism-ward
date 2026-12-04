@@ -1,0 +1,171 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #f0e8d8;
+  background: #161712;
+  --muted: #bbb3a1;
+  --line: #444135;
+  --fire: #edaa6a;
+  --green: #83c4b8;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-width: 290px; }
+button { font: inherit; }
+:is(button, .arena):focus-visible { outline: 2px solid #f3c28c; outline-offset: -2px; }
+button:enabled { cursor: pointer; }
+
+.game {
+  width: min(100% - 72px, 1510px);
+  min-height: 100svh;
+  margin: auto;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+.topbar {
+  min-height: 104px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+h1, h2, p, dl, dd { margin: 0; }
+h1 {
+  font: normal clamp(2.4rem, 5vw, 4.2rem)/.95 Georgia, serif;
+  letter-spacing: -.065em;
+  white-space: nowrap;
+}
+h1 em { font-weight: normal; color: var(--fire); }
+.scoreboard { display: flex; }
+.scoreboard > div { min-width: 106px; padding: 2px 22px; border-left: 1px solid var(--line); }
+.scoreboard > div:last-child { padding-right: 0; min-width: 94px; }
+dt { color: var(--muted); font-size: .75rem; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
+dd { margin-top: 5px; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+dd span { color: var(--muted); font-size: .79em; }
+
+.arena {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  min-height: 525px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 48% 48%, #3b3426 0%, #27261d 44%, #1a1b15 76%, #161712 100%);
+}
+#viewport, #site-hotspots { position: absolute; inset: 0; }
+#viewport canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.board-key {
+  position: absolute;
+  z-index: 1;
+  left: 18px;
+  top: 20px;
+  display: flex;
+  gap: 18px;
+  color: #dfd6c6;
+  font-size: .85rem;
+  pointer-events: none;
+}
+.board-key span { display: flex; align-items: center; gap: 8px; }
+.board-key i { width: 8px; height: 8px; display: inline-block; transform: rotate(45deg); }
+.entry-key { background: var(--green); }
+.core-key { background: var(--fire); }
+.board-key .steam-key { background: #e7f6f7; border-radius: 50%; }
+.board-error { align-self: center; justify-self: center; max-width: 230px; text-align: center; z-index: 2; }
+
+#site-hotspots { pointer-events: none; }
+.site-hotspot {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.arena[data-panning] :is(#viewport canvas, .site-hotspot) { cursor: grabbing; }
+
+.view-controls { position: absolute; right: 12px; top: 12px; z-index: 2; display: flex; gap: 5px; }
+.view-controls .minor { width: 43px; padding: 0; font-size: 1.3rem; background: #222219; }
+
+.site-menu {
+  position: absolute;
+  z-index: 3;
+  width: 214px;
+  max-width: calc(100% - 20px);
+  padding: 11px;
+  border: 1px solid #856345;
+  border-radius: 8px;
+  background: #252219;
+  box-shadow: 0 8px 26px #14130eb3;
+}
+.site-menu h2 { margin: 1px 2px 9px; font: normal 1rem/1.2 Georgia, serif; color: #f5e6cf; }
+.site-menu p { margin: 8px 2px 0; color: var(--muted); font-size: .82rem; }
+.site-menu #reaction-hint { color: #d3ebed; }
+.build-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.build-tower { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.fire-symbol, .water-symbol {
+  width: 12px;
+  height: 19px;
+  flex: none;
+  clip-path: polygon(52% 0, 92% 43%, 84% 73%, 51% 100%, 12% 73%, 7% 43%);
+}
+.fire-symbol { background: linear-gradient(115deg, #ffe2a0 0%, #fcb269 54%, #bb542b 55%, #f18e49 84%); }
+.water-symbol { background: linear-gradient(115deg, #d2f3ff 0%, #77d2ee 54%, #247da2 55%, #38adc7 84%); }
+.tower-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.minor, .primary { min-height: 43px; padding: 7px 10px; border-radius: 5px; touch-action: manipulation; }
+.minor { color: #f0e8d8; background: transparent; border: 1px solid #5b5141; font-size: .88rem; }
+.minor:enabled:hover { background: #322c21; border-color: #ab855d; }
+.minor:disabled { opacity: .43; }
+kbd { font: inherit; padding: 0 .28em; margin-left: .1em; border: 1px solid #645844; border-radius: 3px; }
+.primary { color: #2f1e12; background: #eeb17b; border: 1px solid #f3bd8b; font-weight: 750; }
+.primary:enabled:hover { background: #f9c695; }
+.primary:disabled { opacity: .58; }
+.reset { padding-inline: 14px; }
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.status { color: #d3c8b3; font-size: .88rem; line-height: 1.5; }
+.wave-controls { display: flex; align-items: center; gap: 7px; }
+#wave { min-width: 125px; }
+#supply { margin-right: 8px; color: var(--muted); font-size: .8rem; white-space: nowrap; }
+
+@media (max-width: 1050px) {
+  .game { width: calc(100% - 40px); }
+  .scoreboard > div { padding-inline: 15px; min-width: 91px; }
+}
+
+@media (max-width: 710px) {
+  .game { width: calc(100% - 24px); min-height: 0; grid-template-rows: auto auto auto; }
+  .topbar { flex-wrap: wrap; gap: 12px; padding: 14px 0 12px; }
+  .scoreboard > div { min-width: 80px; padding-inline: 10px; }
+  .arena { min-height: clamp(300px, 85vw, 500px); }
+  .board-key { left: 10px; top: 15px; gap: 10px; flex-wrap: wrap; max-width: calc(100% - 115px); }
+  .view-controls { right: 5px; top: 5px; }
+  .toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
+  .wave-controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+  #wave { min-width: 0; }
+}
+
+@media (max-width: 540px) {
+  .scoreboard { width: 100%; }
+  .scoreboard > div { flex: 1; min-width: 0; }
+  .scoreboard > div:first-child { padding-left: 0; border-left: 0; }
+  .scoreboard > div:last-child { min-width: 0; }
+  .site-hotspot { width: 44px; height: 44px; }
+}
+
+.touch-controls :is(.minor, .primary) { min-height: 46px; }
+.touch-controls #rotate kbd { display: none; }

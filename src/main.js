@@ -1,4 +1,5 @@
 import './style.css';
+import { gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
 import { Ward, coreCapacity, directions, elements, sites, towerLimit, waveSize } from './ward.js';
@@ -6,14 +7,34 @@ import { Ward, coreCapacity, directions, elements, sites, towerLimit, waveSize }
 const arena = document.querySelector('.arena');
 const viewport = document.querySelector('#viewport');
 const hotspots = document.querySelector('#site-hotspots');
-const menu = document.querySelector('#site-menu');
-const siteName = document.querySelector('#site-name');
 const buildOptions = document.querySelector('#build-options');
-const buildButtons = [...buildOptions.querySelectorAll('button')];
-const buildLimit = document.querySelector('#build-limit');
-const reactionHint = document.querySelector('#reaction-hint');
-const steamKey = document.querySelector('#steam-key');
-const towerActions = document.querySelector('#tower-actions');
+const tree = document.querySelector('#tree');
+const branches = document.querySelector('#branches');
+document.querySelectorAll('[data-icon]').forEach((node) => {
+  node.innerHTML = icon(node.dataset.icon);
+  if (node.matches('button')) node.setAttribute('aria-label', node.title);
+});
+const buildButtons = specimens.map((specimen) => {
+  const [name, color] = specimen;
+  const element = name.toLowerCase();
+  const available = Object.hasOwn(elements, element);
+  const button = document.createElement('button');
+  button.dataset.element = element;
+  button.style.setProperty('--gem', color);
+  button.title = available ? `Build ${name} tower` : `${name} tower · locked`;
+  button.setAttribute('aria-label', button.title);
+  button.innerHTML = `${gem(specimen)}<span>${name}</span>${available ? '' : icon('lock')}`;
+  buildOptions.append(button);
+  const node = document.createElement('div');
+  node.className = 'research-node';
+  node.innerHTML = `${gem(specimen)}<span>${name}</span>${icon('lock')}`;
+  node.setAttribute('aria-label', `${name} research locked`);
+  branches.append(node);
+  return button;
+});
+document.querySelector('#skills').addEventListener('click', () => tree.showModal());
+document.querySelector('#close-tree').addEventListener('click', () => tree.close());
+let armed = null;
 const rotate = document.querySelector('#rotate');
 const lift = document.querySelector('#lift');
 const zoomIn = document.querySelector('#zoom-in');
@@ -26,6 +47,7 @@ const phase = document.querySelector('#phase');
 const status = document.querySelector('#status');
 const supply = document.querySelector('#supply');
 const ui = { selected: -1, hovered: -1, previewRotation: false, previewElement: 'fire' };
+const readyHint = status.textContent;
 let board;
 let ward = new Ward();
 
@@ -41,7 +63,7 @@ const siteButtons = sites.map((_, index) => {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'site-hotspot';
-  button.setAttribute('aria-controls', 'site-menu');
+  button.setAttribute('aria-controls', 'shelf');
   button.addEventListener('click', (event) => selectSite(index, event.detail === 0));
   button.addEventListener('contextmenu', (event) => rightClick(event, index));
   button.addEventListener('pointerenter', (event) => {
@@ -54,34 +76,6 @@ const siteButtons = sites.map((_, index) => {
   return button;
 });
 
-function positionMenu() {
-  if (menu.hidden || !board) return;
-  const { x, y, visible } = board.sitePosition(ui.selected);
-  if (!visible) {
-    closeSite();
-    return;
-  }
-  const { offsetWidth: width, offsetHeight: height } = menu;
-  const { clientWidth: areaWidth, clientHeight: areaHeight } = arena;
-  const edge = 10;
-  const gap = 29;
-  let left = x + gap;
-  let top = y - height / 2;
-  const fitsRight = left + width <= areaWidth - edge;
-  const fitsLeft = x - gap - width >= edge;
-  if (areaWidth <= 540 || (!fitsRight && !fitsLeft)) {
-    left = x - width / 2;
-    top = y > areaHeight / 2 ? y + gap : y - gap - height;
-    if (top < edge || top + height > areaHeight - edge) {
-      top = y - gap - height >= edge ? y - gap - height : y + gap;
-    }
-  } else if (!fitsRight) {
-    left = x - gap - width;
-  }
-  menu.style.left = `${Math.max(edge, Math.min(left, areaWidth - width - edge))}px`;
-  menu.style.top = `${Math.max(edge, Math.min(top, areaHeight - height - edge))}px`;
-}
-
 function layoutBoard() {
   if (!board) return;
   siteButtons.forEach((button, index) => {
@@ -92,57 +86,58 @@ function layoutBoard() {
   });
   zoomIn.disabled = !board.canZoomIn;
   zoomOut.disabled = !board.canZoomOut;
-  positionMenu();
 }
 
 function updateControls() {
   wave.disabled = reset.disabled = !board;
   supply.textContent = `${ward.towers.size} / ${towerLimit} towers`;
-  steamKey.hidden = ward.crossings.size === 0;
   siteButtons.forEach((button, index) => {
     const tower = ward.towers.get(index);
     button.disabled = !board;
-    button.setAttribute('aria-expanded', String(ui.selected === index));
+    button.setAttribute('aria-pressed', String(ui.selected === index));
     const description = tower ? `${elements[tower.element]} tower, facing ${directions[tower.facing].label}` : 'Empty build site';
     button.setAttribute('aria-label', `${sites[index].name}, ${description}`);
   });
-  menu.hidden = ui.selected < 0;
-  if (menu.hidden) return;
-  const tower = ward.towers.get(ui.selected);
-  siteName.textContent = tower
-    ? `${sites[ui.selected].name} · ${elements[tower.element]} · ${directions[tower.facing].label}`
-    : sites[ui.selected].name;
-  towerActions.hidden = !tower;
-  buildOptions.hidden = Boolean(tower);
-  const atLimit = ward.towers.size >= towerLimit;
-  buildButtons.forEach((button) => { button.disabled = atLimit; });
-  buildLimit.hidden = Boolean(tower) || !atLimit;
-  updateReactionHint();
+  const selected = ward.towers.get(ui.selected);
+  rotate.disabled = lift.disabled = !selected;
+  for (const button of buildButtons) {
+    const { element } = button.dataset;
+    button.disabled = !board || !elements[element] || ward.towers.size >= towerLimit;
+    button.setAttribute('aria-pressed', String(armed === element));
+  }
 }
 
-function updateReactionHint() {
-  const site = sites[ui.selected];
-  const canBuild = site && !ward.towers.has(ui.selected) && ward.towers.size < towerLimit;
-  reactionHint.hidden = !canBuild || !ward.previewCrossing(ui.selected, site.facing, ui.previewElement);
-  positionMenu();
+function place(index, element) {
+  if (!ward.build(index, element)) return;
+  armed = null;
+  ui.selected = index;
+  status.textContent = `${elements[element]} · ${sites[index].name}${ward.crossings.size ? ' · Steam Burst' : ''}`;
+  updateControls();
 }
 
 function closeSite(restoreFocus = false) {
-  if (ui.selected < 0) return;
+  armed = null;
+  status.textContent = readyHint;
   const button = siteButtons[ui.selected];
   ui.selected = -1;
   ui.previewRotation = false;
   updateControls();
-  if (restoreFocus && !button.hidden) button.focus({ preventScroll: true });
+  if (restoreFocus && button && !button.hidden) button.focus({ preventScroll: true });
 }
 
 function selectSite(index, focusAction = false) {
+  if (index >= 0 && armed && !ward.towers.has(index)) {
+    place(index, armed);
+    return;
+  }
   if (index < 0 || index === ui.selected) {
     closeSite(focusAction);
     return;
   }
   ui.previewRotation = false;
+  armed = null;
   ui.selected = index;
+  status.textContent = ward.towers.has(index) ? `${sites[index].name} · ${elements[ward.towers.get(index).element]}` : `${sites[index].name} · Choose a tower`;
   ui.previewElement = [...ward.towers.values()][0]?.element === 'fire' ? 'water' : 'fire';
   updateControls();
   if (focusAction) {
@@ -166,11 +161,12 @@ function rightClick(event, index) {
 }
 
 function updateScore() {
-  core.firstChild.nodeValue = ward.core;
-  core.lastChild.textContent = ` / ${coreCapacity}`;
-  banished.firstChild.nodeValue = ward.banished;
-  banished.lastChild.textContent = ` / ${waveSize}`;
-  [phase.textContent, wave.textContent] = phaseLabels[ward.phase];
+  core.textContent = `${ward.core}/${coreCapacity}`;
+  banished.textContent = `${ward.banished}/${waveSize}`;
+  const [state, action] = phaseLabels[ward.phase];
+  phase.textContent = state;
+  wave.querySelector('span').textContent = action;
+  wave.querySelector('i').innerHTML = icon(ward.phase === 'running' ? 'pause' : 'play');
 }
 
 try {
@@ -183,11 +179,6 @@ try {
 }
 
 if (board) {
-  if (window.matchMedia('(pointer: coarse)').matches) {
-    document.documentElement.classList.add('touch-controls');
-    status.textContent = 'Tap a site to build. Pinch or use the buttons to zoom.';
-  }
-  const readyStatus = status.textContent;
   layoutBoard();
   bindCameraInput(arena, board, () => {
     ui.hovered = -1;
@@ -202,27 +193,22 @@ if (board) {
   board.canvas.addEventListener('pointerleave', () => { ui.hovered = -1; });
   board.canvas.addEventListener('click', (event) => selectSite(board.siteAt(event.clientX, event.clientY)));
   board.canvas.addEventListener('contextmenu', (event) => rightClick(event, board.siteAt(event.clientX, event.clientY)));
-  document.addEventListener('click', (event) => {
-    if (!arena.contains(event.target)) closeSite();
-  });
-
   for (const button of buildButtons) {
     const { element } = button.dataset;
-    function preview() {
-      ui.previewElement = element;
-      updateReactionHint();
-    }
+    if (!elements[element]) continue;
+    const preview = () => { if (!armed) ui.previewElement = element; };
     button.addEventListener('focus', preview);
-    button.addEventListener('pointerenter', (event) => {
-      if (event.pointerType === 'mouse') preview();
-    });
+    button.addEventListener('pointerenter', preview);
     button.addEventListener('click', () => {
-      if (!ward.build(ui.selected, element)) return;
-      const reaction = ward.crossings.size ? ' Steam Burst is ready.' : '';
-      status.textContent = `${elements[element]} tower placed at ${sites[ui.selected].name}.${reaction}`;
-      const focused = document.activeElement === button;
+      if (ui.selected >= 0 && !ward.towers.has(ui.selected)) {
+        place(ui.selected, element);
+        rotate.focus({ preventScroll: true });
+        return;
+      }
+      closeSite();
+      armed = ui.previewElement = element;
+      status.textContent = `${elements[element]} · Select an empty site`;
       updateControls();
-      if (focused) rotate.focus({ preventScroll: true });
     });
   }
   rotate.addEventListener('click', () => turn(ui.selected));
@@ -247,7 +233,8 @@ if (board) {
     board.zoomBy(1 / Math.SQRT2);
   });
   window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && ui.selected >= 0) {
+    if (tree.open) return;
+    if (event.key === 'Escape' && (ui.selected >= 0 || armed)) {
       event.preventDefault();
       closeSite(true);
     }
@@ -264,7 +251,7 @@ if (board) {
     closeSite();
     ward = new Ward();
     ui.hovered = -1;
-    status.textContent = readyStatus;
+    status.textContent = readyHint;
     updateControls();
     updateScore();
   });

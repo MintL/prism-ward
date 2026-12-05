@@ -20,6 +20,7 @@ const waterCrystal = stone('#67cce6', { emissive: '#187eaa', emissiveIntensity: 
 const ember = flat('#ffae52');
 const drop = flat('#96e4fa');
 const selectedRing = flat('#cfffe9');
+const selectedCrystalEdge = flat('#cfffe9', { side: THREE.BackSide });
 const hoverRing = flat('#84dcbe');
 const idleRing = flat('#93a8b8');
 const previewMaterial = flat('#ec9f53', { transparent: true, opacity: 0.22, depthWrite: false });
@@ -192,6 +193,9 @@ function makeSite(scene, site, cuts) {
   const crystal = mesh(tower, cuts.fire.body, fireCrystal.clone(), 0, .30, 0);
   crystal.castShadow = true;
   crystal.userData.restScale = crystal.scale.clone();
+  const highlight = mesh(crystal, crystal.geometry, selectedCrystalEdge, 0, -.055, 0);
+  highlight.scale.setScalar(1.2);
+  highlight.visible = false;
   const seams = new THREE.Line(cuts.fire.seams, facetLine);
   crystal.add(seams);
   // The metal flange and luminous lip frame the same opening as the beam.
@@ -209,7 +213,7 @@ function makeSite(scene, site, cuts) {
   emitterLight.position.set(0, .55, -.44);
   rotor.add(emitterLight);
   beam.visible = false;
-  return { root, outline, plinth, rotor, crystal, seams, nozzle, beam, emitterLight };
+  return { root, outline, plinth, rotor, crystal, highlight, seams, nozzle, beam, emitterLight };
 }
 
 function makeCrossingMarker(scene, preview) {
@@ -413,13 +417,15 @@ export function createBoard(container, onViewChange) {
       const tower = ward.towers.get(index);
       view.crystal.visible = view.rotor.visible = Boolean(tower);
       view.outline.material = index === ui.selected ? selectedRing : index === ui.hovered ? hoverRing : idleRing;
+      view.highlight.visible = Boolean(tower) && index === ui.selected;
+      view.outline.scale.setScalar(view.highlight.visible ? .56 : .495);
       view.beam.visible = Boolean(tower?.cells.length);
       if (!tower) return;
 
       const visual = towerVisuals[tower.element];
       if (view.element !== tower.element) {
         const cut = cuts[tower.element];
-        view.crystal.geometry = cut.body;
+        view.crystal.geometry = view.highlight.geometry = cut.body;
         view.seams.geometry = cut.seams;
         view.crystal.material.copy(visual.crystal);
         view.crystal.material.color.set(cut.color);

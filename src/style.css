@@ -25,7 +25,7 @@ footer{justify-self:center;position:relative;width:min(calc(100% - 12px),1080px)
 #build-options .empty-slot{border:1px solid #384958;border-radius:3px;background:#172332;box-shadow:inset 0 1px 3px #101a28}
 #build-options button{position:relative;display:grid;justify-items:center;align-content:center;gap:0;min-width:0;padding:2px;border-radius:3px;border:1px solid #425363;background:linear-gradient(#293749,#192635);font-size:10px}
 #build-options button:enabled{border-color:color-mix(in srgb,var(--gem) 46%,#222);background:radial-gradient(ellipse at top,color-mix(in srgb,var(--gem) 22%,#1c2837),#192434)}
-#build-options button[aria-pressed=true]{outline:2px solid var(--gem);outline-offset:-2px}.gem{width:22px;height:25px}#build-options button:disabled .gem{opacity:.60}#build-options button:disabled{color:#b9c5d1}
+#build-options button[aria-pressed=true]{outline:2px solid #cfffe9;outline-offset:-2px;box-shadow:inset 0 0 10px #a2e3d34d}#build-options button[aria-pressed=true] .gem{filter:drop-shadow(0 0 2px #cfffe9)}.gem{width:22px;height:25px}#build-options button:disabled .gem{opacity:.60}#build-options button:disabled{color:#b9c5d1}
 #build-options .quantity{position:absolute;top:2px;right:3px;font-size:10px;color:var(--gem);font-variant-numeric:tabular-nums}
 .actions{gap:4px;height:56px}.modify{border-left:1px solid var(--line);padding-left:17px}
 #wave{background:linear-gradient(#a9ebd9,#79c8bb);color:#102b31;border:1px solid #cbffec;border-radius:4px;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:650;padding:11px 13px}#wave i svg{width:14px;fill:currentColor}#status{grid-column:1/-1;margin-top:6px;font-size:11px;min-height:15px}

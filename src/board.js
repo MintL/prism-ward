@@ -91,6 +91,14 @@ const shardGeometry = new THREE.LatheGeometry([
   new THREE.Vector2(.115, .40), new THREE.Vector2(0, .56),
 ], 5).toNonIndexed();
 shardGeometry.computeVertexNormals();
+function makeCrystal(parent, material, x, y, z, width, height) {
+  const crystal = mesh(parent, octahedron, material.clone(), x, y, z);
+  crystal.scale.set(width, height, width);
+  crystal.userData.restScale = crystal.scale.clone();
+  crystal.castShadow = true;
+  return crystal;
+}
+
 function makeCore(scene) {
   const { x, z } = route.at(-1);
   mesh(scene, baseGeometry, darkStone, x, 0.11, z);
@@ -101,10 +109,7 @@ function makeCore(scene) {
     orbit.rotation.set(.41,tilt,.25);
     orbit.rotation.x += tilt;
   }
-  const crystal = mesh(scene, octahedron, crystalMaterial.clone(), x, 0.64, z);
-  crystal.scale.set(0.27, 0.47, 0.27);
-  crystal.castShadow = true;
-  return crystal;
+  return makeCrystal(scene, crystalMaterial, x, .64, z, .27, .47);
 }
 
 function makeSite(scene, site) {
@@ -132,14 +137,12 @@ function makeSite(scene, site) {
   const rotor = new THREE.Group();
   tower.add(rotor);
   mesh(rotor, socketGeometry, darkStone, 0, 0.28, 0);
-  const crystal = mesh(rotor, octahedron, fireCrystal, 0, 0.48, 0);
-  crystal.scale.set(0.20, 0.37, 0.20);
+  const crystal = makeCrystal(rotor, fireCrystal, 0, .48, 0, .20, .37);
   for (const side of [-1, 1]) {
     const prong = mesh(rotor, shardGeometry, nickel, side*.19,.21,.06);
     prong.scale.set(.55,.65,.55);
     prong.rotation.z = -side*.24;
   }
-  crystal.castShadow = true;
   // The metal flange and luminous lip frame the same opening as the beam.
   const flange = mesh(rotor, apertureRim, nickel, 0, emitterHeight, -emitterReach + .035);
   flange.scale.set(.27, .23, .42);
@@ -315,7 +318,14 @@ export function createBoard(container, onViewChange) {
     applyView();
   }
 
-  function syncTowers(ward, ui) {
+  function animateCrystal(crystal, time, intensity) {
+    const pulse = reducedMotion ? 0 : Math.sin(time * 2.4);
+    crystal.rotation.y = reducedMotion ? .4 : time * .75;
+    crystal.scale.copy(crystal.userData.restScale).multiplyScalar(1 + .085 * pulse);
+    crystal.material.emissiveIntensity = intensity * (1 + .43 * pulse);
+  }
+
+  function syncTowers(ward, ui, time) {
     siteViews.forEach((view, index) => {
       const tower = ward.towers.get(index);
       view.tower.visible = Boolean(tower);
@@ -324,14 +334,15 @@ export function createBoard(container, onViewChange) {
       view.beam.visible = Boolean(tower?.cells.length);
       if (!tower) return;
 
+      const visual = towerVisuals[tower.element];
       if (view.element !== tower.element) {
-        const visual = towerVisuals[tower.element];
-        view.crystal.material = visual.crystal;
+        view.crystal.material.copy(visual.crystal);
         view.nozzle.material = visual.nozzle;
         view.beam.material = visual.beam;
         view.element = tower.element;
       }
 
+      animateCrystal(view.crystal, time + index * .57, visual.crystal.emissiveIntensity);
       const angle = -tower.facing * Math.PI / 2;
       view.rotor.rotation.y = angle;
       if (!tower.cells.length) return;
@@ -405,9 +416,6 @@ export function createBoard(container, onViewChange) {
       view.root.removeFromParent();
       enemies.delete(enemy);
     }
-    core.rotation.y = reducedMotion ? 0.4 : time * 0.45;
-    core.position.y = 0.64 + (reducedMotion ? 0 : Math.sin(time * 2) * 0.05);
-    core.material.emissiveIntensity = 0.19 + ward.core * 0.082;
   }
 
   function showEvents(events, dt) {
@@ -477,7 +485,9 @@ export function createBoard(container, onViewChange) {
     draw(ward, ui, events, dt, time) {
       // Moving the window between displays can change density without a layout resize.
       if (renderer.getPixelRatio() !== window.devicePixelRatio) resize();
-      syncTowers(ward, ui);
+      animateCrystal(core, time, .19 + ward.core * .082);
+      core.position.y = .64 + (reducedMotion ? 0 : Math.sin(time * 2) * .05);
+      syncTowers(ward, ui, time);
       syncEnemies(ward, time);
       showEvents(events, dt);
       renderer.render(scene, camera);

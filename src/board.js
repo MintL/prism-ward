@@ -289,7 +289,9 @@ export function createBoard(container, onViewChange) {
   // so a vertical drag moves the board by the same number of screen pixels.
   const panForward = new THREE.Vector3(cameraRight.z, 0, -cameraRight.x);
   panForward.divideScalar(panForward.dot(cameraUp));
-  const maxZoom = 3;
+  const pixelsPerTile = 56;
+  const minZoom = 0.5;
+  const maxZoom = 1.5;
   let panX = 0;
   let panY = 0;
   const ambient = new THREE.HemisphereLight();
@@ -339,12 +341,11 @@ export function createBoard(container, onViewChange) {
   function resize() {
     const { width, height } = container.getBoundingClientRect();
     if (!width || !height) return;
-    const aspect = width / height;
-    const halfHeight = Math.max(2.66, 5.66 / aspect);
-    camera.left = -halfHeight * aspect;
-    camera.right = halfHeight * aspect;
-    camera.top = halfHeight;
-    camera.bottom = -halfHeight;
+    // Measure the view in CSS pixels so resizing reveals more or less of the yard.
+    camera.right = width / (2 * pixelsPerTile);
+    camera.left = -camera.right;
+    camera.top = height / (2 * pixelsPerTile);
+    camera.bottom = -camera.top;
     renderer.setDrawingBufferSize(width, height, window.devicePixelRatio);
     applyView();
   }
@@ -372,7 +373,7 @@ export function createBoard(container, onViewChange) {
   }
 
   function zoomBy(factor, clientX, clientY) {
-    const nextZoom = THREE.MathUtils.clamp(camera.zoom * factor, 1, maxZoom);
+    const nextZoom = THREE.MathUtils.clamp(camera.zoom * factor, minZoom, maxZoom);
     if (nextZoom === camera.zoom) return;
     if (clientX !== undefined && clientY !== undefined) {
       const rect = container.getBoundingClientRect();
@@ -570,7 +571,7 @@ export function createBoard(container, onViewChange) {
     zoomBy,
     panBy,
     get canZoomIn() { return camera.zoom < maxZoom; },
-    get canZoomOut() { return camera.zoom > 1; },
+    get canZoomOut() { return camera.zoom > minZoom; },
     draw(ward, ui, events, dt, time) {
       // Moving the window between displays can change density without a layout resize.
       if (renderer.getPixelRatio() !== window.devicePixelRatio) resize();

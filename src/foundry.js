@@ -1,39 +1,13 @@
 import * as THREE from 'three';
 import { route, roadCells, cellKey } from './ward.js';
 
-// Cast machinery has broad silhouettes. Keep finer joints, wear and fittings
-// in the surface finish so the playable floor stays quiet at tactical zoom.
-function castingTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#dbdbdb';
-  ctx.fillRect(0, 0, 256, 256);
-  let seed = 193;
-  function random() {
-    seed = (1664525 * seed + 1013904223) >>> 0;
-    return seed / 4294967296;
-  }
-  for (let i = 0; i < 4200; i++) {
-    ctx.fillStyle = i % 4 ? '#29384b12' : '#e8eff945';
-    ctx.fillRect(random()*256, random()*256, 1 + random()*3, 1 + random()*5);
-  }
-  for (let i = 0; i < 55; i++) {
-    ctx.fillStyle = '#34374912';
-    ctx.fillRect(random()*256, random()*256, 1 + random()*4, 8 + random()*65);
-  }
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  return map;
-}
-
 export function makeFoundry(scene) {
-  const iron = '#53636a', steel = '#70878b', copper = '#57958a';
-  const soot = '#343b42', brick = '#a36e58', rail = '#b0b6a7';
+  const iron = '#384055', steel = '#697485', copper = '#3e706d';
+  const soot = '#222735', brick = '#80574d', rail = '#a09683';
   const cube = new THREE.BoxGeometry();
   const drum = new THREE.CylinderGeometry(.5, .5, 1, 24);
   const shoulder = new THREE.CylinderGeometry(.30, .5, 1, 24);
-  const material = new THREE.MeshStandardMaterial({ map: castingTexture(), roughness: .8, metalness: .2 });
+  const material = new THREE.MeshStandardMaterial({ roughness: .82, metalness: .14, flatShading: true });
   const hot = new THREE.MeshBasicMaterial();
   const batches = new Map();
   const transform = new THREE.Object3D();
@@ -52,24 +26,24 @@ export function makeFoundry(scene) {
 
   // The casting trench continues underneath the access bridge and out of view.
   slab(soot, 0, -2.35, 0, 140, .3, 140);
-  for (const x of [-35.35, 35.35]) slab('#77776f', x, -1.12, 0, 69.3, 2.15, 110);
+  for (const x of [-35.35, 35.35]) slab('#292d3b', x, -1.12, 0, 69.3, 2.15, 110);
   for (const x of [-.49, .24]) {
     cylinder(copper, x, -1.22, 0, .26, 44, .26, Math.PI/2);
     for (let z = -18; z < 20; z += 1.65) cylinder(steel, x, -1.22, z, .33, .09, .33, Math.PI/2);
   }
   for (let z = -15; z <= 15; z += 1.8) slab(iron, 0, -.77, z, 1.45, .16, .15);
 
-  const paving = ['#929384', '#909183', '#969688'];
+  const paving = ['#434957', '#454a57', '#414651'];
   for (let x = -12; x <= 12; x++) {
     for (let z = -11; z <= 11; z++) {
       const road = roadCells.has(cellKey(x,z));
       if (x === 0 && !road) continue;
-      const color = road ? '#c7bfaa' : paving[Math.abs(x*5 + z*7) % paving.length];
-      slab(color, x, -.095, z, .993, .21, .99);
+      const color = road ? '#807970' : paving[Math.abs(x*5 + z*7) % paving.length];
+      slab(color, x, -.095, z, .984, .21, .984);
       if (!road) continue;
       for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
         if (roadCells.has(cellKey(x+dx,z+dz))) continue;
-        slab('#666e68', x + .453*dx, .012, z + .453*dz, dx ? .035 : .92, .004, dz ? .035 : .92);
+        slab('#ac9581', x + .453*dx, .012, z + .453*dz, dx ? .035 : .92, .004, dz ? .035 : .92);
       }
     }
   }
@@ -196,7 +170,7 @@ export function makeFoundry(scene) {
     arrow.lineTo(0,.045); arrow.lineTo(.12,-.09);
     arrow.lineTo(.12,-.015); arrow.lineTo(0,.12); arrow.lineTo(-.12,-.015);
     arrow.closePath();
-    const paint = new THREE.Mesh(new THREE.ShapeGeometry(arrow), new THREE.MeshBasicMaterial({color:'#455870'}));
+    const paint = new THREE.Mesh(new THREE.ShapeGeometry(arrow), new THREE.MeshBasicMaterial({color:'#333e50'}));
     paint.rotation.order = 'YXZ';
     paint.rotation.set(-Math.PI/2,-heading,0);
     paint.position.set(x,.018,z);

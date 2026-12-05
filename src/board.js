@@ -43,6 +43,13 @@ function mesh(parent, geometry, material, x, y, z) {
   return object;
 }
 
+const outlineInk = flat('#141524', { side: THREE.BackSide });
+
+function addOutline(object, scale) {
+  const shell = mesh(object, object.geometry, outlineInk, 0, 0, 0);
+  shell.scale.setScalar(scale);
+}
+
 function block(parent, material, x, y, z, width, height, depth, shadow = false) {
   const object = mesh(parent, box, material, x, y, z);
   object.scale.set(width, height, depth);
@@ -75,9 +82,37 @@ beamGeometry.translate(0, 0, -.5);
 const apertureRim = new THREE.TorusGeometry(1, .10, 6, 8).rotateZ(Math.PI / 8);
 
 function beamMaterial(color) {
-  return stone(color, {
-    emissive: color, emissiveIntensity: .55, transparent: true,
-    opacity: .61, depthWrite: false, flatShading: true,
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: {
+      tint: { value: new THREE.Color(color) }, beamLength: { value: 1 },
+      phase: { value: 0 }, pulse: { value: 0 },
+    },
+    vertexShader: `
+      varying vec3 localPos;
+      varying vec3 face;
+      void main() {
+        localPos = position;
+        face = normal;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }`,
+    fragmentShader: `
+      uniform vec3 tint;
+      uniform float beamLength, phase, pulse;
+      varying vec3 localPos;
+      varying vec3 face;
+      void main() {
+        float distanceFromMouth = (.5 - localPos.z) * beamLength;
+        float cycle = fract(distanceFromMouth / 2.8 - phase);
+        float crest = exp(-40. * cycle) + .42 * exp(-12. * (1. - cycle));
+        float facet = .65 + .35 * max(face.y, 0.);
+        float edge = smoothstep(.32, .50, abs(localPos.x));
+        vec3 light = tint * facet * (1.15 + .35 * pulse + .68 * edge);
+        light += (tint + vec3(.55)) * (crest + exp(-6. * distanceFromMouth));
+        gl_FragColor = vec4(light, .60 + .10 * pulse + .10 * edge + .12 * crest);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
   });
 }
 
@@ -94,6 +129,7 @@ shardGeometry.computeVertexNormals();
 function makeCrystal(parent, material, x, y, z, width, height) {
   const crystal = mesh(parent, octahedron, material.clone(), x, y, z);
   crystal.scale.set(width, height, width);
+  addOutline(crystal, 1.09);
   crystal.userData.restScale = crystal.scale.clone();
   crystal.castShadow = true;
   return crystal;
@@ -101,7 +137,7 @@ function makeCrystal(parent, material, x, y, z, width, height) {
 
 function makeCore(scene) {
   const { x, z } = route.at(-1);
-  mesh(scene, baseGeometry, darkStone, x, 0.11, z);
+  addOutline(mesh(scene, baseGeometry, darkStone, x, 0.11, z), 1.055);
   mesh(scene, collarGeometry, coreStone, x, 0.245, z);
   mesh(scene, ring, flat('#b993dd'), x, 0.025, z).scale.setScalar(0.47);
   for (const tilt of [-.62,.62]) {
@@ -109,6 +145,9 @@ function makeCore(scene) {
     orbit.rotation.set(.41,tilt,.25);
     orbit.rotation.x += tilt;
   }
+  const light = new THREE.PointLight('#b38bff', 5, 3.2);
+  light.position.set(x, .85, z);
+  scene.add(light);
   return makeCrystal(scene, crystalMaterial, x, .64, z, .27, .47);
 }
 
@@ -127,7 +166,9 @@ function makeSite(scene, site) {
 
   const tower = new THREE.Group();
   root.add(tower);
-  mesh(tower, baseGeometry, darkStone, 0, 0.103, 0).castShadow = true;
+  const plinth = mesh(tower, baseGeometry, darkStone, 0, .103, 0);
+  plinth.castShadow = true;
+  addOutline(plinth, 1.055);
   for (let i = 0; i < 8; i++) {
     const angle = i * Math.PI / 4;
     const inlay = block(tower, nickel, Math.sin(angle) * .338, .199, Math.cos(angle) * .338, .026, .009, .042);
@@ -137,7 +178,7 @@ function makeSite(scene, site) {
   const rotor = new THREE.Group();
   tower.add(rotor);
   mesh(rotor, socketGeometry, darkStone, 0, 0.28, 0);
-  const crystal = makeCrystal(rotor, fireCrystal, 0, .48, 0, .20, .37);
+  const crystal = makeCrystal(rotor, fireCrystal, 0, .50, 0, .235, .43);
   for (const side of [-1, 1]) {
     const prong = mesh(rotor, shardGeometry, nickel, side*.19,.21,.06);
     prong.scale.set(.55,.65,.55);
@@ -154,8 +195,11 @@ function makeSite(scene, site) {
   tower.visible = false;
 
   const beam = mesh(rotor, beamGeometry, towerVisuals.fire.beam.clone(), 0, emitterHeight, 0);
+  const emitterLight = new THREE.PointLight(0xffffff, 0, 2.4);
+  emitterLight.position.set(0, .55, -.44);
+  rotor.add(emitterLight);
   beam.visible = false;
-  return { root, outline, plus, tower, rotor, crystal, nozzle, beam };
+  return { root, outline, plus, tower, rotor, crystal, nozzle, beam, emitterLight };
 }
 
 function makeCrossingMarker(scene, preview) {
@@ -174,7 +218,7 @@ function makeCrossingMarker(scene, preview) {
 
 function makeEnemy(scene) {
   const root = new THREE.Group();
-  root.scale.setScalar(.53);
+  root.scale.setScalar(.59);
   const model = new THREE.Group();
   root.add(model);
   scene.add(root);
@@ -182,6 +226,8 @@ function makeEnemy(scene) {
   body.castShadow = true;
   const head = mesh(model, headGeometry, bodyMaterials[0], 0, 0.56, 0.012);
   head.castShadow = true;
+  addOutline(head, 1.15);
+  addOutline(body, 1.12);
   block(model, eyes, 0, 0.564, 0.099, 0.112, 0.023, 0.014);
   block(model, enemyBand, 0, 0.4, 0, 0.325, 0.079, 0.239);
   for (const side of [-1, 1]) {
@@ -208,23 +254,23 @@ export function createBoard(container, onViewChange) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.28;
+  renderer.toneMappingExposure = 1.05;
   renderer.domElement.setAttribute('aria-hidden', 'true');
   container.append(renderer.domElement);
 
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 75);
-  camera.position.set(2.6, 16, 11.8);
-  camera.lookAt(0, 0, 0);
+  camera.position.set(.9, 14, 11.8);
+  camera.lookAt(-.15, 0, -.35);
   const home = camera.position.clone();
   const cameraRight = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
   const cameraUp = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
   const maxZoom = 3;
   let panX = 0;
   let panY = 0;
-  const ambient = new THREE.HemisphereLight('#d3eaff', '#bfab8c', 1.85);
-  const keyLight = new THREE.DirectionalLight('#fff0d4', 3.15);
-  keyLight.position.set(-6, 10, 4);
+  const ambient = new THREE.HemisphereLight('#bbcfff', '#413744', .85);
+  const keyLight = new THREE.DirectionalLight('#ffe0b6', 2.0);
+  keyLight.position.set(-7, 8, 3);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.setScalar(touch ? 512 : 1024);
   Object.assign(keyLight.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 0.25, far: 26 });
@@ -264,7 +310,7 @@ export function createBoard(container, onViewChange) {
     const { width, height } = container.getBoundingClientRect();
     if (!width || !height) return;
     const aspect = width / height;
-    const halfHeight = Math.max(3.72, 5.86 / aspect);
+    const halfHeight = Math.max(2.66, 5.66 / aspect);
     camera.left = -halfHeight * aspect;
     camera.right = halfHeight * aspect;
     camera.top = halfHeight;
@@ -339,17 +385,20 @@ export function createBoard(container, onViewChange) {
       if (view.element !== tower.element) {
         view.crystal.material.copy(visual.crystal);
         view.nozzle.material = visual.nozzle;
-        view.beam.material.copy(visual.beam);
+        view.beam.material.uniforms.tint.value.copy(visual.beam.uniforms.tint.value);
+        view.emitterLight.color.copy(visual.beam.uniforms.tint.value);
         view.element = tower.element;
       }
 
       const pulse = animateCrystal(view.crystal, time + index * .57, visual.crystal.emissiveIntensity);
-      view.beam.material.opacity = visual.beam.opacity + .13 * pulse;
-      view.beam.material.emissiveIntensity = visual.beam.emissiveIntensity * (1 + .85 * pulse);
+      view.beam.material.uniforms.pulse.value = pulse;
+      view.beam.material.uniforms.phase.value = reducedMotion ? 0 : time * .48 + index * .2;
+      view.emitterLight.intensity = 2.1 + .6 * pulse;
       const angle = -tower.facing * Math.PI / 2;
       view.rotor.rotation.y = angle;
       if (!tower.cells.length) return;
       const length = tower.cells.length + .5 - emitterReach;
+      view.beam.material.uniforms.beamLength.value = length;
       view.beam.position.z = -emitterReach - length / 2;
       view.beam.scale.set(beamWidth, beamHeight, length);
     });

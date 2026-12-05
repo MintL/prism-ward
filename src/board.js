@@ -2,7 +2,7 @@ import { makeFoundry } from './foundry.js';
 import * as THREE from 'three';
 import { beamCells, bounds, cellKey, directions, route, sites, towerLimit } from './ward.js';
 
-const beamWidth = .75;
+const beamWidth = .5;
 const stone = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, ...options });
 const flat = (color, options = {}) => new THREE.MeshBasicMaterial({ color, ...options });
 const box = new THREE.BoxGeometry(1, 1, 1);

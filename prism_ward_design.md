@@ -2,13 +2,13 @@
 
 Core Concept, Enemies, and Elemental Reactions
 
-Prism Ward is a real-time tower defense game about an alchemist defending a core with a ward drawn in light. The game takes place on a flat grid presented as a 3D tabletop. Enemies follow set paths and drain the core’s energy if they reach it. The player places crystals in engraved stone pedestals and rotates them during waves.
+Prism Ward is a real-time tower defense game about an alchemist defending a core with a ward drawn in light. The game takes place on a flat tactical grid in a full-scale alchemical foundry. Enemies follow set paths and drain the core’s energy if they reach it. The player places crystals in engraved stone pedestals and rotates them during waves.
 
 ## Camera and Board
 
 Use a fixed, high orthographic camera with a slight tilt. The player can see the tops of the tiles and enough of each model to read its shape and facing. Keep pedestals low, draw beams close to the floor, and mark active and previewed crossings on their tiles. The enemy route and crossing markers should stay visible during combat.
 
-Build the first board with simple 3D shapes. A faceted crystal on a squat base reads as a tower, a broad shield shows which way its bearer faces, and a translucent shell with smaller forms inside identifies the Glass Splitter.
+Build the first board as a foundry intake yard. Run its paved service road from the furnace intake across a recessed utility trench to the core house. Carry the surrounding masonry and pipes beyond the camera frame, and keep tall machinery clear of combat lanes. Use simple 3D shapes. A faceted crystal on a squat base reads as a tower, a broad shield shows which way its bearer faces, and a translucent shell with smaller forms inside identifies the Glass Splitter.
 
 ## Beam Placement and Rotation
 

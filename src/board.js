@@ -1,3 +1,4 @@
+import { makeFoundry } from './foundry.js';
 import * as THREE from 'three';
 import { beamCells, bounds, cellKey, directions, route, sites, towerLimit } from './ward.js';
 
@@ -12,12 +13,9 @@ const fireCrystal = stone('#ff973c', { emissive: '#e65f15', emissiveIntensity: 0
 const waterCrystal = stone('#67cce6', { emissive: '#187eaa', emissiveIntensity: 0.55, roughness: 0.26 });
 const ember = flat('#ffae52');
 const drop = flat('#96e4fa');
-const tileMaterials = ['#35474b', '#324347', '#3b4949', '#384949'].map((color) => stone(color));
-const routeMaterials = ['#82745d', '#847864', '#7f735f'].map((color) => stone(color));
 const selectedRing = flat('#ffe0a2');
 const hoverRing = flat('#f0b879');
 const idleRing = flat('#a89268');
-const routeMark = flat('#9c8869');
 const previewMaterial = flat('#ec9f53', { transparent: true, opacity: 0.22, depthWrite: false });
 const waterPreview = flat('#72cddd', { transparent: true, opacity: 0.25, depthWrite: false });
 const steamColor = flat('#e0f8fc');
@@ -51,6 +49,7 @@ function block(parent, material, x, y, z, width, height, depth, shadow = false) 
 const baseGeometry = new THREE.CylinderGeometry(0.36, 0.43, 0.19, 8);
 const collarGeometry = new THREE.CylinderGeometry(0.26, 0.33, 0.095, 8);
 const socketGeometry = new THREE.CylinderGeometry(0.27, 0.29, 0.075, 8);
+const shoulderGeometry = new THREE.DodecahedronGeometry(1);
 const torsoGeometry = new THREE.BoxGeometry(0.28, 0.3, 0.22);
 const headGeometry = new THREE.BoxGeometry(0.18, 0.16, 0.17);
 const footGeometry = new THREE.BoxGeometry(0.09, 0.13, 0.14);
@@ -75,190 +74,11 @@ const towerVisuals = {
   },
 };
 
-function makeRouteTiles() {
-  const tiles = new Set();
-  route.slice(1).forEach((end, index) => {
-    const start = route[index];
-    const dx = Math.sign(end.x - start.x);
-    const dz = Math.sign(end.z - start.z);
-    const length = Math.abs(end.x - start.x) + Math.abs(end.z - start.z);
-    for (let step = 0; step <= length; step += 1) {
-      tiles.add(cellKey(start.x + dx * step, start.z + dz * step));
-    }
-  });
-  return tiles;
-}
-
-// A seeded slate finish keeps the tabletop stable between visits.
-function slateTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 192;
-  const ctx = canvas.getContext('2d');
-  let seed = 43;
-  function noise() {
-    seed = (1664525 * seed + 1013904223) >>> 0;
-    return seed / 4294967296;
-  }
-  ctx.fillStyle = '#ecece9';
-  ctx.fillRect(0, 0, 192, 192);
-  for (let n = 0; n < 1800; n++) {
-    ctx.fillStyle = noise() > .5 ? '#ffffff60' : '#373b4218';
-    ctx.fillRect(noise()*192, noise()*192, noise()*4+1, 1);
-  }
-  ctx.strokeStyle = '#fffae01c';
-  for (let n = 0; n < 6; n++) {
-    let y = noise()*240;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    for (let x = 0; x <= 208; x += 16) {
-      y += noise()*13-12;
-      ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-  }
-  ctx.strokeStyle = '#151d2430';
-  ctx.strokeRect(4,4,184,184);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
 const shardGeometry = new THREE.LatheGeometry([
   new THREE.Vector2(.055, 0), new THREE.Vector2(.12, .09),
   new THREE.Vector2(.115, .40), new THREE.Vector2(0, .56),
 ], 5).toNonIndexed();
 shardGeometry.computeVertexNormals();
-const mineral = stone('#489f9b', { flatShading:true, roughness:.38, emissive:'#103c42' });
-const basalt = stone('#344048', { flatShading:true });
-const rubble = new THREE.DodecahedronGeometry(1);
-function outcrop(scene, x, z, angle) {
-  const group = new THREE.Group();
-  scene.add(group);
-  group.position.set(x, .02, z);
-  group.rotation.y = angle;
-  for (const [dx,dz,size,lean] of [[0,0,1.3,-.13],[.19,.04,.8,-.38],[-.16,.09,.65,.38]]) {
-    const shard = mesh(group, shardGeometry, mineral, dx, .045, dz);
-    shard.scale.setScalar(size);
-    shard.rotation.z = lean;
-    shard.castShadow = true;
-  }
-  for (const [dx,dz,size] of [[-.16,-.05,.20],[.14,.13,.16],[.27,-.12,.10]]) {
-    mesh(group,rubble,basalt,dx,.05,dz).scale.set(size,size*.66,size);
-  }
-}
-
-function engraveCompass(scene, x, z, radius) {
-  const size = 384;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.translate(size / 2, size / 2);
-  ctx.strokeStyle = '#b7b196';
-  ctx.lineWidth = 2;
-  for (const r of [118, 144, 151]) {
-    ctx.beginPath();
-    ctx.arc(0,0,r,0,Math.PI*2);
-    ctx.stroke();
-  }
-  for (let i = 0; i < 32; i++) {
-    ctx.save();
-    ctx.rotate(i*Math.PI/16);
-    ctx.beginPath();
-    ctx.moveTo(0,-144);
-    ctx.lineTo(0,i % 4 === 0 ? -123 : -137);
-    ctx.stroke();
-    if (i % 4 === 0) {
-      const tip = i % 8 === 0 ? -175 : -99;
-      ctx.beginPath();
-      ctx.moveTo(0,tip);
-      ctx.lineTo(16,-26);
-      ctx.lineTo(0,-14);
-      ctx.lineTo(-16,-26);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0,tip);
-      ctx.lineTo(16,-26);
-      ctx.lineTo(0,-14);
-      ctx.fillStyle = '#b7b196';
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const engraving = flat('#ffffff',{map,transparent:true,opacity:.32,depthWrite:false});
-  mesh(scene,new THREE.PlaneGeometry(radius*2,radius*2).rotateX(-Math.PI/2),engraving,x,.019,z);
-}
-
-function makeGround(scene) {
-  const routeTiles = makeRouteTiles();
-  engraveCompass(scene,-2,-1.45,1.58);
-  const grain = slateTexture();
-  for (const material of [...tileMaterials, ...routeMaterials]) material.map = grain;
-  for (const [x,z,angle] of [[-4.8,-2.8,.4],[-3.9,-2.95,2],[4.8,-2.6,.7],[4.95,2.7,1],[-4.7,2.9,-1]]) {
-    outcrop(scene,x,z,angle);
-  }
-  block(scene, stone('#232421'), 0, -0.36, 0, 11.6, 0.5, 7.6, true);
-  block(scene, brass, 0, -0.17, 0, 11.42, 0.085, 7.42);
-  block(scene, stone('#292822'), 0, -0.105, 0, 11.32, 0.13, 7.32);
-  const shadow = new THREE.ShadowMaterial({ opacity: 0.45 });
-  const floor = mesh(scene, new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), shadow, 0, -0.63, 0);
-  floor.receiveShadow = true;
-
-  for (let x = bounds.minX; x <= bounds.maxX; x += 1) {
-    for (let z = bounds.minZ; z <= bounds.maxZ; z += 1) {
-      const onRoute = routeTiles.has(cellKey(x, z));
-      const materials = onRoute ? routeMaterials : tileMaterials;
-      const material = materials[((x + 5) * 11 + (z + 3) * 7) % materials.length];
-      block(scene, material, x, -0.042, z, 0.968, 0.115, 0.968);
-    }
-  }
-
-  for (const [x, z, angle] of [[-2.65, 1, -Math.PI / 2], [0.15, 1, -Math.PI / 2], [2, -0.3, 0], [2, -1.65, 0]]) {
-    const arrow = new THREE.Group();
-    arrow.position.set(x, 0.022, z);
-    arrow.rotation.y = angle;
-    scene.add(arrow);
-    block(arrow, routeMark, -0.06, 0, 0, 0.024, 0.008, 0.18).rotation.y = -0.65;
-    block(arrow, routeMark, 0.06, 0, 0, 0.024, 0.008, 0.18).rotation.y = 0.65;
-  }
-
-  // Brass index marks and corner bosses frame the engraved board.
-  for (const z of [-3.59, 3.59]) {
-    block(scene, brass, 0, -.018, z, 11.34, .06, .09);
-    for (let x = -5; x <= 5; x++) block(scene, idleRing, x, .018, z, .023,.012,.13);
-  }
-  for (const x of [-5.58,5.58]) block(scene, brass,x,-.018,0,.09,.06,7.2);
-  for (const x of [-5.59, 5.59]) {
-    for (const z of [-3.61, 3.61]) {
-      mesh(scene, new THREE.CylinderGeometry(0.13, 0.13, 0.055, 8), brass, x, -0.036, z);
-    }
-  }
-}
-
-function makePortal(scene) {
-  const { x, z } = route[0];
-  const teal = flat('#8fc5b2');
-  const pool = flat('#487b70', { transparent: true, opacity: 0.39, depthWrite: false });
-  mesh(scene, new THREE.CircleGeometry(0.36, 32).rotateX(-Math.PI / 2), pool, x, 0.024, z);
-  mesh(scene, ring, teal, x, 0.029, z).scale.setScalar(0.39);
-  const gate = new THREE.Group();
-  scene.add(gate);
-  gate.position.set(x, .42, z);
-  gate.rotation.y = .72;
-  const hoop = new THREE.TorusGeometry(.36,.055,5,12);
-  mesh(gate, hoop, brass, 0,0,0);
-  mesh(gate, new THREE.TorusGeometry(.285,.019,5,24), teal, 0,0,0);
-  const veil = new THREE.MeshBasicMaterial({ color:'#79e2ce',transparent:true,opacity:.23,side:THREE.DoubleSide,depthWrite:false });
-  mesh(gate,new THREE.CircleGeometry(.27,24),veil,0,0,0);
-  for (let index = 0; index < 4; index += 1) {
-    const angle = index * Math.PI / 2 + Math.PI / 4;
-    const post = block(scene, darkStone, x + Math.cos(angle) * 0.42, 0.115, z + Math.sin(angle) * 0.42, 0.12, 0.21, 0.12, true);
-    post.rotation.y = angle;
-  }
-}
-
 function makeCore(scene) {
   const { x, z } = route.at(-1);
   mesh(scene, baseGeometry, darkStone, x, 0.11, z);
@@ -343,7 +163,7 @@ function makeEnemy(scene) {
   block(model, eyes, 0, 0.564, 0.099, 0.112, 0.023, 0.014);
   block(model, enemyBand, 0, 0.4, 0, 0.325, 0.079, 0.239);
   for (const side of [-1, 1]) {
-    const shoulder = mesh(model, rubble, bodyMaterials[1], side*.16,.39,0);
+    const shoulder = mesh(model, shoulderGeometry, bodyMaterials[1], side*.16,.39,0);
     shoulder.scale.set(.115,.12,.12);
     block(model,enemyBand,side*.19,.24,.02,.11,.14,.12,true);
   }
@@ -381,9 +201,9 @@ export function createBoard(container, onViewChange) {
   const maxZoom = 3;
   let panX = 0;
   let panY = 0;
-  const ambient = new THREE.HemisphereLight('#deefff', '#677477', 2.05);
-  const keyLight = new THREE.DirectionalLight('#ffe3bf', 2.15);
-  keyLight.position.set(-5.4, 11, 6);
+  const ambient = new THREE.HemisphereLight('#c0d0d5', '#454347', 1.38);
+  const keyLight = new THREE.DirectionalLight('#ffdfb4', 2.35);
+  keyLight.position.set(-5.4, 11, -3);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.setScalar(touch ? 512 : 1024);
   Object.assign(keyLight.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 0.25, far: 26 });
@@ -392,8 +212,7 @@ export function createBoard(container, onViewChange) {
   rim.position.set(3, 4, -7);
   scene.add(ambient, keyLight, rim);
 
-  makeGround(scene);
-  makePortal(scene);
+  makeFoundry(scene);
   const core = makeCore(scene);
   const siteViews = sites.map((site) => makeSite(scene, site));
   const activeCrossing = makeCrossingMarker(scene, false);

@@ -1,3 +1,4 @@
+import { makeCrystalCut } from './crystal-cut.js';
 import { makeFoundry } from './foundry.js';
 import * as THREE from 'three';
 import { beamCells, bounds, cellKey, directions, route, sites } from './ward.js';
@@ -140,11 +141,7 @@ const towerVisuals = {
   water: { crystal: waterCrystal, nozzle: drop, beam: beamMaterial('#35c6f3'), preview: waterPreview },
 };
 
-const shardGeometry = new THREE.LatheGeometry([
-  new THREE.Vector2(.055, 0), new THREE.Vector2(.12, .09),
-  new THREE.Vector2(.115, .40), new THREE.Vector2(0, .56),
-], 5).toNonIndexed();
-shardGeometry.computeVertexNormals();
+const facetLine = new THREE.LineBasicMaterial({ color: '#fff3e4', transparent: true, opacity: .7 });
 function makeCrystal(parent, material, x, y, z, width, height) {
   const crystal = mesh(parent, octahedron, material.clone(), x, y, z);
   crystal.scale.set(width, height, width);
@@ -170,7 +167,7 @@ function makeCore(scene) {
   return makeCrystal(scene, crystalMaterial, x, .71, z, .32, .55);
 }
 
-function makeSite(scene, site) {
+function makeSite(scene, site, cuts) {
   const root = new THREE.Group();
   root.position.set(site.x, 0.023, site.z);
   scene.add(root);
@@ -200,12 +197,11 @@ function makeSite(scene, site) {
   const rotor = new THREE.Group();
   tower.add(rotor);
   mesh(rotor, socketGeometry, darkStone, 0, 0.28, 0);
-  const crystal = makeCrystal(rotor, fireCrystal, 0, .58, 0, .29, .51);
-  for (const side of [-1, 1]) {
-    const prong = mesh(rotor, shardGeometry, nickel, side*.19,.21,.06);
-    prong.scale.set(.55,.65,.55);
-    prong.rotation.z = -side*.24;
-  }
+  const crystal = mesh(tower, cuts.fire.body, fireCrystal.clone(), 0, .30, 0);
+  crystal.castShadow = true;
+  crystal.userData.restScale = crystal.scale.clone();
+  const seams = new THREE.Line(cuts.fire.seams, facetLine);
+  crystal.add(seams);
   // The metal flange and luminous lip frame the same opening as the beam.
   const flange = mesh(rotor, apertureRim, nickel, 0, emitterHeight, -emitterReach + .035);
   flange.scale.set(.27, .23, .42);
@@ -221,7 +217,7 @@ function makeSite(scene, site) {
   emitterLight.position.set(0, .55, -.44);
   rotor.add(emitterLight);
   beam.visible = false;
-  return { root, outline, plus, tower, rotor, crystal, nozzle, beam, emitterLight };
+  return { root, outline, plus, tower, rotor, crystal, seams, nozzle, beam, emitterLight };
 }
 
 function makeCrossingMarker(scene, preview) {
@@ -325,7 +321,8 @@ export function createBoard(container, onViewChange) {
   setNightLighting(false);
   makeFoundry(scene);
   const core = makeCore(scene);
-  const siteViews = sites.map((site) => makeSite(scene, site));
+  const cuts = { fire: makeCrystalCut('Fire', camera), water: makeCrystalCut('Water', camera) };
+  const siteViews = sites.map((site) => makeSite(scene, site, cuts));
   const activeMarkers = [];
   const previewMarkers = [];
   const markers = Array.from({ length: bounds.maxX - bounds.minX }, () =>
@@ -408,7 +405,6 @@ export function createBoard(container, onViewChange) {
 
   function animateCrystal(crystal, time, intensity) {
     const pulse = reducedMotion ? 0 : Math.sin(time * 2.4);
-    crystal.rotation.y = reducedMotion ? .4 : time * .75;
     crystal.scale.copy(crystal.userData.restScale).multiplyScalar(1 + .085 * pulse);
     crystal.material.emissiveIntensity = intensity * (1 + .43 * pulse);
     return pulse;
@@ -425,7 +421,11 @@ export function createBoard(container, onViewChange) {
 
       const visual = towerVisuals[tower.element];
       if (view.element !== tower.element) {
+        const cut = cuts[tower.element];
+        view.crystal.geometry = cut.body;
+        view.seams.geometry = cut.seams;
         view.crystal.material.copy(visual.crystal);
+        view.crystal.material.color.set(cut.color);
         view.nozzle.material = visual.nozzle;
         view.beam.material.uniforms.tint.value.copy(visual.beam.uniforms.tint.value);
         view.emitterLight.color.copy(visual.beam.uniforms.tint.value);
@@ -587,6 +587,7 @@ export function createBoard(container, onViewChange) {
     draw(ward, ui, events, dt, time) {
       // Moving the window between displays can change density without a layout resize.
       if (renderer.getPixelRatio() !== window.devicePixelRatio) resize();
+      core.rotation.y = reducedMotion ? .4 : time * .75;
       animateCrystal(core, time, .19 + ward.core * .082);
       core.position.y = .71 + (reducedMotion ? 0 : Math.sin(time * 2) * .05);
       syncTowers(ward, ui, time);

@@ -83,6 +83,9 @@ export function makeFoundry(scene) {
   // Furnace intake behind the spawn point: a recessed firebox and brick lintel.
   const gate = route[0];
   const gx = gate.x, gz = gate.z - 1.04;
+  const fireboxLight = new THREE.PointLight('#ff943f', 14, 4);
+  fireboxLight.position.set(gx, .55, gz + .72);
+  scene.add(fireboxLight);
   slab(brick,gx,.40,gz-.22,1.64,.8,1.05);
   slab(soot,gx,.35,gz+.32,1.08,.7,.08);
   slab('#dc773c',gx,.25,gz+.37,.85,.39,.025,0,0,0,hot);

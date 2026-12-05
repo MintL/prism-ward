@@ -88,13 +88,15 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
 #draft-options .draft-back{grid-column:1/-1;display:block;justify-self:start;padding:6px 0;background:none;color:var(--accent);border:0}
 
 #shelf {
-  grid-template-areas:"inventory controls details" "inventory wave details" "status status details";
-  grid-template-columns:minmax(0,1.35fr) auto minmax(230px,1fr);
-  column-gap:16px;
+  grid-template-areas:"inventory inventory details" "controls wave details" "status status details";
+  grid-template-columns:auto minmax(0,1fr) minmax(110px,29%);
+  gap:5px 12px;
 }
 .catalog{grid-area:inventory;align-self:start;min-width:0}
-.modify{grid-area:controls;align-self:end}
-#wave{grid-area:wave;align-self:start;margin-top:5px}
+.modify{grid-area:controls;display:flex;align-items:center;gap:7px;padding:0;border:0}
+.modify .shelf-heading,.modify .actions{height:auto}
+.catalog #build-options{grid-template-columns:repeat(8,minmax(0,1fr))}
+#wave{grid-area:wave;justify-self:start}
 #status{grid-area:status}
 #crystal-inspector{
   grid-area:details;align-self:stretch;min-width:0;padding:2px 0 2px 16px;
@@ -103,15 +105,13 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
 #crystal-details{margin-top:5px;color:var(--muted);line-height:1.35}
 .crystal-identity{display:flex;align-items:center;gap:6px;color:#eff4fc}
 .crystal-identity strong{font:normal 19px Georgia,serif}
-.crystal-location{font-size:11px}
 #crystal-details dl{display:flex;gap:18px;margin:6px 0;color:#dce7ee}
 #crystal-details dl div{display:flex;align-items:baseline;gap:5px}
 #crystal-details dt{font-size:11px}
 #crystal-details dd{margin:0;color:#f5fbff;font-weight:700}
 #crystal-details p{margin:3px 0 0}
-#crystal-details b{color:#dfebf1}
 @media(max-width:740px){
-  #shelf{grid-template-areas:"inventory inventory" "controls details" "wave details" "status details";grid-template-columns:minmax(94px,.7fr) minmax(0,1.5fr);gap:4px 10px}
+  #shelf{grid-template-columns:auto minmax(0,1fr) minmax(90px,30%);gap:4px 6px}
   .catalog #build-options{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(2,34px)}
   .catalog .gem{height:19px;width:17px}
   #shelf .modify{padding:0;border:0;align-self:start}
@@ -119,6 +119,9 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
   #shelf .actions{height:auto}
   #shelf #wave{margin:0;justify-self:start}
   #crystal-inspector{padding-left:10px;font-size:11px}
+  #crystal-details dl{flex-direction:column;gap:1px}
+  .crystal-identity{gap:2px}
+  .crystal-identity strong{font-size:15px}
   #status{align-self:start}
 }
 

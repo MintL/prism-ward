@@ -171,14 +171,10 @@ function inspectCrystal(crystal) {
     details.textContent = 'Select a crystal in the inventory or on a pedestal.';
     return;
   }
-  const tower = ward.towers.get(crystal.site);
-  const location = tower ? `${crystalLocation(crystal)} · Facing ${directions[tower.facing].label.toLowerCase()}` : 'In inventory';
   details.innerHTML = `
     <div class="crystal-identity">${gem(specimenFor(crystal.element))}<strong>${elements[crystal.element]} #${crystal.id}</strong></div>
-    <div class="crystal-location">${location}</div>
     <dl><div><dt>Beam DPS</dt><dd>${crystal.damage}</dd></div><div><dt>Upgrades</dt><dd>${crystal.upgrades}</dd></div></dl>
-    <p>${beamEffects[crystal.element]}</p>
-    <p><b>${crystal.cut?.name ?? 'Unsharpened'}</b>${crystal.cut ? ' · ' + crystal.cut.description : ''}</p>`;
+    <p>${beamEffects[crystal.element]}</p>`;
 }
 
 function updateControls() {

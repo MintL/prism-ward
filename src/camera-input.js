@@ -68,7 +68,7 @@ export function bindCameraInput(arena, board, closeMenu) {
   }, { passive: false });
 
   arena.addEventListener('keydown', (event) => {
-    if (event.target !== arena || !board.canZoomOut) return;
+    if (event.target !== arena) return;
     const offsets = { ArrowLeft: [56, 0], ArrowRight: [-56, 0], ArrowUp: [0, 56], ArrowDown: [0, -56] };
     const offset = offsets[event.key];
     if (!offset) return;

@@ -264,6 +264,10 @@ export function createBoard(container, onViewChange) {
   const home = camera.position.clone();
   const cameraRight = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
   const cameraUp = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+  // Move across the ground at a fixed altitude. Compensate for camera tilt
+  // so a vertical drag moves the board by the same number of screen pixels.
+  const panForward = new THREE.Vector3(cameraRight.z, 0, -cameraRight.x);
+  panForward.divideScalar(panForward.dot(cameraUp));
   const maxZoom = 3;
   let panX = 0;
   let panY = 0;
@@ -304,11 +308,7 @@ export function createBoard(container, onViewChange) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function applyView() {
-    // Keep the viewport inside the original camera frame at every zoom level.
-    const excess = 1 - 1 / camera.zoom;
-    panX = THREE.MathUtils.clamp(panX, -camera.right * excess, camera.right * excess);
-    panY = THREE.MathUtils.clamp(panY, -camera.top * excess, camera.top * excess);
-    camera.position.copy(home).addScaledVector(cameraRight, panX).addScaledVector(cameraUp, panY);
+    camera.position.copy(home).addScaledVector(cameraRight, panX).addScaledVector(panForward, panY);
     camera.updateMatrixWorld();
     camera.updateProjectionMatrix();
     onViewChange();
@@ -365,7 +365,6 @@ export function createBoard(container, onViewChange) {
   }
 
   function panBy(dx, dy) {
-    if (camera.zoom === 1) return;
     const worldPerPixel = 2 * camera.top / (container.clientHeight * camera.zoom);
     panX -= dx * worldPerPixel;
     panY += dy * worldPerPixel;

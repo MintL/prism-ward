@@ -43,7 +43,7 @@ const upgrade = { id: 'upgrade', name: 'Upgrade a crystal', bonus: 12 };
 const sharpen = { id: 'sharpen', name: 'Sharpen a crystal' };
 export const cuts = {
   fire: [
-    { id: 'kiln', name: 'Kiln cut', bonus: 8, description: '+8 beam damage per second.' },
+    { id: 'kiln', name: 'Kiln cut', heatTime: 2, description: 'After 2 seconds of continuous contact, this beam deals triple damage to that enemy until it leaves.' },
     { id: 'ember', name: 'Ember cut', afterburn: 1, description: 'Keeps burning for 1 second after the enemy leaves the beam.' },
   ],
   water: [
@@ -339,16 +339,28 @@ export class Ward {
     for (const enemy of this.enemies) {
       const key = cellKey(Math.round(enemy.x), Math.round(enemy.z));
       let burning = false;
+      enemy.overheated = false;
       let damage = 0;
       const lingering = enemy.embers ??= new Map();
       let waterHits = 0;
       enemy.speedFactor = 1;
       for (const tower of this.towers.values()) {
-        if (!tower.coverage.has(key)) continue;
+        if (!tower.coverage.has(key)) {
+          tower.heat?.delete(enemy);
+          continue;
+        }
         damage += tower.crystal.damage * dt;
         if (tower.element === 'water') waterHits++;
         else burning = true;
         const cut = tower.crystal.cut;
+        if (cut?.heatTime) {
+          const heat = tower.heat ??= new WeakMap();
+          const previous = heat.get(enemy) ?? 0;
+          const warming = Math.min(dt, cut.heatTime - previous);
+          heat.set(enemy, previous + warming);
+          damage += 2 * tower.crystal.damage * (dt - warming);
+          if (previous + warming >= cut.heatTime) enemy.overheated = true;
+        }
         if (cut?.afterburn) lingering.set(tower.crystal, cut.afterburn + dt);
         if (cut?.speed) enemy.speedFactor = Math.min(enemy.speedFactor, cut.speed);
       }

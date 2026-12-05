@@ -49,6 +49,7 @@ const steamPlate = flat('#b6e2e8', { transparent: true, opacity: 0.31, depthWrit
 const coreStone = stone('#685e82', { metalness: 0.2 });
 const crystalMaterial = stone('#d8b8ff', { emissive: '#a673e9', emissiveIntensity: 0.6, roughness: 0.27 });
 const bodyMaterials = [stone('#a36b4c'), stone('#8c7560')];
+const overheatedMaterial = stone('#ffc36a', { emissive: '#ff941f', emissiveIntensity: 0.8 });
 const burningMaterials = bodyMaterials.map((material) => {
   const lit = material.clone();
   lit.emissive.set('#fc631b');
@@ -490,6 +491,7 @@ export function createBoard(container, onViewChange) {
       view.model.scale.setScalar(enemy.heavy ? 1.21 : 1);
       view.head.position.y = 0.56 + Math.sin(elapsed) * 0.02;
       view.body.material = view.head.material = enemy.burning ? burningMaterials[type] : bodyMaterials[type];
+      if (enemy.overheated) view.body.material = view.head.material = overheatedMaterial;
       if (enemy.health < (view.previousHealth ?? enemy.maxHealth) && time >= (view.nextFlash ?? 0)) {
         view.flashUntil = time + .12;
         view.nextFlash = time + .65;

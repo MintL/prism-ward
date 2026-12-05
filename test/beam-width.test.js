@@ -96,3 +96,33 @@ test('only the Ember cut keeps burning after its beam rotates away', () => {
     assert.equal(enemy.health, cut === 'ember' ? 100 - ward.inventory[0].damage : 100);
   }
 });
+
+test('Kiln triples only continuous, fully heated contact and starts cold on re-entry', () => {
+  const ward = new Ward();
+  ward.chooseReward('fire');
+  ward.chooseReward('water');
+  ward.dealDraft();
+  ward.chooseReward('sharpen', 1, 'kiln');
+  ward.dealDraft();
+  ward.chooseReward('upgrade', 1);
+  ward.build(0, 1);
+  ward.toggleWave();
+  ward.update(0);
+  ward.spawned = ward.waveSize;
+  const enemy = ward.enemies[0];
+  enemy.health = 500;
+  const dps = ward.inventory[0].damage;
+  ward.update(1.5);
+  assert.equal(enemy.health, 500 - 1.5 * dps);
+  assert.equal(enemy.overheated, false);
+  ward.update(1);
+  assert.equal(enemy.health, 500 - 3.5 * dps);
+  assert.equal(enemy.overheated, true);
+  enemy.z = 0;
+  ward.update(.1);
+  enemy.z = 1;
+  const before = enemy.health;
+  ward.update(.5);
+  assert.equal(enemy.health, before - .5 * dps);
+  assert.equal(enemy.overheated, false);
+});

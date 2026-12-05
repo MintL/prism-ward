@@ -22,15 +22,15 @@ test('the entire crossing cell soaks and bursts once per entry', () => {
   ward.update(.01);
   const enemy = ward.enemies[0];
   ward.enemies = [enemy];
-  Object.assign(enemy, { x: 2.49, z: 1.49, speed: 0, health: 500 });
-  assert.equal(ward.update(.01)[0].type, 'steam');
+  Object.assign(enemy, { x: 2.49, z: 1.49, health: 500 });
+  assert.equal(ward.update(0)[0].type, 'steam');
   assert.ok(enemy.burning && enemy.wetFor > 0);
-  assert.equal(ward.update(.01).length, 0);
+  assert.equal(ward.update(0).length, 0);
   enemy.x = 2.51;
-  ward.update(.01);
+  ward.update(0);
   assert.equal(enemy.lastCrossing, null);
   enemy.x = 2.49;
-  assert.equal(ward.update(.01)[0].type, 'steam');
+  assert.equal(ward.update(0)[0].type, 'steam');
   ward.rotate(3);
   assert.equal(ward.crossings.size, 0);
 });
@@ -47,11 +47,19 @@ test('groups move laterally, round the bend and reach the core on the paved road
   let breaches = 0, largestGroup = 0;
   let drifted = false, roundedBend = false;
   for (let frame = 0; frame < 3600 && ward.phase === 'running'; frame++) {
+    const previousDistance = new Map(ward.enemies.map(enemy => [enemy, enemy.distance]));
     const spawned = ward.spawned;
     const events = ward.update(1/60);
     breaches += events.filter(event => event.type === 'breached').length;
-    largestGroup = Math.max(largestGroup, ward.spawned - spawned);
+    const count = ward.spawned - spawned;
+    largestGroup = Math.max(largestGroup, count);
+    if (count > 1) {
+      const starts = ward.enemies.slice(-count).map(enemy => enemy.path[0].x);
+      assert.ok(Math.max(...starts) - Math.min(...starts) > .4);
+    }
     for (const enemy of ward.enemies) {
+      const step = enemy.distance - (previousDistance.get(enemy) ?? 0);
+      assert.ok(Math.abs(step - 1/60) < 1e-10);
       assert.ok(roadCells.has(cellKey(Math.round(enemy.x), Math.round(enemy.z))));
       if (enemy.x < 1 && Math.abs(enemy.z - enemy.path[0].z) > .08) drifted = true;
       if (Math.abs(enemy.x - 2) < .5 && Math.abs(enemy.z - 1) < .5 &&

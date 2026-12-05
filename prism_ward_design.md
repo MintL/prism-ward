@@ -12,7 +12,7 @@ Build the first board as a foundry intake yard. Run its paved service road from 
 
 ## Beam Placement and Rotation
 
-Enemies arrive in groups of one to three. They find a route across the paved cells to the core, vary their pace and lateral position, and round the bend within the road.
+Enemies arrive in groups of one to three, staggered across the width and depth of the intake. All constructs walk at the same steady pace. Their paths drift laterally and round the bend within the road on the way to the core.
 
 Draw each beam three quarters of a square wide so the road edges remain visible. Every enemy occupying a covered cell receives the beam’s elemental effect. Entering a crossing cell triggers its reaction.
 

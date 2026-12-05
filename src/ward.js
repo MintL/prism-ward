@@ -26,6 +26,7 @@ const fireDamage = 12;
 const steamDamage = 52;
 const steamRadius = 1.35;
 const soakDuration = 1.6;
+const walkingSpeed = 1; // squares per second
 const spawnInterval = 1.05;
 const wave = [34, 38, 42, 44, 47, 50, 89, 94, 98, 102, 106, 110];
 export const waveSize = wave.length;
@@ -61,7 +62,7 @@ function pathsToCore() {
 }
 const nextCell = pathsToCore();
 
-function walkingPath(offset, groupDrift) {
+function walkingPath(offset, groupDrift, entryDepth) {
   const points = [];
   let previous = route[0];
   for (let cell = previous; cell; cell = nextCell.get(cellKey(cell.x, cell.z))) {
@@ -73,7 +74,11 @@ function walkingPath(offset, groupDrift) {
     const sway = groupDrift[points.length] + (Math.random() - .5) * .075;
     const lateral = Math.max(-.32, Math.min(.32, offset + sway)) * (bend ? .65 : 1);
     const length = Math.hypot(dx, dz) || 1;
-    points.push({ x: cell.x - lateral * dz / length, z: cell.z + lateral * dx / length });
+    const forward = points.length === 0 ? entryDepth : 0;
+    points.push({
+      x: cell.x + (forward * dx - lateral * dz) / length,
+      z: cell.z + (forward * dz + lateral * dx) / length,
+    });
     previous = cell;
   }
 
@@ -94,7 +99,7 @@ function walkingPath(offset, groupDrift) {
 }
 
 function advance(enemy, dt) {
-  let travel = enemy.speed * dt;
+  let travel = walkingSpeed * dt;
   while (enemy.waypoint < enemy.path.length && travel > 0) {
     const target = enemy.path[enemy.waypoint];
     const dx = target.x - enemy.x, dz = target.z - enemy.z;
@@ -205,12 +210,15 @@ export class Ward {
       const groupDrift = Array.from(roadCells, () => (Math.random() - .5) * .26);
       for (let i = 0; i < count; i++) {
         const [offset] = offsets.splice(Math.floor(Math.random() * offsets.length), 1);
-        const path = walkingPath(offset, groupDrift);
+        // Random lane selection determines who leads. Spread each group across
+        // the depth of the intake cell, leaving a margin at both ends.
+        const entryDepth = count === 1 ? 0 : .27 - .54 * i / (count - 1) + (Math.random() - .5) * .10;
+        const path = walkingPath(offset, groupDrift, entryDepth);
         const heavy = this.spawned >= waveSize / 2;
         const health = wave[this.spawned];
         this.enemies.push({
           ...path[0], path, waypoint: 1, facing: 0, health, maxHealth: health, distance: 0,
-          heavy, speed: (heavy ? 1.04 : .94) * (.93 + Math.random() * .14), burning: false, wetFor: 0, lastCrossing: null,
+          heavy, burning: false, wetFor: 0, lastCrossing: null,
         });
         this.spawned++;
       }

@@ -6,19 +6,8 @@ export function makeFoundry(scene) {
   const soot = '#222735', brick = '#80574d', rail = '#a09683';
   const cube = new THREE.BoxGeometry();
   const drum = new THREE.CylinderGeometry(.5, .5, 1, 24);
-  const roof = new THREE.CylinderGeometry(.27, .5, 1, 4).rotateY(Math.PI / 4);
-  // One masonry bay with a real vaulted opening and a visible inner reveal.
-  const archProfile = new THREE.Shape();
-  archProfile.moveTo(-.5, 0);
-  archProfile.lineTo(-.31, 0);
-  archProfile.lineTo(-.31, .37);
-  archProfile.absarc(0, .37, .31, Math.PI, 0, true);
-  archProfile.lineTo(.31, 0);
-  archProfile.lineTo(.5, 0);
-  archProfile.lineTo(.5, 1);
-  archProfile.lineTo(-.5, 1);
-  archProfile.closePath();
-  const arch = new THREE.ExtrudeGeometry(archProfile, {depth: .22, bevelEnabled: false, curveSegments: 6});
+  const vessel = new THREE.CylinderGeometry(.5, .5, 1, 8);
+  const shoulder = new THREE.CylinderGeometry(.27, .5, 1, 8);
   const material = new THREE.MeshStandardMaterial({ roughness: .82, metalness: .14, flatShading: true });
   const hot = new THREE.MeshBasicMaterial();
   const batches = new Map();
@@ -48,12 +37,12 @@ export function makeFoundry(scene) {
   }
   for (let z = -5; z <= 4; z += 1.5) slab(iron, 0, -.77, z, 1.45, .16, .15);
 
-  const paving = ['#938777', '#978c7c', '#908575'];
+  const paving = ['#758084', '#788286', '#727d81'];
   for (let x = -7; x <= 7; x++) {
     for (let z = -5; z <= 4; z++) {
       const road = roadCells.has(cellKey(x,z));
       if (x === 0 && !road) continue;
-      const color = road ? '#cbbb9d' : paving[Math.abs(x*5 + z*7) % paving.length];
+      const color = road ? '#b7ac97' : paving[Math.abs(x*5 + z*7) % paving.length];
       slab(color, x, -.095, z, .984, .21, .984);
       if (!road) continue;
       for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
@@ -67,62 +56,72 @@ export function makeFoundry(scene) {
     slab(iron, 0,-.17,z,1.65,.35,.095);
     for (let x = -.7; x <= .71; x += .2) slab(rail,x,.018,z,.09,.014,.06);
   }
-  // Coordinates designate the first occupied tile. All ledges, arches and
-  // roof caps stay inside the resulting rectangular footprint.
-  const sandstone = '#ae8066', coping = '#c9ab83', tile = '#42646d';
-  function gallery(firstX, firstZ, width, depth, height, furnace = false) {
-    const x = firstX + (width - 1) / 2;
-    const z = firstZ + (depth - 1) / 2;
-    const front = firstZ + depth - .5;
-    slab(brick, x, height / 2, z - .17, width, height, depth - .34);
-    for (let bay = firstX; bay < firstX + width; bay++) {
-      part(arch, sandstone, bay, 0, front - .22, 1, height, 1);
-      const glowing = furnace && bay === route[0].x;
-      slab(glowing ? '#ff8e42' : soot, bay, height * .32, front - .32, .68, height * .66, .025,
-        0, 0, 0, glowing ? hot : material);
-    }
-    slab(coping, x, height + .045, z, width, .09, depth);
-    slab(iron, x, height + .125, z, width, .07, depth);
-    slab(tile, x, height + .20, z, width - .16, .10, depth - .16);
-    for (const side of [-1, 1]) {
-      slab(coping, x, height + .26, z + side * (depth / 2 - .09), width - .12, .13, .12);
-    }
-  }
-
-  function cornerTower(firstX, firstZ, size, height) {
-    gallery(firstX, firstZ, size, size, height);
-    const x = firstX + (size - 1) / 2;
-    const z = firstZ + (size - 1) / 2;
-    const span = size - .24;
-    part(roof, copper, x, height + .26 + span * .19, z, span * Math.SQRT2, span * .38, span * Math.SQRT2);
-    slab('#bc9168', x, height + .30 + span * .38, z, span * .54, .08, span * .54);
-  }
-
-  // The intake and core house are part of the courtyard walls.
   const gate = route[0], core = route.at(-1);
-  gallery(-4, -2, 3, 2, .92, true);
-  cornerTower(-6, -2, 2, 1.27);
-  gallery(-7, -5, 7, 2, 1.2);
-  gallery(1, -5, 3, 2, 1.18);
-  cornerTower(4, -5, 2, 1.43);
-  gallery(4, -3, 2, 3, .78);
-  // Octagonal flues sit within single roof cells above the casting galleries.
-  const flue = new THREE.CylinderGeometry(.39, .46, 1, 8);
-  for (const [x, z, deck] of [[-3, -2, 1.17], [-2, -2, 1.17], [5, -2, 1.03]]) {
-    slab(iron, x, deck + .065, z, .94, .13, .94);
-    part(flue, '#ae7150', x, deck + .34, z, 1, .42, 1);
-    cylinder(iron, x, deck + .57, z, .75, .08, .75);
-    cylinder(soot, x, deck + .615, z, .55, .02, .55);
+  // The firebox occupies three cells across the north edge of the intake.
+  const fx = gate.x, fz = gate.z - 1;
+  slab(soot, fx, .09, fz, 3, .18, 1);
+  slab(brick, fx, .57, fz - .17, 3, .96, .66);
+  for (const side of [-1, 1]) {
+    slab('#a06952', fx + side, .54, fz, 1, .9, .98);
+    slab(iron, fx + side, .35, fz + .46, .84, .12, .08);
+  }
+  slab('#ff832e', fx, .46, fz + .18, 1, .70, .04, 0, 0, 0, hot);
+  for (let i = -3; i <= 3; i++) slab(iron, fx + i * .145, .48, fz + .39, .061, .76, .11);
+  slab(iron, fx, 1.03, fz, 3, .18, 1);
+  for (const x of [fx - 1, fx + 1]) {
+    for (let i = -2; i <= 2; i++) slab(steel, x + i * .14, 1.16, fz, .06, .08, .68);
   }
   const fireboxLight = new THREE.PointLight('#ff943f', 9, 4);
-  fireboxLight.position.set(gate.x, .48, -.35);
+  fireboxLight.position.set(fx, .55, fz + .57);
   scene.add(fireboxLight);
 
-  // The front parapet stays low enough to see the last playable row.
-  gallery(-5, 4, 5, 1, .32);
-  gallery(1, 4, 5, 1, .32);
-  cornerTower(-7, 3, 2, .58);
-  cornerTower(6, 3, 2, .58);
+  // The faceted vessels and their service ladders fit on two-by-two plinths.
+  function retort(firstX, firstZ, height) {
+    const x = firstX + .5, z = firstZ + .5;
+    slab(iron, x, .13, z, 2, .26, 2);
+    part(vessel, copper, x, .26 + height / 2, z, 1.76, height, 1.76);
+    for (const y of [.30, .26 + height * .48, .23 + height]) {
+      part(vessel, iron, x, y, z, 1.84, .10, 1.84);
+    }
+    part(shoulder, '#679588', x, height + .44, z, 1.76, .36, 1.76);
+    cylinder(iron, x, height + .69, z, .98, .14, .98);
+    cylinder(soot, x, height + .769, z, .74, .022, .74);
+    for (const dx of [-.16, .16]) slab(rail, x + dx, .25 + height / 2, z + .93, .04, height, .05);
+    for (let y = .34; y < .26 + height; y += .22) slab(steel, x, y, z + .95, .36, .036, .04);
+  }
+  retort(-4, -2, 1.08);
+  retort(-6, -3, 1.45);
+  retort(4, -2, 1.22);
+
+  for (const x of [-6, -5, -4]) {
+    slab(iron, x, .12, -4, 1, .24, 1);
+    part(shoulder, brick, x, 1.42, -4, .91, 2.6, .91);
+    cylinder(iron, x, 2.73, -4, .58, .16, .58);
+    cylinder(soot, x, 2.818, -4, .38, .02, .38);
+  }
+
+  // The refinery spans three columns and two rows behind the core.
+  const cz = core.z - 1.5;
+  slab(brick, core.x, .51, cz - .06, 3, 1.02, 1.88);
+  slab(iron, core.x, 1.08, cz, 3, .12, 2);
+  slab(soot, core.x, 1.23, cz - .33, 2.68, .18, .66);
+  for (let i = -6; i <= 6; i++) slab(steel, core.x + i * .19, 1.35, cz - .33, .09, .06, .64);
+  for (const dx of [-1.25, -.71, .71, 1.25]) {
+    slab(steel, core.x + dx, .50, cz + .93, .12, 1, .14);
+  }
+
+  // One utility row carries both mains and the grating above them.
+  for (const z of [3.77, 4.23]) {
+    cylinder(z < 4 ? copper : steel, 0, .24, z, .34, 15, .34, 0, 0, Math.PI / 2);
+    for (let x = -7; x <= 7; x += 2) {
+      cylinder(iron, x, .24, z, .42, .11, .42, 0, 0, Math.PI / 2);
+      slab(soot, x, .07, z, .24, .14, .43);
+    }
+  }
+  for (const x of [-5, 4]) {
+    for (const dx of [-.43, .43]) slab(iron, x + dx, .48, 4, .10, .12, 1);
+    for (let i = -3; i <= 3; i++) slab(steel, x, .56, 4 + i * .14, 1, .06, .08);
+  }
 
   for (const [mat, shapes] of batches) {
     for (const [geometry, parts] of shapes) {
@@ -154,8 +153,8 @@ export function makeFoundry(scene) {
     stencil.rotation.x = -Math.PI/2;
     scene.add(stencil);
   }
-  roofStencil('INTAKE',gate.x,1.175,-1.14,1.15,.22);
-  roofStencil('CORE HOUSE',core.x,1.435,-4.13,1.9,.26);
+  roofStencil('INTAKE',fx,1.125,fz,1.0,.22);
+  roofStencil('CORE HOUSE',core.x,1.145,cz + .48,1.9,.26);
 
   // Road paint lies below beam previews, including at the bend.
   for (const [x,z,heading] of [[-2.7,1,Math.PI/2],[.6,1,Math.PI/2],[2,-.7,0],[2,-1.7,0]]) {

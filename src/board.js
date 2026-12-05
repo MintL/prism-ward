@@ -188,7 +188,6 @@ function makeEnemy(scene) {
 export function createBoard(container, onViewChange) {
   const touch = window.matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -245,7 +244,7 @@ export function createBoard(container, onViewChange) {
   }
 
   function resize() {
-    const { clientWidth: width, clientHeight: height } = container;
+    const { width, height } = container.getBoundingClientRect();
     if (!width || !height) return;
     const aspect = width / height;
     const halfHeight = Math.max(3.72, 5.86 / aspect);
@@ -253,7 +252,7 @@ export function createBoard(container, onViewChange) {
     camera.right = halfHeight * aspect;
     camera.top = halfHeight;
     camera.bottom = -halfHeight;
-    renderer.setSize(width, height, false);
+    renderer.setDrawingBufferSize(width, height, window.devicePixelRatio);
     applyView();
   }
   new ResizeObserver(resize).observe(container);
@@ -463,6 +462,8 @@ export function createBoard(container, onViewChange) {
     get canZoomIn() { return camera.zoom < maxZoom; },
     get canZoomOut() { return camera.zoom > 1; },
     draw(ward, ui, events, dt, time) {
+      // Moving the window between displays can change density without a layout resize.
+      if (renderer.getPixelRatio() !== window.devicePixelRatio) resize();
       syncTowers(ward, ui, dt);
       syncEnemies(ward, time);
       showEvents(events, dt);

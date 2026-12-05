@@ -1,0 +1,37 @@
+# Prism Ward art direction
+
+Use the Fire tower as the reference for every building and prop. At board scale its silhouette is easy to draw from memory: a pointed crystal, a narrow metal collar and a squat dark foot. The crystal turns through the light in broad planes. Carry that clarity into the furnace yard. A tank should still look like a tank.
+
+![The faceted iron intake beside the Fire crystal during a daylight wave](docs/art/furnace-and-crystals.png)
+
+## Shape and placement
+
+Start with the object's job and its footprint in whole square cells. Give it one dominant volume and a feature that explains its purpose from the high camera. Shape the roof and the side facing the road together. Clip corners, taper shoulders or bevel a lip deeply enough to catch light at the default zoom. Keep feet, fittings and overhangs inside the footprint.
+
+Use a dark outer contour where the object meets the floor or another mass. On a crystal the thin ink shell does this. On machinery a projecting foot or a dark iron lip can draw the same edge. Judge its apparent weight against the nearby pedestal. A building-sized outline scaled in proportion to the building can swallow its facets.
+
+## Material and light
+
+| Role | Starting color | Application |
+| --- | --- | --- |
+| Silhouette | Ink `#141524` | Underside of a projecting rim or the outer edge of a prop |
+| Weight | Pedestal slate `#2b3443` | Footings, sockets and deep joints |
+| Metal | Nickel `#79919c` | Narrow collars and exposed edges. Use a darker, matte blue-grey for broad iron plates. |
+| Energy | Fire `#ff973c`, Water `#67cce6`, core violet `#d8b8ff` | Crystals and their emitted light. A working firebox can borrow ember orange inside its opening. |
+
+Give each face a quiet, solid finish. Let the cut of the geometry produce the change in value. Oxidized copper and fired brick can identify the foundry while staying muted beside an active crystal. Keep light local to a visible source. The furnace burns steadily behind its grate. The crystal spins and its beam carries the moving pulse.
+
+## Applying it in the yard
+
+| Asset | What should read first | Treatment |
+| --- | --- | --- |
+| Intake furnace, 3×1 | A hot opening under a heavy iron hood | Broad chamfered plates, an ink-dark lip, recessed orange and three thick grate bars. This is the first trial. |
+| Retort, 2×2 | A pressure vessel seated on a plinth | An octagonal body and sloped shoulder carry the light. Use a dark collar to mark the main joint. |
+| Core house, 3×2 | A protective housing behind the violet core | Step the roof back from the crystal. Carry its collar shape into the housing and let the core supply the violet light. |
+| Pipes, grates and stacks | Where material flows or heat escapes | Give a pipe a readable elbow or flange, a grate a few open slots, and a stack a tapered body with a dark mouth. |
+
+## Reviewing a new asset
+
+Place the asset beside a built tower at default zoom. Can you identify its job with the roof label covered? Can you see a lit face, a turning edge and a shaded face in daylight? Switch to night and check that the crystal, beam direction and crossing still catch your eye first. On a phone, simplify any detail that collapses into stripes. Play a wave past the asset and check the enemy silhouette and health bar against it.
+
+The design document governs camera, route and combat readability. [Prism Ward design](prism_ward_design.md)

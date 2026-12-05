@@ -59,19 +59,30 @@ export function makeFoundry(scene) {
   const gate = route[0], core = route.at(-1);
   // The firebox occupies three cells across the north edge of the intake.
   const fx = gate.x, fz = gate.z - 1;
-  slab(soot, fx, .09, fz, 3, .18, 1);
-  slab(brick, fx, .57, fz - .17, 3, .96, .66);
+  // Cut the corners in plan and bevel the top so the hood catches the light
+  // on broad planes, like the faces of the crystal beside it.
+  const plateProfile = new THREE.Shape();
+  plateProfile.moveTo(-.38, -.40);
+  for (const [x, y] of [[.38,-.40],[.46,-.27],[.46,.27],[.38,.40],[-.38,.40],[-.46,.27],[-.46,-.27]]) {
+    plateProfile.lineTo(x, y);
+  }
+  plateProfile.closePath();
+  const plate = new THREE.ExtrudeGeometry(plateProfile, {
+    depth: .12, bevelThickness: .06, bevelSize: .04, bevelSegments: 1,
+  }).rotateX(-Math.PI / 2);
+  const ink = '#141524';
+  part(plate, ink, fx, .075, fz, 3, 1, 1.12);
+  slab(soot, fx, .51, fz - .17, 2.52, .78, .54);
   for (const side of [-1, 1]) {
-    slab('#a06952', fx + side, .54, fz, 1, .9, .98);
-    slab(iron, fx + side, .35, fz + .46, .84, .12, .08);
+    part(plate, '#495b68', fx + side * .99, .32, fz, .95, 2.8, 1.04);
   }
-  slab('#ff832e', fx, .46, fz + .18, 1, .70, .04, 0, 0, 0, hot);
-  for (let i = -3; i <= 3; i++) slab(iron, fx + i * .145, .48, fz + .39, .061, .76, .11);
-  slab(iron, fx, 1.03, fz, 3, .18, 1);
-  for (const x of [fx - 1, fx + 1]) {
-    for (let i = -2; i <= 2; i++) slab(steel, x + i * .14, 1.16, fz, .06, .08, .68);
+  slab('#ff973c', fx, .49, fz + .14, 1.12, .57, .05, 0, 0, 0, hot);
+  for (const dx of [-.35, 0, .35]) {
+    slab(iron, fx + dx, .49, fz + .33, .115, .65, .14);
   }
-  const fireboxLight = new THREE.PointLight('#ff943f', 9, 4);
+  part(plate, ink, fx, .83, fz, 3, .65, 1.12);
+  part(plate, '#586c79', fx, .94, fz, 2.94, 1.25, 1.06);
+  const fireboxLight = new THREE.PointLight('#ff943f', 6, 3);
   fireboxLight.position.set(fx, .55, fz + .57);
   scene.add(fireboxLight);
 
@@ -153,7 +164,7 @@ export function makeFoundry(scene) {
     stencil.rotation.x = -Math.PI/2;
     scene.add(stencil);
   }
-  roofStencil('INTAKE',fx,1.125,fz,1.0,.22);
+  roofStencil('INTAKE',fx,1.171,fz,1.0,.22);
   roofStencil('CORE HOUSE',core.x,1.145,cz + .48,1.9,.26);
 
   // Road paint lies below beam previews, including at the bend.

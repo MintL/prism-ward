@@ -2,6 +2,8 @@
 
 Before making any change, read [the Prism Ward design doc](prism_ward_design.md). It is the source of truth for gameplay, camera and board readability, beam placement and rotation, enemies, and elemental reactions. Use [the original brainstorm](alchemical_beam_td_brainstorm.md) for background. When the two documents disagree, follow the design doc.
 
+For buildings and props, follow the [crystal-based art direction](prism_ward_style.md).
+
 ## Code and workflow
 
 - [Game simulation](src/ward.js) contains the ward rules. [Board rendering](src/board.js) and [camera input](src/camera-input.js) handle the Three.js view. [Main entry point](src/main.js), [HTML](index.html), and [CSS](src/style.css) handle the browser UI and connect it to the game.

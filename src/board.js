@@ -181,7 +181,9 @@ function makeSite(scene, site) {
   const plus = new THREE.Group();
   root.add(plus);
   block(plus, idleRing, 0, 0.043, 0, 0.23, 0.012, 0.042);
-  block(plus, idleRing, 0, 0.043, 0, 0.042, 0.012, 0.23);
+  for (const side of [-1, 1]) {
+    block(plus, idleRing, 0, 0.043, side * .068, .042, .012, .094);
+  }
 
   const tower = new THREE.Group();
   root.add(tower);
@@ -225,9 +227,9 @@ function makeSite(scene, site) {
 function makeCrossingMarker(scene, preview) {
   const marker = new THREE.Group();
   scene.add(marker);
-  for (const side of [-.5, .5]) {
-    block(marker, steamColor, side, .153, 0, .035, .006, 1);
-    block(marker, steamColor, 0, .153, side, 1, .006, .035);
+  for (const side of [-.48, .48]) {
+    block(marker, steamColor, side, .153, 0, .035, .006, .995);
+    block(marker, steamColor, 0, .153, side, .925, .006, .035);
   }
   if (!preview) block(marker, steamPlate, 0, .151, 0, 1, .004, 1);
   const center = mesh(marker, ring, steamColor, 0, .16, 0);

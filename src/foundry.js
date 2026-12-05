@@ -28,10 +28,10 @@ export function makeFoundry(scene) {
   slab('#425d70', 0, -2.35, 0, 140, .3, 140);
   for (const x of [-4, 4]) {
     slab('#4a4b53', x, -.72, -.5, 7, 1.24, 10);
-    slab('#777174', x, -.22, -.5, 7, .14, 10);
+    slab('#777174', x, -.22, -.5, 7.02, .14, 10.02);
   }
   for (const x of [-.49, .24]) {
-    cylinder(copper, x, -1.22, -.5, .26, 10, .26, Math.PI/2);
+    cylinder(copper, x, -1.22, -.5, .26, 10.08, .26, Math.PI/2);
     for (let z = -5; z <= 4; z += 1.5) cylinder(steel, x, -1.22, z, .33, .09, .33, Math.PI/2);
   }
   for (let z = -5; z <= 4; z += 1.5) slab(iron, 0, -.77, z, 1.45, .16, .15);
@@ -46,11 +46,11 @@ export function makeFoundry(scene) {
       if (!road) continue;
       for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
         if (roadCells.has(cellKey(x+dx,z+dz))) continue;
-        slab('#ac9581', x + .453*dx, .012, z + .453*dz, dx ? .035 : .92, .004, dz ? .035 : .92);
+        slab('#ac9581', x + .453*dx, .012, z + .453*dz, dx ? .035 : .87, .004, dz ? .035 : .87);
       }
     }
   }
-  for (const x of [-.58, .58]) slab(steel, x, -.12, -.5, .16, .24, 10);
+  for (const x of [-.56, .56]) slab(steel, x, -.12, -.5, .16, .24, 10.04);
   for (const z of [.48,1.52]) {
     slab(iron, 0,-.17,z,1.65,.35,.095);
     for (let x = -.7; x <= .71; x += .2) slab(rail,x,.018,z,.09,.014,.06);
@@ -101,7 +101,7 @@ export function makeFoundry(scene) {
 
   // A dark rear wall silhouettes the coals. The hottest seams lie between
   // pieces of black clinker, deeper inside the hearth.
-  slab('#342126', fx, .50, fz - .35, 1.32, .94, .16);
+  slab('#342126', fx, .50, fz - .36, 1.32, .94, .16);
   slab('#9a3822', fx, .19, fz + .05, 1.18, .07, .72, 0, 0, 0, hot);
   const coal = new THREE.IcosahedronGeometry(1, 0);
   const emberColors = ['#9e3020', '#ed5525', '#ffc066', '#5a2523'];
@@ -189,12 +189,12 @@ export function makeFoundry(scene) {
   }
   const vault = casting([[-.69,.99],[-.64,1.24],[-.33,1.48],[.33,1.48],
     [.64,1.24],[.69,.99],[.44,.99],[.28,1.18],[-.28,1.18],[-.44,.99]], 1.60);
-  part(vault, '#69747a', core.x, 0, cz - .12, 1, 1, 1);
+  part(vault, '#69747a', core.x, 0, cz - .10, 1, 1, 1);
   slab(soot, core.x, .72, cz + .05, 1.18, 1.14, .52);
   for (const side of [-1, 1]) {
     slab('#514e61', core.x + side * .235, .62, cz + .34, .44, .88, .10);
   }
-  for (let i = 0; i < 3; i++) slab('#6b6b70', core.x, .10 + i * .06, cz + .86 - i * .19, 1.10, .10, .21);
+  for (let i = 0; i < 3; i++) slab('#6b6b70', core.x, .10 + i * .06, cz + .86 - i * .19, 1.10, .10, .19);
 
   // Each character occupies one board cell. Wall caps meet at the cell edges;
   // tower blocks join perpendicular runs or terminate them at a passage.

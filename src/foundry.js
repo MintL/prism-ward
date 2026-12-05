@@ -33,7 +33,7 @@ export function makeFoundry(scene) {
   const cube = new THREE.BoxGeometry();
   const drum = new THREE.CylinderGeometry(.5, .5, 1, 24);
   const shoulder = new THREE.CylinderGeometry(.30, .5, 1, 24);
-  const material = new THREE.MeshStandardMaterial({ map: castingTexture(), roughness: .8, metalness: .2, flatShading: true });
+  const material = new THREE.MeshStandardMaterial({ map: castingTexture(), roughness: .8, metalness: .2 });
   const hot = new THREE.MeshBasicMaterial();
   const batches = new Map();
   const transform = new THREE.Object3D();
@@ -52,24 +52,24 @@ export function makeFoundry(scene) {
 
   // The casting trench continues underneath the access bridge and out of view.
   slab(soot, 0, -2.35, 0, 140, .3, 140);
-  for (const x of [-35.35, 35.35]) slab('#3c4647', x, -1.12, 0, 69.3, 2.15, 110);
+  for (const x of [-35.35, 35.35]) slab('#77776f', x, -1.12, 0, 69.3, 2.15, 110);
   for (const x of [-.49, .24]) {
     cylinder(copper, x, -1.22, 0, .26, 44, .26, Math.PI/2);
     for (let z = -18; z < 20; z += 1.65) cylinder(steel, x, -1.22, z, .33, .09, .33, Math.PI/2);
   }
   for (let z = -15; z <= 15; z += 1.8) slab(iron, 0, -.77, z, 1.45, .16, .15);
 
-  const paving = ['#707b78', '#6e7976', '#737e7a'];
+  const paving = ['#929384', '#909183', '#969688'];
   for (let x = -12; x <= 12; x++) {
     for (let z = -11; z <= 11; z++) {
       const road = roadCells.has(cellKey(x,z));
       if (x === 0 && !road) continue;
-      const color = road ? '#c2b59b' : paving[Math.abs(x*5 + z*7) % paving.length];
-      slab(color, x, -.095, z, .974, .21, .974);
+      const color = road ? '#c7bfaa' : paving[Math.abs(x*5 + z*7) % paving.length];
+      slab(color, x, -.095, z, .993, .21, .99);
       if (!road) continue;
       for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
         if (roadCells.has(cellKey(x+dx,z+dz))) continue;
-        slab('#505a56', x + .453*dx, .012, z + .453*dz, dx ? .035 : .92, .004, dz ? .035 : .92);
+        slab('#666e68', x + .453*dx, .012, z + .453*dz, dx ? .035 : .92, .004, dz ? .035 : .92);
       }
     }
   }
@@ -83,7 +83,7 @@ export function makeFoundry(scene) {
   // Furnace intake behind the spawn point: a recessed firebox and brick lintel.
   const gate = route[0];
   const gx = gate.x, gz = gate.z - 1.04;
-  const fireboxLight = new THREE.PointLight('#ff943f', 8, 3.2);
+  const fireboxLight = new THREE.PointLight('#ff943f', 14, 4);
   fireboxLight.position.set(gx, .55, gz + .72);
   scene.add(fireboxLight);
   slab(brick,gx,.40,gz-.22,1.64,.8,1.05);
@@ -175,12 +175,12 @@ export function makeFoundry(scene) {
     canvas.height = 96;
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#d7e6ea';
-    ctx.font = 'bold 80px monospace';
+    ctx.font = 'bold 69px monospace';
     ctx.textAlign = 'center';
     ctx.fillText(label,256,73);
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
-    const ink = new THREE.MeshBasicMaterial({map, transparent:true, opacity:.92, depthWrite:false});
+    const ink = new THREE.MeshBasicMaterial({map, transparent:true, opacity:.72, depthWrite:false});
     const stencil = new THREE.Mesh(new THREE.PlaneGeometry(width,depth),ink);
     stencil.position.set(x,y,z);
     stencil.rotation.x = -Math.PI/2;

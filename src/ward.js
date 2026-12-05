@@ -174,8 +174,12 @@ export class Ward {
     this.dealDraft();
   }
 
+  get upgradeTargets() {
+    return this.inventory.filter(crystal => crystal.upgrades === 0);
+  }
+
   dealDraft() {
-    this.offer = this.openingPicks ? shuffled(crystalCuts) :
+    this.offer = this.openingPicks || !this.upgradeTargets.length ? shuffled(crystalCuts) :
       shuffled([sharpen, ...shuffled(crystalCuts).slice(0, 2)]);
     this.phase = 'draft';
   }
@@ -189,7 +193,7 @@ export class Ward {
         damage: card.damage, afterburn: card.afterburn ?? 0, upgrades: 0, site: null,
       });
     } else {
-      const target = this.inventory.find(crystal => crystal.id === targetId);
+      const target = this.upgradeTargets.find(crystal => crystal.id === targetId);
       if (!target) return false;
       target.damage += card.bonus;
       target.upgrades++;

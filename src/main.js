@@ -67,7 +67,7 @@ function showDraft() {
 
   function chooseTarget(card) {
     document.querySelector('#draft-title').textContent = 'Choose a crystal to sharpen';
-    const targets = ward.inventory.map(crystal => {
+    const targets = ward.upgradeTargets.map(crystal => {
       const button = document.createElement('button');
       const specimen = specimenFor(crystal.element);
       button.style.setProperty('--gem', specimen[1]);
@@ -94,7 +94,7 @@ function showDraft() {
       button.onclick = () => accept(card);
     } else {
       button.style.setProperty('--gem', 'var(--accent)');
-      button.innerHTML = `${icon('upgrade')}<strong>${card.name}</strong><span>Choose an owned crystal</span><small>Increase its beam damage by ${card.bonus} per second.</small>`;
+      button.innerHTML = `${icon('upgrade')}<strong>${card.name}</strong><span>Choose any unupgraded crystal</span><small>Increase its beam damage by ${card.bonus} per second.</small>`;
       button.onclick = () => chooseTarget(card);
     }
     return button;

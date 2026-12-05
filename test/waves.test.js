@@ -36,15 +36,26 @@ test('two opening picks, one reward between waves, and a fresh level inventory',
       assert.equal(new Set(ward.offer.map(card => card.id)).size, 3);
       assert.equal(ward.chooseReward('unknown'), false);
       assert.equal(ward.chooseReward('sharpen', 999), false);
-      const oldDamage = second.damage;
-      assert.ok(ward.chooseReward('sharpen', second.id));
-      assert.equal(second.damage, oldDamage + 12);
-      assert.equal(first.damage, firstDamage);
-      if (wave === 0) ward.build(1, second.id);
-      assert.equal(ward.towers.get(1).crystal.damage, second.damage);
+      if (wave === 0) {
+        const oldDamage = second.damage;
+        assert.ok(ward.chooseReward('sharpen', second.id));
+        assert.equal(second.damage, oldDamage + 12);
+        assert.equal(first.damage, firstDamage);
+        ward.build(1, second.id);
+      } else {
+        const oldDamage = second.damage;
+        assert.deepEqual(ward.upgradeTargets, [first]);
+        assert.equal(ward.chooseReward('sharpen', second.id), false);
+        assert.equal(second.damage, oldDamage);
+        assert.ok(ward.chooseReward('sharpen', first.id));
+        assert.equal(first.damage, firstDamage + 12);
+      }
       assert.equal(ward.towers.size, 2);
     }
     assert.equal(ward.phase, 'won');
+    ward.dealDraft();
+    assert.equal(new Set(ward.offer.map(card => card.id)).size, 3);
+    assert.ok(ward.offer.every(card => card.crystal));
     const fresh = new Ward();
     assert.deepEqual(fresh.inventory, []);
     assert.equal(fresh.towers.size, 0);

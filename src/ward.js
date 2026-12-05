@@ -26,9 +26,15 @@ const steamDamage = 52;
 const steamRadius = 1.35;
 const soakDuration = 1.6;
 const walkingSpeed = 1; // squares per second
-const spawnInterval = 1.05;
-const wave = [34, 38, 42, 44, 47, 50, 89, 94, 98, 102, 106, 110];
-export const waveSize = wave.length;
+// Starting balance: each wave adds constructs and raises durability. If a
+// full shelf with two Steam crossings leaks regularly, reduce late-wave health.
+const waves = [
+  { count: 12, light: [34, 50], heavy: [89, 110], interval: 1.05 },
+  { count: 16, light: [56, 76], heavy: [125, 185], interval: .95 },
+  { count: 20, light: [82, 105], heavy: [165, 245], interval: .85 },
+];
+export const waveCount = waves.length;
+const intermissionSeconds = 10;
 
 export const cellKey = (x, z) => `${x},${z}`;
 export const roadCells = new Set();
@@ -147,6 +153,13 @@ export class Ward {
   crossings = new Map();
   enemies = [];
   phase = 'ready';
+  waveIndex = 0;
+  countdown = 0;
+
+  get waveSize() {
+    return waves[this.waveIndex].count;
+  }
+
   core = coreCapacity;
   banished = 0;
   spawned = 0;
@@ -205,7 +218,13 @@ export class Ward {
       this.phase = 'running';
     } else {
       this.enemies = [];
-      this.core = coreCapacity;
+      if (this.phase === 'intermission') {
+        this.waveIndex++;
+      } else {
+        this.waveIndex = 0;
+        this.core = coreCapacity;
+      }
+      this.countdown = 0;
       this.banished = 0;
       this.spawned = 0;
       this.spawnIn = 0;
@@ -214,7 +233,15 @@ export class Ward {
   }
 
   update(dt) {
+    if (this.phase === 'intermission') {
+      this.countdown = Math.max(0, this.countdown - dt);
+      if (this.countdown > 0) return [];
+      this.toggleWave();
+      dt = 0;
+    }
     if (this.phase !== 'running') return [];
+    const wave = waves[this.waveIndex];
+    const waveSize = wave.count;
     const events = [];
     this.spawnIn -= dt;
     if (this.spawned < waveSize && this.spawnIn <= 0) {
@@ -228,14 +255,16 @@ export class Ward {
         const entryDepth = count === 1 ? 0 : .37 - .74 * i / (count - 1) + (Math.random() - .5) * .10;
         const path = walkingPath(offset, groupDrift, entryDepth);
         const heavy = this.spawned >= waveSize / 2;
-        const health = wave[this.spawned];
+        const half = waveSize / 2;
+        const [min, max] = heavy ? wave.heavy : wave.light;
+        const health = Math.round(min + (max - min) * (this.spawned % half) / (half - 1));
         this.enemies.push({
           ...path[0], path, waypoint: 1, facing: 0, health, maxHealth: health, distance: 0,
           heavy, burning: false, wetFor: 0, lastCrossing: null,
         });
         this.spawned++;
       }
-      this.spawnIn += count * spawnInterval;
+      this.spawnIn += count * wave.interval;
     }
 
     const bursts = [];
@@ -281,7 +310,13 @@ export class Ward {
     });
 
     if (this.core === 0) this.phase = 'lost';
-    else if (this.spawned === waveSize && this.enemies.length === 0) this.phase = 'won';
+    else if (this.spawned === waveSize && this.enemies.length === 0) {
+      if (this.waveIndex + 1 === waveCount) this.phase = 'won';
+      else {
+        this.phase = 'intermission';
+        this.countdown = intermissionSeconds;
+      }
+    }
     return events;
   }
 }

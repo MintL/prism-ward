@@ -3,7 +3,7 @@ import { renderResearch } from './research.js';
 import { gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
-import { Ward, coreCapacity, directions, elements, sites, waveSize } from './ward.js';
+import { Ward, coreCapacity, directions, elements, sites, waveCount } from './ward.js';
 
 const arena = document.querySelector('.arena');
 const viewport = document.querySelector('#viewport');
@@ -40,6 +40,7 @@ const wave = document.querySelector('#wave');
 const reset = document.querySelector('#reset');
 const core = document.querySelector('#core');
 const banished = document.querySelector('#banished');
+const waveNumber = document.querySelector('#wave-number');
 const phase = document.querySelector('#phase');
 const status = document.querySelector('#status');
 const supply = document.querySelector('#supply');
@@ -52,8 +53,9 @@ const phaseLabels = {
   ready: ['Ready', 'Start wave'],
   running: ['Active', 'Pause wave'],
   paused: ['Paused', 'Resume wave'],
-  won: ['Defended', 'Replay wave'],
-  lost: ['Lost', 'Retry wave'],
+  intermission: ['Cleared', 'Next wave'],
+  won: ['Defended', 'Play again'],
+  lost: ['Lost', 'Retry run'],
 };
 
 const siteButtons = sites.map((_, index) => {
@@ -159,10 +161,11 @@ function rightClick(event, index) {
 
 function updateScore() {
   core.textContent = `${ward.core}/${coreCapacity}`;
-  banished.textContent = `${ward.banished}/${waveSize}`;
+  banished.textContent = `${ward.banished}/${ward.waveSize}`;
   const [state, action] = phaseLabels[ward.phase];
+  waveNumber.textContent = `Wave ${ward.waveIndex + 1} of ${waveCount}`;
   phase.textContent = state;
-  wave.querySelector('span').textContent = action;
+  wave.querySelector('span').textContent = ward.phase === 'intermission' ? `${action} · ${Math.ceil(ward.countdown)}s` : action;
   wave.querySelector('i').innerHTML = icon(ward.phase === 'running' ? 'pause' : 'play');
 }
 
@@ -262,14 +265,22 @@ if (board) {
   let elapsed = 0;
   function frame(now) {
     // Bound a step after returning from a background tab.
-    const dt = Math.min((now - previous) / 1000, 0.06);
+    const frameSeconds = (now - previous) / 1000;
+    const dt = Math.min(frameSeconds, 0.06);
     previous = now;
     elapsed += dt;
+    const secondsBefore = Math.ceil(ward.countdown);
     const before = [ward.phase, ward.core, ward.banished];
-    const events = ward.update(dt);
-    if (before[0] !== ward.phase || before[1] !== ward.core || before[2] !== ward.banished) updateScore();
+    const events = ward.update(ward.phase === 'intermission' ? frameSeconds : dt);
+    if (before[0] !== ward.phase || before[1] !== ward.core || before[2] !== ward.banished || secondsBefore !== Math.ceil(ward.countdown)) updateScore();
     if (before[0] !== ward.phase) {
-      status.textContent = ward.phase === 'won' ? 'The core is defended.' : 'The core has fallen.';
+      const messages = {
+        intermission: `Wave ${ward.waveIndex + 1} cleared. Prepare your towers or send the next wave now.`,
+        running: `Wave ${ward.waveIndex + 1} is approaching the core.`,
+        won: 'All three waves cleared. The core is defended.',
+        lost: 'The core has fallen.',
+      };
+      status.textContent = messages[ward.phase];
     }
     board.draw(ward, ui, events, dt, elapsed);
     requestAnimationFrame(frame);

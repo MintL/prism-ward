@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Ward, roadCells, cellKey, waveSize } from '../src/ward.js';
+import { Ward, roadCells, cellKey } from '../src/ward.js';
 
 test('Fire damages every construct in covered cells, including the outer margins', () => {
   const ward = new Ward();
@@ -43,7 +43,7 @@ test('groups move laterally, round the bend and reach the core on the paved road
   });
   const ward = new Ward();
   ward.toggleWave();
-  ward.core = waveSize + 1;
+  ward.core = ward.waveSize + 1;
   let breaches = 0, largestGroup = 0;
   let drifted = false, roundedBend = false;
   for (let frame = 0; frame < 3600 && ward.phase === 'running'; frame++) {
@@ -68,6 +68,6 @@ test('groups move laterally, round the bend and reach the core on the paved road
   }
   assert.ok(drifted && roundedBend);
   assert.equal(largestGroup, 3);
-  assert.equal(breaches, waveSize);
-  assert.equal(ward.phase, 'won');
+  assert.equal(breaches, ward.waveSize);
+  assert.equal(ward.phase, 'intermission');
 });

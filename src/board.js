@@ -24,7 +24,26 @@ const idleRing = flat('#93a8b8');
 const previewMaterial = flat('#ec9f53', { transparent: true, opacity: 0.22, depthWrite: false });
 const waterPreview = flat('#72cddd', { transparent: true, opacity: 0.25, depthWrite: false });
 const steamColor = flat('#e0f8fc');
-const steamCloud = flat('#d2edef', { transparent: true, opacity: 0.72, depthWrite: false });
+// Overlapping soft lobes give each wisp a lit crown and a cooler, ragged base.
+function makeSteamTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  for (const [x, y, radius, color] of [
+    [48, 57, 34, '179,201,207'], [30, 52, 23, '211,225,228'],
+    [65, 48, 26, '223,235,236'], [45, 37, 28, '251,253,249'],
+  ]) {
+    const mist = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    mist.addColorStop(0, `rgba(${color},0.95)`);
+    mist.addColorStop(.52, `rgba(${color},0.8)`);
+    mist.addColorStop(1, `rgba(${color},0)`);
+    ctx.fillStyle = mist;
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
 const steamPlate = flat('#b6e2e8', { transparent: true, opacity: 0.31, depthWrite: false });
 const coreStone = stone('#685e82', { metalness: 0.2 });
 const crystalMaterial = stone('#d8b8ff', { emissive: '#a673e9', emissiveIntensity: 0.6, roughness: 0.27 });
@@ -302,6 +321,7 @@ export function createBoard(container, onViewChange) {
   const enemies = new Map();
   const particles = [];
   const steamEffects = [];
+  const steamTexture = makeSteamTexture();
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const hit = new THREE.Vector3();
@@ -481,15 +501,16 @@ export function createBoard(container, onViewChange) {
   function showEvents(events, dt) {
     for (const event of events) {
       if (event.type === 'steam') {
-        const wave = mesh(scene, ring, steamColor, event.x, 0.23, event.z);
-        const puffs = [];
-        if (!reducedMotion) {
-          for (let index = 0; index < 7; index += 1) {
-            const puff = mesh(scene, octahedron, steamCloud, event.x, 0.3, event.z);
-            puffs.push(puff);
-          }
+        const cloud = new THREE.Group();
+        cloud.position.set(event.x, .28, event.z);
+        scene.add(cloud);
+        const count = reducedMotion ? 1 : 7;
+        for (let i = 0; i < count; i++) {
+          const material = new THREE.SpriteMaterial({ map: steamTexture, depthWrite: false });
+          material.rotation = (Math.random() - .5) * 1.4;
+          cloud.add(new THREE.Sprite(material));
         }
-        steamEffects.push({ wave, puffs, age: 0 });
+        steamEffects.push({ cloud, age: 0, heading: Math.random() * Math.PI * 2 });
       } else if (event.type === 'banished' && !reducedMotion) {
         for (let index = 0; index < 6; index += 1) {
           const angle = index * Math.PI / 3;
@@ -502,23 +523,22 @@ export function createBoard(container, onViewChange) {
     for (let index = steamEffects.length - 1; index >= 0; index -= 1) {
       const effect = steamEffects[index];
       effect.age += dt;
-      const progress = effect.age / 0.56;
+      const progress = effect.age / (reducedMotion ? .6 : 1.05);
       if (progress >= 1) {
-        effect.wave.removeFromParent();
-        effect.puffs.forEach((puff) => puff.removeFromParent());
+        effect.cloud.removeFromParent();
+        effect.cloud.children.forEach(puff => puff.material.dispose());
         steamEffects.splice(index, 1);
         continue;
       }
-      const spread = reducedMotion ? 0.62 : 0.3 + progress * 0.93;
-      effect.wave.scale.setScalar(spread);
-      effect.puffs.forEach((puff, puffIndex) => {
-        const angle = puffIndex / effect.puffs.length * Math.PI * 2;
-        puff.position.set(
-          effect.wave.position.x + Math.cos(angle) * spread * 0.62,
-          0.24 + progress * (0.62 + (puffIndex % 3) * 0.23),
-          effect.wave.position.z + Math.sin(angle) * spread * 0.62,
-        );
-        puff.scale.setScalar(Math.sin(progress * Math.PI) * 0.25);
+      effect.cloud.children.forEach((puff, i) => {
+        // The outer wisps vent sideways first, then rise and thin out.
+        const t = reducedMotion ? 0 : progress;
+        const angle = effect.heading + i * 2.4 + t * .45;
+        const spread = (.12 + (i % 3) * .32) * (1 - (1 - t) ** 3);
+        puff.position.set(Math.cos(angle) * spread, .14 + t * (.68 + (i % 3) * .21), Math.sin(angle) * spread);
+        const size = reducedMotion ? 1.05 : .42 + Math.sqrt(t) * (.8 + (i % 3) * .13);
+        puff.scale.set(size, size * (1 + t * .25), 1);
+        puff.material.opacity = .78 * (1 - progress) ** 1.25;
       });
     }
     for (let index = particles.length - 1; index >= 0; index -= 1) {

@@ -25,6 +25,13 @@ const buildButtons = specimens.filter(([name]) => Object.hasOwn(elements, name.t
   buildOptions.append(button);
   return button;
 });
+const inventorySlotCount = 16;
+for (let index = buildButtons.length; index < inventorySlotCount; index++) {
+  const slot = document.createElement('span');
+  slot.className = 'empty-slot';
+  slot.setAttribute('aria-hidden', 'true');
+  buildOptions.append(slot);
+}
 document.querySelector('#skills').addEventListener('click', () => tree.showModal());
 document.querySelector('#close-tree').addEventListener('click', () => tree.close());
 let armed = null;

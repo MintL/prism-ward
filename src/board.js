@@ -7,22 +7,22 @@ const flat = (color, options = {}) => new THREE.MeshBasicMaterial({ color, ...op
 const box = new THREE.BoxGeometry(1, 1, 1);
 const octahedron = new THREE.OctahedronGeometry(1);
 const ring = new THREE.RingGeometry(0.91, 1, 32).rotateX(-Math.PI / 2);
-const brass = stone('#986b3e', { metalness: 0.47 });
-const darkStone = stone('#2e2f2c');
+const nickel = stone('#79919c', { metalness: 0.47 });
+const darkStone = stone('#2b3443');
 const fireCrystal = stone('#ff973c', { emissive: '#e65f15', emissiveIntensity: 0.65, roughness: 0.28 });
 const waterCrystal = stone('#67cce6', { emissive: '#187eaa', emissiveIntensity: 0.55, roughness: 0.26 });
 const ember = flat('#ffae52');
 const drop = flat('#96e4fa');
-const selectedRing = flat('#ffe0a2');
-const hoverRing = flat('#f0b879');
-const idleRing = flat('#a89268');
+const selectedRing = flat('#cfffe9');
+const hoverRing = flat('#84dcbe');
+const idleRing = flat('#93a8b8');
 const previewMaterial = flat('#ec9f53', { transparent: true, opacity: 0.22, depthWrite: false });
 const waterPreview = flat('#72cddd', { transparent: true, opacity: 0.25, depthWrite: false });
 const steamColor = flat('#e0f8fc');
 const steamCloud = flat('#d2edef', { transparent: true, opacity: 0.72, depthWrite: false });
 const steamPlate = flat('#b6e2e8', { transparent: true, opacity: 0.31, depthWrite: false });
-const coreStone = stone('#aa7554', { metalness: 0.2 });
-const crystalMaterial = stone('#ffce8b', { emissive: '#f28536', emissiveIntensity: 0.6, roughness: 0.27 });
+const coreStone = stone('#685e82', { metalness: 0.2 });
+const crystalMaterial = stone('#d8b8ff', { emissive: '#a673e9', emissiveIntensity: 0.6, roughness: 0.27 });
 const bodyMaterials = [stone('#a36b4c'), stone('#8c7560')];
 const burningMaterials = bodyMaterials.map((material) => {
   const lit = material.clone();
@@ -54,9 +54,9 @@ const torsoGeometry = new THREE.BoxGeometry(0.28, 0.3, 0.22);
 const headGeometry = new THREE.BoxGeometry(0.18, 0.16, 0.17);
 const footGeometry = new THREE.BoxGeometry(0.09, 0.13, 0.14);
 const enemyBand = stone('#493e33');
-const eyes = flat('#ffe1a0');
-const barTrack = flat('#36231c');
-const healthBar = flat('#efbf78');
+const eyes = flat('#ffdbcc');
+const barTrack = flat('#291f30');
+const healthBar = flat('#ff9f9e');
 const floorBeam = flat('#ff6d21', { transparent: true, opacity: 0.24, depthWrite: false, blending: THREE.AdditiveBlending });
 const beamMiddle = flat('#ff6d21', { transparent: true, opacity: 0.8, depthWrite: false });
 const beamCore = flat('#fff0af');
@@ -83,9 +83,9 @@ function makeCore(scene) {
   const { x, z } = route.at(-1);
   mesh(scene, baseGeometry, darkStone, x, 0.11, z);
   mesh(scene, collarGeometry, coreStone, x, 0.245, z);
-  mesh(scene, ring, flat('#e39d66'), x, 0.025, z).scale.setScalar(0.47);
+  mesh(scene, ring, flat('#b993dd'), x, 0.025, z).scale.setScalar(0.47);
   for (const tilt of [-.62,.62]) {
-    const orbit = mesh(scene,new THREE.TorusGeometry(.36,.018,5,32),brass,x,.57,z);
+    const orbit = mesh(scene,new THREE.TorusGeometry(.36,.018,5,32),nickel,x,.57,z);
     orbit.rotation.set(.41,tilt,.25);
     orbit.rotation.x += tilt;
   }
@@ -111,19 +111,19 @@ function makeSite(scene, site) {
   const tower = new THREE.Group();
   root.add(tower);
   mesh(tower, baseGeometry, darkStone, 0, 0.103, 0).castShadow = true;
-  mesh(tower, collarGeometry, brass, 0, 0.225, 0).castShadow = true;
+  mesh(tower, collarGeometry, nickel, 0, 0.225, 0).castShadow = true;
   const rotor = new THREE.Group();
   tower.add(rotor);
   mesh(rotor, socketGeometry, darkStone, 0, 0.28, 0);
   const crystal = mesh(rotor, octahedron, fireCrystal, 0, 0.48, 0);
   crystal.scale.set(0.20, 0.37, 0.20);
   for (const side of [-1, 1]) {
-    const prong = mesh(rotor, shardGeometry, brass, side*.19,.21,.06);
+    const prong = mesh(rotor, shardGeometry, nickel, side*.19,.21,.06);
     prong.scale.set(.55,.65,.55);
     prong.rotation.z = -side*.24;
   }
   crystal.castShadow = true;
-  block(rotor, brass, 0, 0.21, -0.29, 0.17, 0.095, 0.24, true);
+  block(rotor, nickel, 0, 0.21, -0.29, 0.17, 0.095, 0.24, true);
   const nozzle = block(rotor, ember, 0, 0.255, -0.37, 0.095, 0.018, 0.07);
   tower.visible = false;
 
@@ -201,14 +201,14 @@ export function createBoard(container, onViewChange) {
   const maxZoom = 3;
   let panX = 0;
   let panY = 0;
-  const ambient = new THREE.HemisphereLight('#c0d0d5', '#454347', 1.38);
-  const keyLight = new THREE.DirectionalLight('#ffdfb4', 2.35);
+  const ambient = new THREE.HemisphereLight('#d5e4f6', '#434557', 1.38);
+  const keyLight = new THREE.DirectionalLight('#f3f5ff', 2.35);
   keyLight.position.set(-5.4, 11, -3);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.setScalar(touch ? 512 : 1024);
   Object.assign(keyLight.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 0.25, far: 26 });
   keyLight.shadow.normalBias = 0.036;
-  const rim = new THREE.DirectionalLight('#9fb5bb', 1.25);
+  const rim = new THREE.DirectionalLight('#a2c6d6', 1.25);
   rim.position.set(3, 4, -7);
   scene.add(ambient, keyLight, rim);
 

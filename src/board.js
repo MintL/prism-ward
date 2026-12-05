@@ -76,8 +76,8 @@ const apertureRim = new THREE.TorusGeometry(1, .10, 6, 8).rotateZ(Math.PI / 8);
 
 function beamMaterial(color) {
   return stone(color, {
-    emissive: color, emissiveIntensity: .28, transparent: true,
-    opacity: .42, depthWrite: false, flatShading: true,
+    emissive: color, emissiveIntensity: .55, transparent: true,
+    opacity: .61, depthWrite: false, flatShading: true,
   });
 }
 
@@ -344,8 +344,8 @@ export function createBoard(container, onViewChange) {
       }
 
       const pulse = animateCrystal(view.crystal, time + index * .57, visual.crystal.emissiveIntensity);
-      view.beam.material.opacity = visual.beam.opacity + .045 * pulse;
-      view.beam.material.emissiveIntensity = visual.beam.emissiveIntensity * (1 + .5 * pulse);
+      view.beam.material.opacity = visual.beam.opacity + .13 * pulse;
+      view.beam.material.emissiveIntensity = visual.beam.emissiveIntensity * (1 + .85 * pulse);
       const angle = -tower.facing * Math.PI / 2;
       view.rotor.rotation.y = angle;
       if (!tower.cells.length) return;

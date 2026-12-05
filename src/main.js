@@ -1,4 +1,5 @@
 import './style.css';
+import { renderResearch } from './research.js';
 import { gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
@@ -9,7 +10,7 @@ const viewport = document.querySelector('#viewport');
 const hotspots = document.querySelector('#site-hotspots');
 const buildOptions = document.querySelector('#build-options');
 const tree = document.querySelector('#tree');
-const branches = document.querySelector('#branches');
+renderResearch(document.querySelector('#branches'));
 document.querySelectorAll('[data-icon]').forEach((node) => {
   node.innerHTML = icon(node.dataset.icon);
   if (node.matches('button')) node.setAttribute('aria-label', node.title);
@@ -25,11 +26,6 @@ const buildButtons = specimens.map((specimen) => {
   button.setAttribute('aria-label', button.title);
   button.innerHTML = `${gem(specimen)}<span>${name}</span>${available ? '' : icon('lock')}`;
   buildOptions.append(button);
-  const node = document.createElement('div');
-  node.className = 'research-node';
-  node.innerHTML = `${gem(specimen)}<span>${name}</span>${icon('lock')}`;
-  node.setAttribute('aria-label', `${name} research locked`);
-  branches.append(node);
   return button;
 });
 document.querySelector('#skills').addEventListener('click', () => tree.showModal());

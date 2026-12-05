@@ -25,5 +25,14 @@
     <p id="status" role="status">Select a tower or an empty site</p>
   </footer>
 </main>
-<dialog id="tree"><div class="tree-heading"><div><div class="label">Knowledge · 0</div><h2>Skill tree</h2></div><button id="close-tree" title="Close skill tree" data-icon="close"></button></div><div class="tree-root"><i data-icon="prism"></i></div><div id="branches"></div></dialog>
+<dialog id="tree" aria-labelledby="research-title">
+  <div class="tree-heading">
+    <div><div class="label">Knowledge · 0</div><h2 id="research-title">Skill tree</h2></div>
+    <div class="research-state"><i data-icon="lock"></i> Preview</div>
+    <button id="close-tree" title="Close skill tree" data-icon="close" autofocus></button>
+  </div>
+  <div class="research-scroll" tabindex="0" role="region" aria-label="Research paths">
+    <div id="branches"></div>
+  </div>
+</dialog>
 <script type="module" src="/src/main.js"></script></body></html>

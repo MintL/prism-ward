@@ -213,6 +213,7 @@ function inspectCrystal(crystal) {
   }
   details.innerHTML = `
     <div class="crystal-identity">${gem(specimenFor(crystal.element))}<strong>${elements[crystal.element]} #${crystal.id}</strong></div>
+    ${crystal.cut ? `<p>${crystal.cut.name}</p>` : ''}
     <dl><div><dt>Beam DPS</dt><dd>${crystal.damage}</dd></div><div><dt>Upgrades</dt><dd>${crystal.upgrades}</dd></div></dl>
     <p>${beamEffects[crystal.element]}</p>`;
 }

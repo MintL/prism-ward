@@ -14,6 +14,8 @@ Build the first board as a foundry intake yard. Run its paved service road from 
 
 Enemies arrive in groups of one to three, staggered across the width and depth of the intake. All constructs walk at the same steady pace. Their paths drift laterally and round the bend within the road on the way to the core.
 
+The intake yard starts with an empty pedestal at every build site. The crystal inventory holds two Fire crystals and two Water crystals. Socketing a crystal activates its beam. Lifting it returns it to inventory and leaves the pedestal available for another crystal.
+
 Draw each beam half a square wide so the road edges remain visible. Every enemy occupying a covered cell receives the beam’s elemental effect. Entering a crossing cell triggers its reaction.
 
 Give every build site its own row and column so beams can meet only at a right angle, whichever way the player rotates them.

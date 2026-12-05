@@ -6,7 +6,7 @@ const paths = {
   tree: 'M12 4v7m0 0-7 5m7-5 7 5 M12 1l3 3-3 3-3-3Z M5 14l3 3-3 3-3-3Z M19 14l3 3-3 3-3-3Z',
   rotate: 'M19 11a7 7 0 1 0-2 7 M19 4v7h-7',
   reset: 'M4 10a8 8 0 1 1 1 8 M4 4v6h6',
-  lift: 'M5 8h14 M9 8V5h6v3 M7 8l1 12h8l1-12 M10 11v6m4-6v6',
+  lift: 'M12 15V3m-5 5 5-5 5 5 M4 15v5h16v-5',
   upgrade: 'm5 14 7-7 7 7m-14 5 7-7 7 7',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', close:'m6 6 12 12M18 6 6 18',
   play:'m8 4 12 8-12 8Z', pause:'M8 5v14M16 5v14',

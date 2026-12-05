@@ -22,3 +22,23 @@ test('each Fire and Water crossing follows its towers through placement, removal
   ward.rotate(2);
   assert.equal(ward.crossings.size, 0);
 });
+
+test('each element has two crystals that can be lifted and socketed again', () => {
+  const ward = new Ward();
+  for (const element of ['fire', 'water']) {
+    assert.equal(ward.inventory[element], 2);
+    assert.ok(ward.build(0, element));
+    assert.equal(ward.build(0, element), false);
+    assert.ok(ward.build(1, element));
+    ward.rotate(0);
+    assert.equal(ward.inventory[element], 0);
+    assert.equal(ward.build(2, element), false);
+    assert.ok(ward.remove(0));
+    assert.equal(ward.remove(0), false);
+    assert.equal(ward.inventory[element], 1);
+    assert.ok(ward.build(2, element));
+    ward.remove(1);
+    ward.remove(2);
+    assert.equal(ward.inventory[element], 2);
+  }
+});

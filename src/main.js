@@ -15,16 +15,13 @@ document.querySelectorAll('[data-icon]').forEach((node) => {
   node.innerHTML = icon(node.dataset.icon);
   if (node.matches('button')) node.setAttribute('aria-label', node.title);
 });
-const buildButtons = specimens.map((specimen) => {
+const buildButtons = specimens.filter(([name]) => Object.hasOwn(elements, name.toLowerCase())).map((specimen) => {
   const [name, color] = specimen;
   const element = name.toLowerCase();
-  const available = Object.hasOwn(elements, element);
   const button = document.createElement('button');
   button.dataset.element = element;
   button.style.setProperty('--gem', color);
-  button.title = available ? `Build ${name} tower` : `${name} tower · locked`;
-  button.setAttribute('aria-label', button.title);
-  button.innerHTML = `${gem(specimen)}<span>${name}</span>${available ? '' : icon('lock')}`;
+  button.innerHTML = `${gem(specimen)}<span>${name}</span><b class="quantity"></b>`;
   buildOptions.append(button);
   return button;
 });
@@ -43,7 +40,6 @@ const banished = document.querySelector('#banished');
 const waveNumber = document.querySelector('#wave-number');
 const phase = document.querySelector('#phase');
 const status = document.querySelector('#status');
-const supply = document.querySelector('#supply');
 const ui = { selected: -1, hovered: -1, previewRotation: false, previewElement: 'fire' };
 const readyHint = status.textContent;
 let board;
@@ -89,19 +85,22 @@ function layoutBoard() {
 
 function updateControls() {
   wave.disabled = reset.disabled = lighting.disabled = !board;
-  supply.textContent = `${ward.towers.size} tower${ward.towers.size === 1 ? '' : 's'}`;
   siteButtons.forEach((button, index) => {
     const tower = ward.towers.get(index);
     button.disabled = !board;
     button.setAttribute('aria-pressed', String(ui.selected === index));
-    const description = tower ? `${elements[tower.element]} tower, facing ${directions[tower.facing].label}` : 'Empty build site';
+    const description = tower ? `${elements[tower.element]} crystal, facing ${directions[tower.facing].label}` : 'Empty pedestal';
     button.setAttribute('aria-label', `${sites[index].name}, ${description}`);
   });
   const selected = ward.towers.get(ui.selected);
   rotate.disabled = lift.disabled = !selected;
   for (const button of buildButtons) {
     const { element } = button.dataset;
-    button.disabled = !board || !elements[element] || ward.towers.size === sites.length;
+    const remaining = ward.inventory[element];
+    button.querySelector('.quantity').textContent = `×${remaining}`;
+    button.title = `${elements[element]} crystal · ${remaining} available`;
+    button.setAttribute('aria-label', button.title);
+    button.disabled = !board || remaining === 0;
     button.setAttribute('aria-pressed', String(armed === element));
   }
 }
@@ -136,12 +135,12 @@ function selectSite(index, focusAction = false) {
   ui.previewRotation = false;
   armed = null;
   ui.selected = index;
-  status.textContent = ward.towers.has(index) ? `${sites[index].name} · ${elements[ward.towers.get(index).element]}` : `${sites[index].name} · Choose a tower`;
-  ui.previewElement = [...ward.towers.values()][0]?.element === 'fire' ? 'water' : 'fire';
+  status.textContent = ward.towers.has(index) ? `${sites[index].name} · ${elements[ward.towers.get(index).element]}` : `${sites[index].name} · Choose a crystal`;
+  if (!ward.inventory[ui.previewElement]) ui.previewElement = Object.keys(elements).find(element => ward.inventory[element]);
   updateControls();
   if (focusAction) {
     const action = ward.towers.has(index) ? rotate : buildButtons.find((button) => button.dataset.element === ui.previewElement);
-    if (!action.disabled) action.focus({ preventScroll: true });
+    if (action && !action.disabled) action.focus({ preventScroll: true });
   }
 }
 
@@ -195,8 +194,7 @@ if (board) {
   board.canvas.addEventListener('contextmenu', (event) => rightClick(event, board.siteAt(event.clientX, event.clientY)));
   for (const button of buildButtons) {
     const { element } = button.dataset;
-    if (!elements[element]) continue;
-    const preview = () => { if (!armed) ui.previewElement = element; };
+    const preview = () => { if (!armed && !button.disabled) ui.previewElement = element; };
     button.addEventListener('focus', preview);
     button.addEventListener('pointerenter', preview);
     button.addEventListener('click', () => {
@@ -207,7 +205,7 @@ if (board) {
       }
       closeSite();
       armed = ui.previewElement = element;
-      status.textContent = `${elements[element]} · Select an empty site`;
+      status.textContent = `${elements[element]} · Select an empty pedestal`;
       updateControls();
     });
   }
@@ -220,8 +218,8 @@ if (board) {
   rotate.addEventListener('blur', () => { ui.previewRotation = false; });
   lift.addEventListener('click', () => {
     if (!ward.remove(ui.selected)) return;
-    status.textContent = `Tower removed from ${sites[ui.selected].name}.`;
     closeSite(document.activeElement === lift);
+    status.textContent = "Crystal returned to inventory.";
   });
 
   lighting.addEventListener('click', () => {
@@ -275,7 +273,7 @@ if (board) {
     if (before[0] !== ward.phase || before[1] !== ward.core || before[2] !== ward.banished || secondsBefore !== Math.ceil(ward.countdown)) updateScore();
     if (before[0] !== ward.phase) {
       const messages = {
-        intermission: `Wave ${ward.waveIndex + 1} cleared. Prepare your towers or send the next wave now.`,
+        intermission: `Wave ${ward.waveIndex + 1} cleared. Position your crystals or send the next wave now.`,
         running: `Wave ${ward.waveIndex + 1} is approaching the core.`,
         won: 'All three waves cleared. The core is defended.',
         lost: 'The core has fallen.',

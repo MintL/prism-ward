@@ -149,6 +149,7 @@ function steamBetween(first, second) {
 }
 
 export class Ward {
+  inventory = { fire: 2, water: 2 };
   towers = new Map();
   crossings = new Map();
   enemies = [];
@@ -166,7 +167,8 @@ export class Ward {
   spawnIn = 0;
 
   build(index, element) {
-    if (!sites[index] || !Object.hasOwn(elements, element) || this.towers.has(index)) return false;
+    if (!sites[index] || !Object.hasOwn(elements, element) || this.inventory[element] === 0 || this.towers.has(index)) return false;
+    this.inventory[element]--;
     this.aim(index, sites[index].facing, element);
     return true;
   }
@@ -182,7 +184,10 @@ export class Ward {
   }
 
   remove(index) {
-    if (!this.towers.delete(index)) return false;
+    const tower = this.towers.get(index);
+    if (!tower) return false;
+    this.towers.delete(index);
+    this.inventory[tower.element]++;
     this.updateCrossings();
     return true;
   }

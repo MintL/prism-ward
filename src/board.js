@@ -173,15 +173,6 @@ function makeSite(scene, site, cuts) {
   scene.add(root);
   const outline = mesh(root, ring, idleRing, 0, 0.009, 0);
   outline.scale.setScalar(0.495);
-  const pad = mesh(root, new THREE.CylinderGeometry(0.31, 0.33, 0.055, 8), darkStone, 0, 0.012, 0);
-  pad.receiveShadow = true;
-  const plus = new THREE.Group();
-  root.add(plus);
-  block(plus, idleRing, 0, 0.043, 0, 0.23, 0.012, 0.042);
-  for (const side of [-1, 1]) {
-    block(plus, idleRing, 0, 0.043, side * .068, .042, .012, .094);
-  }
-
   const tower = new THREE.Group();
   root.add(tower);
   const plinth = mesh(tower, baseGeometry, darkStone, 0, .103, 0);
@@ -196,7 +187,7 @@ function makeSite(scene, site, cuts) {
   mesh(tower, collarGeometry, nickel, 0, 0.225, 0).castShadow = true;
   const rotor = new THREE.Group();
   tower.add(rotor);
-  mesh(rotor, socketGeometry, darkStone, 0, 0.28, 0);
+  mesh(tower, socketGeometry, darkStone, 0, 0.28, 0);
   const crystal = mesh(tower, cuts.fire.body, fireCrystal.clone(), 0, .30, 0);
   crystal.castShadow = true;
   crystal.userData.restScale = crystal.scale.clone();
@@ -210,14 +201,14 @@ function makeSite(scene, site, cuts) {
   for (const side of [-1, 1]) {
     block(rotor, nickel, side * .215, .115, -.22, .07, .16, .33, true);
   }
-  tower.visible = false;
+  crystal.visible = rotor.visible = false;
 
   const beam = mesh(rotor, beamGeometry, towerVisuals.fire.beam.clone(), 0, emitterHeight, 0);
   const emitterLight = new THREE.PointLight(0xffffff, 0, 2.4);
   emitterLight.position.set(0, .55, -.44);
   rotor.add(emitterLight);
   beam.visible = false;
-  return { root, outline, plus, tower, rotor, crystal, seams, nozzle, beam, emitterLight };
+  return { root, outline, plinth, rotor, crystal, seams, nozzle, beam, emitterLight };
 }
 
 function makeCrossingMarker(scene, preview) {
@@ -367,7 +358,10 @@ export function createBoard(container, onViewChange) {
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.set((clientX - rect.left) / rect.width * 2 - 1, 1 - (clientY - rect.top) / rect.height * 2);
     raycaster.setFromCamera(pointer, camera);
-    const tower = siteViews.findIndex((view) => view.tower.visible && raycaster.intersectObject(view.tower).some(hit => hit.object !== view.beam));
+    const tower = siteViews.findIndex(({ plinth, crystal }) => {
+      const targets = crystal.visible ? [plinth, crystal] : [plinth];
+      return raycaster.intersectObjects(targets, false).length > 0;
+    });
     if (tower >= 0) return tower;
     if (!raycaster.ray.intersectPlane(ground, hit)) return -1;
     return sites.findIndex((site) => Math.abs(hit.x - site.x) < 0.52 && Math.abs(hit.z - site.z) < 0.52);
@@ -416,8 +410,7 @@ export function createBoard(container, onViewChange) {
   function syncTowers(ward, ui, time) {
     siteViews.forEach((view, index) => {
       const tower = ward.towers.get(index);
-      view.tower.visible = Boolean(tower);
-      view.plus.visible = !tower;
+      view.crystal.visible = view.rotor.visible = Boolean(tower);
       view.outline.material = index === ui.selected ? selectedRing : index === ui.hovered ? hoverRing : idleRing;
       view.beam.visible = Boolean(tower?.cells.length);
       if (!tower) return;
@@ -451,7 +444,7 @@ export function createBoard(container, onViewChange) {
     const selectedEmpty = ui.selected >= 0 && !ward.towers.has(ui.selected);
     const previewSite = rotating || selectedEmpty ? ui.selected : ui.hovered;
     const existing = ward.towers.get(previewSite);
-    const canPreview = previewSite >= 0 && (rotating || !existing);
+    const canPreview = previewSite >= 0 && (rotating || (!existing && ward.inventory[ui.previewElement] > 0));
     const facing = rotating ? (existing.facing + 1) % directions.length : sites[previewSite]?.facing;
     const element = rotating ? existing.element : ui.previewElement;
     const preview = canPreview ? beamCells(sites[previewSite], facing) : [];

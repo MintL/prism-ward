@@ -85,6 +85,22 @@ function makeTower(index, facing, element, tier = 1) {
   return { element, facing, tier, cells, coverage: new Set(cells.map(({ x, z }) => cellKey(x, z))) };
 }
 
+// Beams and paths are axis-aligned. Use the construct's shoulder span and
+// front-to-back depth, swapping the axes when it turns at the bend.
+function touchesBeam(enemy, tower) {
+  if (!tower.cells.length) return false;
+  const first = tower.cells[0], last = tower.cells.at(-1);
+  const horizontal = directions[tower.facing].x !== 0;
+  const width = tower.tier / beamTiers;
+  const size = enemy.heavy ? 1.21 : 1;
+  const halfSpan = .14 * size, halfDepth = .075 * size;
+  const walkingAcross = Math.abs(Math.sin(enemy.facing)) > .5;
+  const reachX = (walkingAcross ? halfDepth : halfSpan) + (horizontal ? 1 : width) / 2;
+  const reachZ = (walkingAcross ? halfSpan : halfDepth) + (horizontal ? width : 1) / 2;
+  return enemy.x >= Math.min(first.x, last.x) - reachX && enemy.x <= Math.max(first.x, last.x) + reachX
+    && enemy.z >= Math.min(first.z, last.z) - reachZ && enemy.z <= Math.max(first.z, last.z) + reachZ;
+}
+
 function steamBetween(first, second) {
   if (!first || !second || first.element === second.element) return [];
   const firstDirection = directions[first.facing];
@@ -183,21 +199,18 @@ export class Ward {
 
     const bursts = [];
     for (const enemy of this.enemies) {
-      const key = cellKey(Math.round(enemy.x), Math.round(enemy.z));
       let hits = 0;
       let inWater = false;
       for (const tower of this.towers.values()) {
-        if (!tower.coverage.has(key)) continue;
-        const lateral = directions[tower.facing].x ? enemy.z : enemy.x;
-        if (Math.abs(lateral - Math.round(lateral)) > tower.tier / (2 * beamTiers)) continue;
+        if (!touchesBeam(enemy, tower)) continue;
         if (tower.element === 'fire') hits += 1;
         else inWater = true;
       }
       enemy.burning = hits > 0;
       enemy.health -= hits * fireDamage * dt;
       enemy.wetFor = inWater ? soakDuration : Math.max(0, enemy.wetFor - dt);
-      const crossing = hits && inWater && this.crossings.has(key) ? key : null;
-      if (crossing && crossing !== enemy.lastCrossing) bursts.push(this.crossings.get(key));
+      const crossing = hits && inWater ? this.crossings.keys().next().value : null;
+      if (crossing && crossing !== enemy.lastCrossing) bursts.push(this.crossings.get(crossing));
       enemy.lastCrossing = crossing;
     }
 

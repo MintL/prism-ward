@@ -14,7 +14,7 @@ Build the first board as a foundry intake yard. Run its paved service road from 
 
 The road squares accommodate up to three constructs abreast. Enemies arrive in randomly sized groups of one to three and keep their lateral position through the bend.
 
-Each tower starts with a centered beam one third of a square wide. Widen it twice, to two thirds and then the full square. Width determines which constructs the beam reaches and the footprint where two beams can trigger a reaction. Rotation preserves width.
+Each tower starts with a centered beam one third of a square wide. Widen it twice, to two thirds and then the full square. Width determines which constructs the beam reaches and the footprint where two beams can trigger a reaction. A beam affects a construct as soon as its body touches the strip. A construct touching both strips at a crossing triggers the reaction. Rotation preserves width.
 
 Each pedestal projects a straight beam along a row or column and affects enemies along its length. Turn a pedestal 90 degrees to change which tiles it covers. When two beams cross at a right angle, their elements create a reaction on that tile. Some reactions spread along the path or travel with an enemy.
 

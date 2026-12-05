@@ -10,9 +10,9 @@ test('each width hits only the covered part of its row', () => {
     ward.toggleWave();
     ward.update(.01);
     const example = ward.enemies[0];
-    ward.enemies = [0, .30, .37].map(offset => ({ ...example, z: 1 + offset }));
+    ward.enemies = [0, .29, .37, .49].map(offset => ({ ...example, z: 1 + offset }));
     ward.update(.01);
-    assert.deepEqual(ward.enemies.map(enemy => enemy.burning), [true, tier >= 2, tier === 3]);
+    assert.deepEqual(ward.enemies.map(enemy => enemy.burning), [true, true, tier >= 2, tier === 3]);
     assert.equal(ward.widen(0), tier < 3);
   }
   ward.rotate(0);
@@ -63,4 +63,21 @@ test('groups take separate files around the bend and finish the wave', () => {
   }
   assert.equal(breaches, waveSize);
   assert.equal(ward.phase, 'won');
+});
+
+test('full-width crossing reacts to body contact across a tile boundary', () => {
+  const ward = new Ward();
+  ward.build(0, 'fire');
+  ward.build(3, 'water');
+  ward.widen(3);
+  ward.widen(3);
+  ward.toggleWave();
+  ward.update(.01);
+  const enemy = ward.enemies[0];
+  ward.enemies = [enemy];
+  Object.assign(enemy, { x: 2.55, z: 1, health: 500 });
+  assert.equal(ward.update(.01)[0].type, 'steam');
+  Object.assign(enemy, { x: 2.60, z: 1 });
+  assert.equal(ward.update(.01).length, 0);
+  assert.equal(enemy.lastCrossing, null);
 });

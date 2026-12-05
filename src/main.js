@@ -45,6 +45,8 @@ const readyHint = status.textContent;
 let board;
 let ward = new Ward();
 
+const details = document.querySelector('#crystal-details');
+const beamEffects = { fire: 'Burns enemies in the beam.', water: 'Soaks enemies in the beam.' };
 const draft = document.querySelector('#draft');
 const choices = document.querySelector('#draft-options');
 draft.addEventListener('cancel', event => event.preventDefault());
@@ -105,8 +107,7 @@ function showDraft() {
     const button = document.createElement('button');
     if (card.crystal) {
       const specimen = specimenFor(card.crystal);
-      const effect = card.crystal === 'water' ? 'Soaks enemies in the beam.' :
-        'Burns enemies in the beam.';
+      const effect = beamEffects[card.crystal];
       button.style.setProperty('--gem', specimen[1]);
       button.innerHTML = `${gem(specimen)}<strong>${card.name}</strong><span>+1 ${elements[card.crystal]} crystal</span><small>${card.damage} damage/s. ${effect}</small>`;
       button.onclick = () => accept(card);
@@ -165,6 +166,21 @@ function layoutBoard() {
   zoomOut.disabled = !board.canZoomOut;
 }
 
+function inspectCrystal(crystal) {
+  if (!crystal) {
+    details.textContent = 'Select a crystal in the inventory or on a pedestal.';
+    return;
+  }
+  const tower = ward.towers.get(crystal.site);
+  const location = tower ? `${crystalLocation(crystal)} · Facing ${directions[tower.facing].label.toLowerCase()}` : 'In inventory';
+  details.innerHTML = `
+    <div class="crystal-identity">${gem(specimenFor(crystal.element))}<strong>${elements[crystal.element]} #${crystal.id}</strong></div>
+    <div class="crystal-location">${location}</div>
+    <dl><div><dt>Beam DPS</dt><dd>${crystal.damage}</dd></div><div><dt>Upgrades</dt><dd>${crystal.upgrades}</dd></div></dl>
+    <p>${beamEffects[crystal.element]}</p>
+    <p><b>${crystal.cut?.name ?? 'Unsharpened'}</b>${crystal.cut ? ' · ' + crystal.cut.description : ''}</p>`;
+}
+
 function updateControls() {
   ui.movingFrom = armed?.site ?? null;
   wave.disabled = reset.disabled = lighting.disabled = !board;
@@ -176,6 +192,7 @@ function updateControls() {
     button.setAttribute('aria-label', `${sites[index].name}, ${description}`);
   });
   const selected = ward.towers.get(ui.selected);
+  inspectCrystal(armed ?? selected?.crystal);
   rotate.disabled = lift.disabled = !selected;
   buildButtons.forEach((button, index) => {
     const crystal = ward.inventory[index];
@@ -190,7 +207,7 @@ function updateControls() {
       const specimen = specimenFor(crystal.element);
       button.dataset.element = crystal.element;
       button.style.setProperty('--gem', specimen[1]);
-      button.innerHTML = `${gem(specimen)}<span>${elements[crystal.element]} #${crystal.id}</span><b class="quantity">${crystal.upgrades ? '+' + crystal.upgrades : ''}</b>`;
+      button.innerHTML = `${gem(specimen)}<span><span class="slot-element">${elements[crystal.element]} </span>#${crystal.id}</span><b class="quantity">${crystal.upgrades ? '+' + crystal.upgrades : ''}</b>`;
       button.classList.toggle('socketed', crystal.site !== null);
       button.title = `${crystalLabel(crystal)} · ${crystal.damage} damage/s · ${crystalLocation(crystal)}`;
     }
@@ -317,8 +334,13 @@ if (board) {
   rotate.addEventListener('focus', () => { ui.previewRotation = rotate.matches(':focus-visible'); });
   rotate.addEventListener('blur', () => { ui.previewRotation = false; });
   lift.addEventListener('click', () => {
+    const crystal = ward.towers.get(ui.selected)?.crystal;
     if (!ward.remove(ui.selected)) return;
-    closeSite(document.activeElement === lift);
+    closeSite();
+    armed = crystal;
+    ui.previewElement = crystal.element;
+    updateControls();
+    buildButtons[crystal.id - 1].focus({ preventScroll: true });
     status.textContent = "Crystal returned to inventory.";
   });
 

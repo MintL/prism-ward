@@ -405,6 +405,7 @@ export function createBoard(container, onViewChange) {
 
   function animateCrystal(crystal, time, intensity) {
     const pulse = reducedMotion ? 0 : Math.sin(time * 2.4);
+    crystal.rotation.y = reducedMotion ? .4 : time * .75;
     crystal.scale.copy(crystal.userData.restScale).multiplyScalar(1 + .085 * pulse);
     crystal.material.emissiveIntensity = intensity * (1 + .43 * pulse);
     return pulse;
@@ -587,7 +588,6 @@ export function createBoard(container, onViewChange) {
     draw(ward, ui, events, dt, time) {
       // Moving the window between displays can change density without a layout resize.
       if (renderer.getPixelRatio() !== window.devicePixelRatio) resize();
-      core.rotation.y = reducedMotion ? .4 : time * .75;
       animateCrystal(core, time, .19 + ward.core * .082);
       core.position.y = .71 + (reducedMotion ? 0 : Math.sin(time * 2) * .05);
       syncTowers(ward, ui, time);

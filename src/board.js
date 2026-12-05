@@ -17,8 +17,8 @@ const drop = flat('#96e4fa');
 const selectedRing = flat('#cfffe9');
 const hoverRing = flat('#84dcbe');
 const idleRing = flat('#93a8b8');
-const previewMaterial = flat('#ec9f53', { transparent: true, opacity: 0.22, depthWrite: false });
-const waterPreview = flat('#72cddd', { transparent: true, opacity: 0.25, depthWrite: false });
+const previewMaterial = flat('#f78b38', { transparent: true, opacity: 0.40, depthWrite: false });
+const waterPreview = flat('#36becf', { transparent: true, opacity: 0.44, depthWrite: false });
 const steamColor = flat('#e0f8fc');
 const steamCloud = flat('#d2edef', { transparent: true, opacity: 0.72, depthWrite: false });
 const steamPlate = flat('#b6e2e8', { transparent: true, opacity: 0.31, depthWrite: false });
@@ -65,22 +65,21 @@ function beamMaterial(edge, body, center) {
   canvas.width = 64;
   canvas.height = 1;
   const ctx = canvas.getContext('2d');
-  const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
-  gradient.addColorStop(0, edge);
-  gradient.addColorStop(.12, body);
-  gradient.addColorStop(.5, center);
-  gradient.addColorStop(.88, body);
-  gradient.addColorStop(1, edge);
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, canvas.width, 1);
+  // Keep the full band legible against both sunlit paving and the trench.
+  ctx.fillStyle = edge;
+  ctx.fillRect(0, 0, 64, 1);
+  ctx.fillStyle = body;
+  ctx.fillRect(4, 0, 56, 1);
+  ctx.fillStyle = center;
+  ctx.fillRect(25, 0, 14, 1);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  return flat('#ffffff', { map, transparent: true, opacity: .84, depthWrite: false, toneMapped: false });
+  return flat('#ffffff', { map, transparent: true, opacity: .87, depthWrite: false, toneMapped: false });
 }
 
 const towerVisuals = {
-  fire: { crystal: fireCrystal, nozzle: ember, beam: beamMaterial('#ee561b', '#ff9236', '#ffd77e'), preview: previewMaterial },
-  water: { crystal: waterCrystal, nozzle: drop, beam: beamMaterial('#168daf', '#42ccea', '#a8f4ff'), preview: waterPreview },
+  fire: { crystal: fireCrystal, nozzle: ember, beam: beamMaterial('#993613', '#ff7b26', '#ffd477'), preview: previewMaterial },
+  water: { crystal: waterCrystal, nozzle: drop, beam: beamMaterial('#11657b', '#27c3dc', '#a1f2ff'), preview: waterPreview },
 };
 
 const shardGeometry = new THREE.LatheGeometry([
@@ -188,11 +187,11 @@ function makeEnemy(scene) {
 export function createBoard(container, onViewChange) {
   const touch = window.matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.28;
+  renderer.toneMappingExposure = 1.0;
   renderer.domElement.setAttribute('aria-hidden', 'true');
   container.append(renderer.domElement);
 
@@ -206,13 +205,13 @@ export function createBoard(container, onViewChange) {
   const maxZoom = 3;
   let panX = 0;
   let panY = 0;
-  const ambient = new THREE.HemisphereLight('#d3eaff', '#bfab8c', 1.85);
-  const keyLight = new THREE.DirectionalLight('#fff0d4', 3.15);
-  keyLight.position.set(-6, 10, 4);
+  const ambient = new THREE.HemisphereLight('#d3eaff', '#827e73', 1.05);
+  const keyLight = new THREE.DirectionalLight('#fff0d4', 2.8);
+  keyLight.position.set(-7, 9, 3);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.setScalar(touch ? 512 : 1024);
+  keyLight.shadow.mapSize.setScalar(touch ? 1024 : 2048);
   Object.assign(keyLight.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 0.25, far: 26 });
-  keyLight.shadow.normalBias = 0.036;
+  keyLight.shadow.normalBias = 0.018;
   scene.add(ambient, keyLight);
 
   makeFoundry(scene);

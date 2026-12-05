@@ -3,7 +3,7 @@ import { renderResearch } from './research.js';
 import { gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
-import { Ward, coreCapacity, directions, elements, sites, towerLimit, waveSize } from './ward.js';
+import { Ward, coreCapacity, directions, elements, sites, waveSize } from './ward.js';
 
 const arena = document.querySelector('.arena');
 const viewport = document.querySelector('#viewport');
@@ -87,7 +87,7 @@ function layoutBoard() {
 
 function updateControls() {
   wave.disabled = reset.disabled = lighting.disabled = !board;
-  supply.textContent = `${ward.towers.size} / ${towerLimit} towers`;
+  supply.textContent = `${ward.towers.size} tower${ward.towers.size === 1 ? '' : 's'}`;
   siteButtons.forEach((button, index) => {
     const tower = ward.towers.get(index);
     button.disabled = !board;
@@ -99,7 +99,7 @@ function updateControls() {
   rotate.disabled = lift.disabled = !selected;
   for (const button of buildButtons) {
     const { element } = button.dataset;
-    button.disabled = !board || !elements[element] || ward.towers.size >= towerLimit;
+    button.disabled = !board || !elements[element] || ward.towers.size === sites.length;
     button.setAttribute('aria-pressed', String(armed === element));
   }
 }
@@ -108,7 +108,7 @@ function place(index, element) {
   if (!ward.build(index, element)) return;
   armed = null;
   ui.selected = index;
-  status.textContent = `${elements[element]} · ${sites[index].name}${ward.crossings.size ? ' · Steam Burst' : ''}`;
+  status.textContent = `${elements[element]} · ${sites[index].name}${ward.previewCrossings(index, sites[index].facing, element).size ? ' · Steam Burst' : ''}`;
   updateControls();
 }
 

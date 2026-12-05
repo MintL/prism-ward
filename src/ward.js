@@ -15,7 +15,6 @@ export const sites = [
 ];
 
 export const coreCapacity = 5;
-export const towerLimit = 2;
 export const elements = { fire: 'Fire', water: 'Water' };
 // Starting values for the prototype. An aligned tower should stop the early
 // constructs and leak late ones. Adjust durability if two well-aimed towers
@@ -154,7 +153,7 @@ export class Ward {
   spawnIn = 0;
 
   build(index, element) {
-    if (!sites[index] || !Object.hasOwn(elements, element) || this.towers.has(index) || this.towers.size >= towerLimit) return false;
+    if (!sites[index] || !Object.hasOwn(elements, element) || this.towers.has(index)) return false;
     this.aim(index, sites[index].facing, element);
     return true;
   }
@@ -176,13 +175,27 @@ export class Ward {
   }
 
   updateCrossings() {
-    const [first, second] = this.towers.values();
-    this.crossings = new Map(steamBetween(first, second).map((tile) => [cellKey(tile.x, tile.z), tile]));
+    this.crossings.clear();
+    const towers = [...this.towers.values()];
+    for (let i = 0; i < towers.length; i++) {
+      for (let j = 0; j < i; j++) {
+        for (const tile of steamBetween(towers[i], towers[j])) {
+          this.crossings.set(cellKey(tile.x, tile.z), tile);
+        }
+      }
+    }
   }
 
-  previewCrossing(index, facing, element) {
-    const other = [...this.towers].find(([site]) => site !== index)?.[1];
-    return steamBetween(makeTower(index, facing, element), other)[0];
+  previewCrossings(index, facing, element) {
+    const proposed = makeTower(index, facing, element);
+    const crossings = new Map();
+    for (const [site, tower] of this.towers) {
+      if (site === index) continue;
+      for (const tile of steamBetween(proposed, tower)) {
+        crossings.set(cellKey(tile.x, tile.z), tile);
+      }
+    }
+    return crossings;
   }
 
   toggleWave() {

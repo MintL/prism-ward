@@ -1,6 +1,6 @@
 import { makeFoundry } from './foundry.js';
 import * as THREE from 'three';
-import { beamCells, bounds, cellKey, directions, route, sites, towerLimit } from './ward.js';
+import { beamCells, bounds, cellKey, directions, route, sites } from './ward.js';
 
 const beamWidth = .5;
 const beamHeight = .44;
@@ -313,8 +313,8 @@ export function createBoard(container, onViewChange) {
   makeFoundry(scene);
   const core = makeCore(scene);
   const siteViews = sites.map((site) => makeSite(scene, site));
-  const activeCrossing = makeCrossingMarker(scene, false);
-  const previewCrossing = makeCrossingMarker(scene, true);
+  const activeMarkers = [];
+  const previewMarkers = [];
   const markers = Array.from({ length: bounds.maxX - bounds.minX }, () =>
     block(scene, previewMaterial, 0, 0.037, 0, 0.87, 0.006, 0.87),
   );
@@ -435,7 +435,7 @@ export function createBoard(container, onViewChange) {
     const selectedEmpty = ui.selected >= 0 && !ward.towers.has(ui.selected);
     const previewSite = rotating || selectedEmpty ? ui.selected : ui.hovered;
     const existing = ward.towers.get(previewSite);
-    const canPreview = previewSite >= 0 && (rotating || (!existing && ward.towers.size < towerLimit));
+    const canPreview = previewSite >= 0 && (rotating || !existing);
     const facing = rotating ? (existing.facing + 1) % directions.length : sites[previewSite]?.facing;
     const element = rotating ? existing.element : ui.previewElement;
     const preview = canPreview ? beamCells(sites[previewSite], facing) : [];
@@ -448,16 +448,24 @@ export function createBoard(container, onViewChange) {
         marker.position.set(tile.x, 0.05, tile.z);
       }
     });
-    const active = ward.crossings.values().next().value;
-    const potential = canPreview ? ward.previewCrossing(previewSite, facing, element) : undefined;
-    activeCrossing.visible = Boolean(active);
-    previewCrossing.visible = Boolean(potential && !ward.crossings.has(cellKey(potential.x, potential.z)));
-    if (active) {
-      activeCrossing.position.set(active.x, 0, active.z);
+    syncCrossingMarkers(activeMarkers, ward.crossings.values(), false);
+    const potential = canPreview ? ward.previewCrossings(previewSite, facing, element) : [];
+    const newCrossings = [];
+    for (const [key, tile] of potential) {
+      if (!ward.crossings.has(key)) newCrossings.push(tile);
     }
-    if (potential) {
-      previewCrossing.position.set(potential.x, 0, potential.z);
+    syncCrossingMarkers(previewMarkers, newCrossings, true);
+  }
+
+  function syncCrossingMarkers(pool, tiles, preview) {
+    let count = 0;
+    for (const tile of tiles) {
+      const marker = pool[count] ??= makeCrossingMarker(scene, preview);
+      marker.visible = true;
+      marker.position.set(tile.x, 0, tile.z);
+      count++;
     }
+    for (let i = count; i < pool.length; i++) pool[i].visible = false;
   }
 
   function syncEnemies(ward, time) {

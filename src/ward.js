@@ -14,7 +14,6 @@ export const sites = [
   { name: 'South spur', x: 2, z: 2, facing: 0 },
 ];
 
-export const beamTiers = 3;
 export const coreCapacity = 5;
 export const towerLimit = 2;
 export const elements = { fire: 'Fire', water: 'Water' };
@@ -31,41 +30,87 @@ const spawnInterval = 1.05;
 const wave = [34, 38, 42, 44, 47, 50, 89, 94, 98, 102, 106, 110];
 export const waveSize = wave.length;
 
-const legs = route.slice(1).map((end, index) => {
-  const start = route[index];
-  return { start, end, length: Math.hypot(end.x - start.x, end.z - start.z) };
-});
-
-// Offset each leg to the same side of travel. At a right-angle bend the
-// two offsets meet at a shared corner, keeping each file continuous.
-function enemyPath(offset) {
-  const normals = legs.map(({ start, end, length }) => ({
-    x: (start.z - end.z) / length, z: (end.x - start.x) / length,
-  }));
-  return route.map((point, i) => {
-    const incoming = normals[i - 1], outgoing = normals[i];
-    return {
-      x: point.x + offset * ((incoming?.x ?? 0) + (outgoing?.x ?? 0)),
-      z: point.z + offset * ((incoming?.z ?? 0) + (outgoing?.z ?? 0)),
-    };
-  });
-}
-
-function routePosition(path, distance) {
-  for (let i = 1; i < path.length; i++) {
-    const start = path[i - 1], end = path[i];
-    const dx = end.x - start.x, dz = end.z - start.z;
-    const length = Math.hypot(dx, dz);
-    if (distance < length) {
-      return { x: start.x + dx * distance / length, z: start.z + dz * distance / length,
-        facing: Math.atan2(dx, dz), arrived: false };
-    }
-    distance -= length;
-  }
-  return { ...path.at(-1), arrived: true };
-}
-
 export const cellKey = (x, z) => `${x},${z}`;
+export const roadCells = new Set();
+for (let i = 1; i < route.length; i++) {
+  let { x, z } = route[i - 1];
+  const end = route[i];
+  roadCells.add(cellKey(x, z));
+  while (x !== end.x || z !== end.z) {
+    x += Math.sign(end.x - x);
+    z += Math.sign(end.z - z);
+    roadCells.add(cellKey(x, z));
+  }
+}
+
+// The yard is static, so all constructs can share a shortest-path field.
+function pathsToCore() {
+  const end = route.at(-1);
+  const next = new Map([[cellKey(end.x, end.z), null]]);
+  const queue = [end];
+  for (const cell of queue) {
+    for (const direction of directions) {
+      const x = cell.x + direction.x, z = cell.z + direction.z;
+      const key = cellKey(x, z);
+      if (!roadCells.has(key) || next.has(key)) continue;
+      next.set(key, cell);
+      queue.push({ x, z });
+    }
+  }
+  return next;
+}
+const nextCell = pathsToCore();
+
+function walkingPath(offset, groupDrift) {
+  const points = [];
+  let previous = route[0];
+  for (let cell = previous; cell; cell = nextCell.get(cellKey(cell.x, cell.z))) {
+    const next = nextCell.get(cellKey(cell.x, cell.z)) ?? cell;
+    const dx = next.x - previous.x, dz = next.z - previous.z;
+    // Leave room to round the inside corner. Neighbours share the broad
+    // motion of their group, with smaller individual changes of heading.
+    const bend = dx !== 0 && dz !== 0;
+    const sway = groupDrift[points.length] + (Math.random() - .5) * .075;
+    const lateral = Math.max(-.32, Math.min(.32, offset + sway)) * (bend ? .65 : 1);
+    const length = Math.hypot(dx, dz) || 1;
+    points.push({ x: cell.x - lateral * dz / length, z: cell.z + lateral * dx / length });
+    previous = cell;
+  }
+
+  // Round each waypoint between its neighbouring midpoints. Sampling the
+  // curve once lets movement advance by world distance at any frame rate.
+  const path = [points[0]];
+  for (let i = 1; i < points.length - 1; i++) {
+    const a = points[i - 1], b = points[i], c = points[i + 1];
+    for (let step = 0; step <= 8; step++) {
+      if (step === 0 && i > 1) continue;
+      const t = step / 8;
+      const wa = .5 * (1 - t) ** 2, wc = .5 * t ** 2, wb = 1 - wa - wc;
+      path.push({ x: wa*a.x + wb*b.x + wc*c.x, z: wa*a.z + wb*b.z + wc*c.z });
+    }
+  }
+  path.push(points.at(-1));
+  return path;
+}
+
+function advance(enemy, dt) {
+  let travel = enemy.speed * dt;
+  while (enemy.waypoint < enemy.path.length && travel > 0) {
+    const target = enemy.path[enemy.waypoint];
+    const dx = target.x - enemy.x, dz = target.z - enemy.z;
+    const distance = Math.hypot(dx, dz);
+    const step = Math.min(travel, distance);
+    if (distance > 0) {
+      enemy.facing = Math.atan2(dx, dz);
+      enemy.x += dx * step / distance;
+      enemy.z += dz * step / distance;
+    }
+    enemy.distance += step;
+    travel -= step;
+    if (step === distance) enemy.waypoint++;
+  }
+  return enemy.waypoint === enemy.path.length;
+}
 
 export function beamCells(site, facing) {
   const direction = directions[facing];
@@ -80,25 +125,9 @@ export function beamCells(site, facing) {
   return cells;
 }
 
-function makeTower(index, facing, element, tier = 1) {
+function makeTower(index, facing, element) {
   const cells = beamCells(sites[index], facing);
-  return { element, facing, tier, cells, coverage: new Set(cells.map(({ x, z }) => cellKey(x, z))) };
-}
-
-// Beams and paths are axis-aligned. Use the construct's shoulder span and
-// front-to-back depth, swapping the axes when it turns at the bend.
-function touchesBeam(enemy, tower) {
-  if (!tower.cells.length) return false;
-  const first = tower.cells[0], last = tower.cells.at(-1);
-  const horizontal = directions[tower.facing].x !== 0;
-  const width = tower.tier / beamTiers;
-  const size = enemy.heavy ? 1.21 : 1;
-  const halfSpan = .14 * size, halfDepth = .075 * size;
-  const walkingAcross = Math.abs(Math.sin(enemy.facing)) > .5;
-  const reachX = (walkingAcross ? halfDepth : halfSpan) + (horizontal ? 1 : width) / 2;
-  const reachZ = (walkingAcross ? halfSpan : halfDepth) + (horizontal ? width : 1) / 2;
-  return enemy.x >= Math.min(first.x, last.x) - reachX && enemy.x <= Math.max(first.x, last.x) + reachX
-    && enemy.z >= Math.min(first.z, last.z) - reachZ && enemy.z <= Math.max(first.z, last.z) + reachZ;
+  return { element, facing, cells, coverage: new Set(cells.map(({ x, z }) => cellKey(x, z))) };
 }
 
 function steamBetween(first, second) {
@@ -106,10 +135,7 @@ function steamBetween(first, second) {
   const firstDirection = directions[first.facing];
   const secondDirection = directions[second.facing];
   if (firstDirection.x * secondDirection.x + firstDirection.z * secondDirection.z !== 0) return [];
-  const vertical = firstDirection.z ? first : second;
-  const horizontal = firstDirection.x ? first : second;
-  return first.cells.filter(({ x, z }) => second.coverage.has(cellKey(x, z)))
-    .map(tile => ({ ...tile, width: vertical.tier / beamTiers, depth: horizontal.tier / beamTiers }));
+  return first.cells.filter(({ x, z }) => second.coverage.has(cellKey(x, z)));
 }
 
 export class Ward {
@@ -129,21 +155,13 @@ export class Ward {
   }
 
   aim(index, facing, element) {
-    this.towers.set(index, makeTower(index, facing, element, this.towers.get(index)?.tier));
+    this.towers.set(index, makeTower(index, facing, element));
     this.updateCrossings();
   }
 
   rotate(index) {
     const tower = this.towers.get(index);
     if (tower) this.aim(index, (tower.facing + 1) % directions.length, tower.element);
-  }
-
-  widen(index) {
-    const tower = this.towers.get(index);
-    if (!tower || tower.tier >= beamTiers) return false;
-    tower.tier++;
-    this.updateCrossings();
-    return true;
   }
 
   remove(index) {
@@ -159,7 +177,7 @@ export class Ward {
 
   previewCrossing(index, facing, element) {
     const other = [...this.towers].find(([site]) => site !== index)?.[1];
-    return steamBetween(makeTower(index, facing, element, this.towers.get(index)?.tier), other)[0];
+    return steamBetween(makeTower(index, facing, element), other)[0];
   }
 
   toggleWave() {
@@ -184,13 +202,15 @@ export class Ward {
     if (this.spawned < waveSize && this.spawnIn <= 0) {
       const offsets = [-(.28 + Math.random() * .10), (Math.random() - .5) * .06, .28 + Math.random() * .10];
       const count = Math.min(waveSize - this.spawned, 1 + Math.floor(Math.random() * offsets.length));
+      const groupDrift = Array.from(roadCells, () => (Math.random() - .5) * .26);
       for (let i = 0; i < count; i++) {
         const [offset] = offsets.splice(Math.floor(Math.random() * offsets.length), 1);
-        const path = enemyPath(offset);
+        const path = walkingPath(offset, groupDrift);
+        const heavy = this.spawned >= waveSize / 2;
         const health = wave[this.spawned];
         this.enemies.push({
-          ...routePosition(path, 0), path, health, maxHealth: health, distance: 0,
-          heavy: this.spawned >= waveSize / 2, burning: false, wetFor: 0, lastCrossing: null,
+          ...path[0], path, waypoint: 1, facing: 0, health, maxHealth: health, distance: 0,
+          heavy, speed: (heavy ? 1.04 : .94) * (.93 + Math.random() * .14), burning: false, wetFor: 0, lastCrossing: null,
         });
         this.spawned++;
       }
@@ -199,17 +219,18 @@ export class Ward {
 
     const bursts = [];
     for (const enemy of this.enemies) {
+      const key = cellKey(Math.round(enemy.x), Math.round(enemy.z));
       let hits = 0;
       let inWater = false;
       for (const tower of this.towers.values()) {
-        if (!touchesBeam(enemy, tower)) continue;
+        if (!tower.coverage.has(key)) continue;
         if (tower.element === 'fire') hits += 1;
         else inWater = true;
       }
       enemy.burning = hits > 0;
       enemy.health -= hits * fireDamage * dt;
       enemy.wetFor = inWater ? soakDuration : Math.max(0, enemy.wetFor - dt);
-      const crossing = hits && inWater ? this.crossings.keys().next().value : null;
+      const crossing = this.crossings.has(key) ? key : null;
       if (crossing && crossing !== enemy.lastCrossing) bursts.push(this.crossings.get(crossing));
       enemy.lastCrossing = crossing;
     }
@@ -228,9 +249,7 @@ export class Ward {
         return false;
       }
 
-      enemy.distance += (enemy.heavy ? 1.04 : 0.94) * dt;
-      Object.assign(enemy, routePosition(enemy.path, enemy.distance));
-      if (enemy.arrived) {
+      if (advance(enemy, dt)) {
         if (this.core > 0) {
           this.core -= 1;
           events.push({ type: 'breached', x: enemy.x, z: enemy.z });

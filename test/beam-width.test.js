@@ -1,28 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Ward, waveSize } from '../src/ward.js';
+import { Ward, roadCells, cellKey, waveSize } from '../src/ward.js';
 
-test('each width hits only the covered part of its row', () => {
+test('Fire damages every construct in covered cells, including the outer margins', () => {
   const ward = new Ward();
   ward.build(0, 'fire');
-  for (const tier of [1, 2, 3]) {
-    ward.phase = 'ready';
-    ward.toggleWave();
-    ward.update(.01);
-    const example = ward.enemies[0];
-    ward.enemies = [0, .29, .37, .49].map(offset => ({ ...example, z: 1 + offset }));
-    ward.update(.01);
-    assert.deepEqual(ward.enemies.map(enemy => enemy.burning), [true, true, tier >= 2, tier === 3]);
-    assert.equal(ward.widen(0), tier < 3);
-  }
-  ward.rotate(0);
-  assert.equal(ward.towers.get(0).tier, 3);
-  ward.remove(0);
-  ward.build(0, 'water');
-  assert.equal(ward.towers.get(0).tier, 1);
+  ward.toggleWave();
+  ward.update(.01);
+  const example = ward.enemies[0];
+  const positions = [[-4.49,.51],[-2,1.49],[5.49,1],[-4.51,1],[0,1.51],[5.51,1]];
+  ward.enemies = positions.map(([x,z]) => ({ ...example, x, z, health: 40 }));
+  ward.update(.01);
+  assert.deepEqual(ward.enemies.map(enemy => enemy.health < 40), [true,true,true,false,false,false]);
 });
 
-test('crossing triggers on entering both strips within the same tile', () => {
+test('the entire crossing cell soaks and bursts once per entry', () => {
   const ward = new Ward();
   ward.build(0, 'fire');
   ward.build(3, 'water');
@@ -30,54 +22,44 @@ test('crossing triggers on entering both strips within the same tile', () => {
   ward.update(.01);
   const enemy = ward.enemies[0];
   ward.enemies = [enemy];
-  Object.assign(enemy, { x: 2.30, z: 1, health: 500 });
-  assert.equal(ward.update(.01).length, 0);
-  ward.widen(3);
-  Object.assign(enemy, { x: 2.30, z: 1 });
+  Object.assign(enemy, { x: 2.49, z: 1.49, speed: 0, health: 500 });
   assert.equal(ward.update(.01)[0].type, 'steam');
-  Object.assign(enemy, { x: 2.30, z: 1 });
+  assert.ok(enemy.burning && enemy.wetFor > 0);
   assert.equal(ward.update(.01).length, 0);
-  assert.deepEqual(ward.previewCrossing(3, 0, 'water'), { x: 2, z: 1, width: 2/3, depth: 1/3 });
+  enemy.x = 2.51;
+  ward.update(.01);
+  assert.equal(enemy.lastCrossing, null);
+  enemy.x = 2.49;
+  assert.equal(ward.update(.01)[0].type, 'steam');
+  ward.rotate(3);
+  assert.equal(ward.crossings.size, 0);
 });
 
-test('groups take separate files around the bend and finish the wave', () => {
+test('groups move laterally, round the bend and reach the core on the paved road', t => {
+  let seed = 49;
+  t.mock.method(Math, 'random', () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2**32;
+  });
   const ward = new Ward();
   ward.toggleWave();
-  // Keep the unprotected core alive to observe every breach.
   ward.core = waveSize + 1;
-  let breaches = 0;
-  let spawned = 0;
+  let breaches = 0, largestGroup = 0;
+  let drifted = false, roundedBend = false;
   for (let frame = 0; frame < 3600 && ward.phase === 'running'; frame++) {
+    const spawned = ward.spawned;
     const events = ward.update(1/60);
     breaches += events.filter(event => event.type === 'breached').length;
-    const count = ward.spawned - spawned;
-    if (count) {
-      assert.ok(count <= 3);
-      const group = ward.enemies.slice(-count);
-      assert.equal(new Set(group.map(enemy => enemy.z)).size, count);
-      spawned += count;
-    }
+    largestGroup = Math.max(largestGroup, ward.spawned - spawned);
     for (const enemy of ward.enemies) {
-      assert.ok(Math.abs(enemy.z - 1) < .5 || Math.abs(enemy.x - 2) < .5);
+      assert.ok(roadCells.has(cellKey(Math.round(enemy.x), Math.round(enemy.z))));
+      if (enemy.x < 1 && Math.abs(enemy.z - enemy.path[0].z) > .08) drifted = true;
+      if (Math.abs(enemy.x - 2) < .5 && Math.abs(enemy.z - 1) < .5 &&
+          enemy.facing > Math.PI * .6 && enemy.facing < Math.PI * .9) roundedBend = true;
     }
   }
+  assert.ok(drifted && roundedBend);
+  assert.equal(largestGroup, 3);
   assert.equal(breaches, waveSize);
   assert.equal(ward.phase, 'won');
-});
-
-test('full-width crossing reacts to body contact across a tile boundary', () => {
-  const ward = new Ward();
-  ward.build(0, 'fire');
-  ward.build(3, 'water');
-  ward.widen(3);
-  ward.widen(3);
-  ward.toggleWave();
-  ward.update(.01);
-  const enemy = ward.enemies[0];
-  ward.enemies = [enemy];
-  Object.assign(enemy, { x: 2.55, z: 1, health: 500 });
-  assert.equal(ward.update(.01)[0].type, 'steam');
-  Object.assign(enemy, { x: 2.60, z: 1 });
-  assert.equal(ward.update(.01).length, 0);
-  assert.equal(enemy.lastCrossing, null);
 });

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { route, cellKey } from './ward.js';
+import { route, roadCells, cellKey } from './ward.js';
 
 // Cast machinery has broad silhouettes. Keep finer joints, wear and fittings
 // in the surface finish so the playable floor stays quiet at tactical zoom.
@@ -59,27 +59,16 @@ export function makeFoundry(scene) {
   }
   for (let z = -15; z <= 15; z += 1.8) slab(iron, 0, -.77, z, 1.45, .16, .15);
 
-  const lane = new Set();
-  for (let i = 1; i < route.length; i++) {
-    let { x, z } = route[i-1];
-    const end = route[i];
-    lane.add(cellKey(x,z));
-    while (x !== end.x || z !== end.z) {
-      x += Math.sign(end.x-x);
-      z += Math.sign(end.z-z);
-      lane.add(cellKey(x,z));
-    }
-  }
   const paving = ['#495668', '#465263', '#4d596a'];
   for (let x = -12; x <= 12; x++) {
     for (let z = -11; z <= 11; z++) {
-      const road = lane.has(cellKey(x,z));
+      const road = roadCells.has(cellKey(x,z));
       if (x === 0 && !road) continue;
       const color = road ? '#93a1b7' : paving[Math.abs(x*5 + z*7) % paving.length];
       slab(color, x, -.095, z, .993, .21, .99);
       if (!road) continue;
       for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
-        if (lane.has(cellKey(x+dx,z+dz))) continue;
+        if (roadCells.has(cellKey(x+dx,z+dz))) continue;
         slab('#566679', x + .453*dx, .012, z + .453*dz, dx ? .035 : .92, .004, dz ? .035 : .92);
       }
     }

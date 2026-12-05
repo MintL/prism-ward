@@ -3,7 +3,7 @@ import { renderResearch } from './research.js';
 import { gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
-import { Ward, beamTiers, coreCapacity, directions, elements, sites, towerLimit, waveSize } from './ward.js';
+import { Ward, coreCapacity, directions, elements, sites, towerLimit, waveSize } from './ward.js';
 
 const arena = document.querySelector('.arena');
 const viewport = document.querySelector('#viewport');
@@ -32,7 +32,6 @@ document.querySelector('#skills').addEventListener('click', () => tree.showModal
 document.querySelector('#close-tree').addEventListener('click', () => tree.close());
 let armed = null;
 const rotate = document.querySelector('#rotate');
-const widen = document.querySelector('#widen');
 const lift = document.querySelector('#lift');
 const zoomIn = document.querySelector('#zoom-in');
 const zoomOut = document.querySelector('#zoom-out');
@@ -92,12 +91,10 @@ function updateControls() {
     const tower = ward.towers.get(index);
     button.disabled = !board;
     button.setAttribute('aria-pressed', String(ui.selected === index));
-    const description = tower ? `${elements[tower.element]} tower, facing ${directions[tower.facing].label}, beam width ${tower.tier}/${beamTiers}` : 'Empty build site';
+    const description = tower ? `${elements[tower.element]} tower, facing ${directions[tower.facing].label}` : 'Empty build site';
     button.setAttribute('aria-label', `${sites[index].name}, ${description}`);
   });
   const selected = ward.towers.get(ui.selected);
-  widen.disabled = !selected || selected.tier >= beamTiers;
-  widen.textContent = !selected ? 'Widen beam' : selected.tier === beamTiers ? 'Full width · 3/3' : `Widen · ${selected.tier}/3 → ${selected.tier + 1}/3`;
   rotate.disabled = lift.disabled = !selected;
   for (const button of buildButtons) {
     const { element } = button.dataset;
@@ -210,11 +207,6 @@ if (board) {
       updateControls();
     });
   }
-  widen.addEventListener('click', () => {
-    if (!ward.widen(ui.selected)) return;
-    status.textContent = `${sites[ui.selected].name} beam widened to ${ward.towers.get(ui.selected).tier}/${beamTiers} of a square.`;
-    updateControls();
-  });
   rotate.addEventListener('click', () => turn(ui.selected));
   rotate.addEventListener('pointerenter', (event) => {
     if (event.pointerType === 'mouse') ui.previewRotation = true;

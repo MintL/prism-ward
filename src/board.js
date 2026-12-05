@@ -1,7 +1,8 @@
 import { makeFoundry } from './foundry.js';
 import * as THREE from 'three';
-import { beamCells, beamTiers, bounds, cellKey, directions, route, sites, towerLimit } from './ward.js';
+import { beamCells, bounds, cellKey, directions, route, sites, towerLimit } from './ward.js';
 
+const beamWidth = .75;
 const stone = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, ...options });
 const flat = (color, options = {}) => new THREE.MeshBasicMaterial({ color, ...options });
 const box = new THREE.BoxGeometry(1, 1, 1);
@@ -330,7 +331,7 @@ export function createBoard(container, onViewChange) {
       const center = 0.5 + tower.cells.length / 2;
       view.beam.position.set(x + direction.x * center, 0, z + direction.z * center);
       view.beam.rotation.y = angle;
-      view.beam.scale.set(tower.tier / beamTiers, 1, tower.cells.length);
+      view.beam.scale.set(beamWidth, 1, tower.cells.length);
     });
 
     const rotating = ui.previewRotation && ward.towers.has(ui.selected);
@@ -345,8 +346,7 @@ export function createBoard(container, onViewChange) {
       const tile = preview[index];
       marker.visible = Boolean(tile);
       if (tile) {
-        const width = (existing?.tier ?? 1) / beamTiers;
-        marker.scale.set(directions[facing].x ? .96 : width, .006, directions[facing].z ? .96 : width);
+        marker.scale.set(directions[facing].x ? .96 : beamWidth, .006, directions[facing].z ? .96 : beamWidth);
         marker.material = towerVisuals[element].preview;
         marker.position.set(tile.x, 0.037, tile.z);
       }
@@ -357,11 +357,9 @@ export function createBoard(container, onViewChange) {
     previewCrossing.visible = Boolean(potential && !ward.crossings.has(cellKey(potential.x, potential.z)));
     if (active) {
       activeCrossing.position.set(active.x, 0, active.z);
-      activeCrossing.scale.set(active.width, 1, active.depth);
     }
     if (potential) {
       previewCrossing.position.set(potential.x, 0, potential.z);
-      previewCrossing.scale.set(potential.width, 1, potential.depth);
     }
   }
 

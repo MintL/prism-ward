@@ -69,5 +69,4 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
 .research-tabs svg {width:15px;height:15px}
 .research-tabs [aria-selected="true"] {border-color:var(--accent);color:var(--accent);background:#263e49}
 
-.actions #widen{width:auto;padding-inline:8px;font-size:12px;white-space:nowrap}
 @media(max-width:440px){.modify .shelf-heading{display:none}#wave{white-space:nowrap;font-size:13px}}

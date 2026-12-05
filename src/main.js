@@ -10,7 +10,7 @@ const viewport = document.querySelector('#viewport');
 const hotspots = document.querySelector('#site-hotspots');
 const buildOptions = document.querySelector('#build-options');
 const tree = document.querySelector('#tree');
-renderResearch(document.querySelector('#branches'));
+renderResearch(tree);
 document.querySelectorAll('[data-icon]').forEach((node) => {
   node.innerHTML = icon(node.dataset.icon);
   if (node.matches('button')) node.setAttribute('aria-label', node.title);

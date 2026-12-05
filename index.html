@@ -31,8 +31,13 @@
     <div class="research-state"><i data-icon="lock"></i> Preview</div>
     <button id="close-tree" title="Close skill tree" data-icon="close" autofocus></button>
   </div>
-  <div class="research-scroll" tabindex="0" role="region" aria-label="Research paths">
-    <div id="branches"></div>
+  <div class="research-tabs" role="tablist" aria-label="Research categories">
+    <button role="tab" id="energy-tab" data-path="energy" aria-controls="energy-path"><i data-icon="prism"></i>Energy</button>
+    <button role="tab" id="core-tab" data-path="core" aria-controls="core-path"><i data-icon="heart"></i>Core</button>
+    <button role="tab" id="workshop-tab" data-path="workshop" aria-controls="workshop-path"><i data-icon="rotate"></i>Workshop</button>
   </div>
+  <div class="research-scroll" id="energy-path" role="tabpanel" aria-labelledby="energy-tab" tabindex="0" hidden></div>
+  <div class="research-scroll" id="core-path" role="tabpanel" aria-labelledby="core-tab" tabindex="0" hidden></div>
+  <div class="research-scroll" id="workshop-path" role="tabpanel" aria-labelledby="workshop-tab" tabindex="0" hidden></div>
 </dialog>
 <script type="module" src="/src/main.js"></script></body></html>

@@ -41,7 +41,7 @@ dialog{background:#202a2d;color:#eae5d7;border:1px solid #aa946c;border-radius:7
 .research-state {margin-left:auto;display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px}
 .research-state svg {width:13px;height:13px}
 .research-scroll {overflow:auto;overscroll-behavior:contain;scrollbar-color:#786b54 #1a2326;background:radial-gradient(ellipse at top,#2b3738,#182124)}
-#branches {padding:20px 10px 24px}
+.research-scroll {padding:20px 10px 24px}
 .research-tier {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .research-node {
   position:relative;display:grid;justify-items:center;align-content:center;gap:5px;
@@ -58,5 +58,13 @@ dialog{background:#202a2d;color:#eae5d7;border:1px solid #aa946c;border-radius:7
 @media(max-width:500px){
   .research-node {margin:0 2px}
   .tree-heading {padding:12px}
-  #branches {padding-inline:3px}
+  .research-scroll {padding-inline:3px}
 }
+
+.research-tabs {display:flex;flex:none;border-bottom:1px solid var(--line);background:#1b2528}
+.research-tabs button {
+  flex:1;display:flex;align-items:center;justify-content:center;gap:7px;
+  min-height:42px;border-bottom:2px solid transparent;color:var(--muted);font-size:13px;
+}
+.research-tabs svg {width:15px;height:15px}
+.research-tabs [aria-selected="true"] {border-color:var(--gold);color:var(--gold);background:#303737}

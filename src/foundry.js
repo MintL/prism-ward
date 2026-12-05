@@ -157,9 +157,9 @@ export function makeFoundry(scene) {
     cylinder(iron, x, base + .28, z + .73, .32, .24, .32, Math.PI / 2);
     cylinder(copper, x, base + .15, z + .86, .18, .41, .18, -.35);
   }
-  retort(-4, -2, 1.24);
-  retort(-6, -3, 1.55);
-  retort(4, -2, 1.37);
+  retort(-4, -2, 1.54);
+  retort(-6, -3, 1.82);
+  retort(4, -2, 1.64);
 
   const chimney = turned([[.44,0],[.44,.12],[.35,.20],[.27,.82],[.28,1]]);
   const crown = turned([[.28,0],[.35,.08],[.35,.20],[.24,.20],[.21,.14],[.21,-.19]]);
@@ -195,6 +195,46 @@ export function makeFoundry(scene) {
     slab('#514e61', core.x + side * .235, .62, cz + .34, .44, .88, .10);
   }
   for (let i = 0; i < 3; i++) slab('#6b6b70', core.x, .10 + i * .06, cz + .86 - i * .19, 1.10, .10, .21);
+
+  // Each character occupies one board cell. Wall caps meet at the cell edges;
+  // tower blocks join perpendicular runs or terminate them at a passage.
+  const wallFace = casting([[-.48,.10],[.48,.10],[.48,.59],[.39,.76],
+    [-.39,.76],[-.48,.59]], .69);
+  const towerCap = turned([[.46,0],[.48,.07],[.44,.15],[.34,.27],[.27,.27],[.27,.16]]);
+  function wallCell(x, z, alongZ) {
+    const turn = alongZ ? Math.PI / 2 : 0;
+    slab('#2b3443', x, .09, z, .99, .18, .99);
+    part(wallFace, '#626c70', x, 0, z, 1, 1, 1, 0, turn);
+    part(cube, '#404852', x, .75, z, .98, .10, .79, 0, turn);
+    part(cube, '#9d8b76', x, .83, z, .97, .07, .73, 0, turn);
+  }
+  function towerCell(x, z) {
+    slab('#2b3443', x, .10, z, .99, .20, .99);
+    part(vessel, iron, x, .55, z, .96, .78, .96);
+    part(vessel, '#a67b60', x, .86, z, .98, .08, .98);
+    part(vessel, '#58666c', x, 1.10, z, .91, .44, .91);
+    part(towerCap, '#79878b', x, 1.31, z, 1, 1, 1);
+    part(vessel, soot, x, 1.46, z, .57, .05, .57);
+  }
+  const enclosure = [
+    // x increases from -7 to +7; the first row is z = -5.
+    'T----T     T--T',
+    '|    |        |',
+    '|    T     T--T',
+    '|             |',
+    '|             |',
+    'T             T',
+    '               ',
+    'T             T',
+    'T- T--     T--T',
+  ];
+  enclosure.forEach((row, rowIndex) => {
+    Array.from(row).forEach((tile, column) => {
+      const x = column - 7, z = rowIndex - 5;
+      if (tile === 'T') towerCell(x, z);
+      if (tile === '-' || tile === '|') wallCell(x, z, tile === '|');
+    });
+  });
 
   // One utility row carries both mains and the grating above them.
   for (const z of [3.77, 4.23]) {

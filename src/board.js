@@ -62,9 +62,9 @@ const baseGeometry = new THREE.CylinderGeometry(0.36, 0.43, 0.19, 8);
 const collarGeometry = new THREE.CylinderGeometry(0.26, 0.33, 0.095, 8);
 const socketGeometry = new THREE.CylinderGeometry(0.27, 0.29, 0.075, 8);
 const shoulderGeometry = new THREE.DodecahedronGeometry(1);
-const torsoGeometry = new THREE.BoxGeometry(0.28, 0.3, 0.22);
-const headGeometry = new THREE.BoxGeometry(0.18, 0.16, 0.17);
-const footGeometry = new THREE.BoxGeometry(0.09, 0.13, 0.14);
+const torsoGeometry = new THREE.BoxGeometry(.32, .32, .30);
+const headGeometry = new THREE.BoxGeometry(.21, .19, .23);
+const footGeometry = new THREE.BoxGeometry(.11, .13, .20);
 const enemyBand = stone('#493e33');
 const eyes = flat('#ffdbcc');
 const barTrack = flat('#291f30');
@@ -148,7 +148,7 @@ function makeCore(scene) {
   const light = new THREE.PointLight('#b38bff', 5, 3.2);
   light.position.set(x, .85, z);
   scene.add(light);
-  return makeCrystal(scene, crystalMaterial, x, .64, z, .27, .47);
+  return makeCrystal(scene, crystalMaterial, x, .71, z, .32, .55);
 }
 
 function makeSite(scene, site) {
@@ -156,7 +156,7 @@ function makeSite(scene, site) {
   root.position.set(site.x, 0.023, site.z);
   scene.add(root);
   const outline = mesh(root, ring, idleRing, 0, 0.009, 0);
-  outline.scale.setScalar(0.43);
+  outline.scale.setScalar(0.495);
   const pad = mesh(root, new THREE.CylinderGeometry(0.31, 0.33, 0.055, 8), darkStone, 0, 0.012, 0);
   pad.receiveShadow = true;
   const plus = new THREE.Group();
@@ -167,6 +167,7 @@ function makeSite(scene, site) {
   const tower = new THREE.Group();
   root.add(tower);
   const plinth = mesh(tower, baseGeometry, darkStone, 0, .103, 0);
+  plinth.scale.set(1.10, 1, 1.10);
   plinth.castShadow = true;
   addOutline(plinth, 1.055);
   for (let i = 0; i < 8; i++) {
@@ -178,7 +179,7 @@ function makeSite(scene, site) {
   const rotor = new THREE.Group();
   tower.add(rotor);
   mesh(rotor, socketGeometry, darkStone, 0, 0.28, 0);
-  const crystal = makeCrystal(rotor, fireCrystal, 0, .50, 0, .235, .43);
+  const crystal = makeCrystal(rotor, fireCrystal, 0, .58, 0, .29, .51);
   for (const side of [-1, 1]) {
     const prong = mesh(rotor, shardGeometry, nickel, side*.19,.21,.06);
     prong.scale.set(.55,.65,.55);
@@ -218,7 +219,7 @@ function makeCrossingMarker(scene, preview) {
 
 function makeEnemy(scene) {
   const root = new THREE.Group();
-  root.scale.setScalar(.59);
+  root.scale.setScalar(1.30);
   const model = new THREE.Group();
   root.add(model);
   scene.add(root);
@@ -228,17 +229,18 @@ function makeEnemy(scene) {
   head.castShadow = true;
   addOutline(head, 1.15);
   addOutline(body, 1.12);
-  block(model, eyes, 0, 0.564, 0.099, 0.112, 0.023, 0.014);
-  block(model, enemyBand, 0, 0.4, 0, 0.325, 0.079, 0.239);
+  block(model, eyes, 0, 0.564, 0.132, 0.112, 0.023, 0.014);
+  block(model, enemyBand, 0, 0.4, 0, .35, .079, .32);
   for (const side of [-1, 1]) {
-    const shoulder = mesh(model, shoulderGeometry, bodyMaterials[1], side*.16,.39,0);
-    shoulder.scale.set(.115,.12,.12);
-    block(model,enemyBand,side*.19,.24,.02,.11,.14,.12,true);
+    const shoulder = mesh(model, shoulderGeometry, bodyMaterials[1], side*.18,.39,0);
+    shoulder.scale.set(.13,.13,.16);
+    block(model,enemyBand,side*.19,.24,.05,.13,.16,.17,true);
   }
-  const chest = mesh(model,octahedron,ember,0,.34,.12);
+  const chest = mesh(model,octahedron,ember,0,.34,.16);
   chest.scale.set(.043,.061,.022);
   const feet = [-0.08, 0.08].map((x) => mesh(model, footGeometry, enemyBand, x, 0.09, 0));
   const bar = new THREE.Group();
+  bar.scale.setScalar(.55);
   root.add(bar);
   block(bar, barTrack, 0, 0, 0, barWidth + .08, .155, 0.012);
   const fill = block(bar, healthBar, 0, 0, 0.009, barWidth, .095, 0.012);
@@ -463,7 +465,7 @@ export function createBoard(container, onViewChange) {
       view.soaked.visible = enemy.wetFor > 0;
       view.feet[0].position.z = Math.sin(elapsed) * 0.07;
       view.feet[1].position.z = -view.feet[0].position.z;
-      view.bar.position.y = enemy.heavy ? 1.06 : .99;
+      view.bar.position.y = enemy.heavy ? .90 : .76;
       view.bar.quaternion.copy(camera.quaternion);
       view.bar.visible = enemy.health < enemy.maxHealth;
       const fraction = Math.max(0, enemy.health / enemy.maxHealth);
@@ -546,7 +548,7 @@ export function createBoard(container, onViewChange) {
       // Moving the window between displays can change density without a layout resize.
       if (renderer.getPixelRatio() !== window.devicePixelRatio) resize();
       animateCrystal(core, time, .19 + ward.core * .082);
-      core.position.y = .64 + (reducedMotion ? 0 : Math.sin(time * 2) * .05);
+      core.position.y = .71 + (reducedMotion ? 0 : Math.sin(time * 2) * .05);
       syncTowers(ward, ui, time);
       syncEnemies(ward, time);
       showEvents(events, dt);

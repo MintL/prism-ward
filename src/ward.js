@@ -72,7 +72,7 @@ function walkingPath(offset, groupDrift, entryDepth) {
     // motion of their group, with smaller individual changes of heading.
     const bend = dx !== 0 && dz !== 0;
     const sway = groupDrift[points.length] + (Math.random() - .5) * .075;
-    const lateral = Math.max(-.32, Math.min(.32, offset + sway)) * .42 * (bend ? .65 : 1);
+    const lateral = Math.max(-.32, Math.min(.32, offset + sway)) * .68 * (bend ? .65 : 1);
     const length = Math.hypot(dx, dz) || 1;
     const forward = points.length === 0 ? entryDepth : 0;
     points.push({
@@ -212,7 +212,7 @@ export class Ward {
         const [offset] = offsets.splice(Math.floor(Math.random() * offsets.length), 1);
         // Random lane selection determines who leads. Spread each group across
         // the depth of the intake cell, leaving a margin at both ends.
-        const entryDepth = count === 1 ? 0 : .27 - .54 * i / (count - 1) + (Math.random() - .5) * .10;
+        const entryDepth = count === 1 ? 0 : .37 - .74 * i / (count - 1) + (Math.random() - .5) * .10;
         const path = walkingPath(offset, groupDrift, entryDepth);
         const heavy = this.spawned >= waveSize / 2;
         const health = wave[this.spawned];

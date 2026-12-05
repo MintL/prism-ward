@@ -6,6 +6,8 @@ Use the Fire tower as the reference for every building and prop. At board scale 
 
 ## Shape and placement
 
+Use one floor cell as the scale reference. One straight wall bay or corner tower fills one cell; adjoining bays form a wall, and gaps mark the road and firing lanes. A beam is half a cell wide. At the play camera a walking construct should read about a tile tall, with visible shoulders and feet even when the beam crosses its torso.
+
 Start with the object's job and its footprint in whole square cells. Give it one dominant volume and a feature that explains its purpose from the high camera. Shape the roof and the side facing the road together. Clip corners, taper shoulders or bevel a lip deeply enough to catch light at the default zoom. Keep feet, fittings and overhangs inside the footprint.
 
 Use a dark outer contour where the object meets the floor or another mass. On a crystal the thin ink shell does this. On machinery a projecting foot or a dark iron lip can draw the same edge. Judge its apparent weight against the nearby pedestal. A building-sized outline scaled in proportion to the building can swallow its facets.
@@ -26,6 +28,7 @@ Give each face a quiet, solid finish. Let the cut of the geometry produce the ch
 | Asset | What should read first | Treatment |
 | --- | --- | --- |
 | Intake furnace, 3×1 | A bed of coals inside a load-bearing arch | Wedge-shaped blocks meet at a raised keystone. Sloped iron cheeks brace the vault. Copper straps wrap the castings and pick up a narrow highlight. The hearth supplies the warm light. |
+| Wall bay and corner tower, 1×1 each | A continuous enclosure with clearly spaced joints | Join iron-capped bays edge to edge. Use taller octagonal towers at turns and gate ends. |
 | Retort, 2×2 | A pressure vessel seated on a plinth | Cast feet lift the octagonal shell off its base. A bolted flange joins its halves. A bridge clamp spans the recessed hatch. |
 | Core house, 3×2 | A protective housing behind the violet core | Copper straps wrap the sloped side piers. The vault shelters a split shutter set back above the steps, where it catches the core’s violet light. |
 | Chimney, 1×1 | A hollow flue above the firing line | The brick shaft tapers between iron bands. A flared clay lip turns inward around a shaded throat. |

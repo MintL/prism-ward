@@ -444,7 +444,7 @@ export function createBoard(container, onViewChange) {
     const selectedEmpty = ui.selected >= 0 && !ward.towers.has(ui.selected);
     const previewSite = rotating || selectedEmpty ? ui.selected : ui.hovered;
     const existing = ward.towers.get(previewSite);
-    const canPreview = previewSite >= 0 && (rotating || (!existing && ward.inventory[ui.previewElement] > 0));
+    const canPreview = previewSite >= 0 && (rotating || (!existing && ward.inventory.some(crystal => crystal.site === null && crystal.element === ui.previewElement)));
     const facing = rotating ? (existing.facing + 1) % directions.length : sites[previewSite]?.facing;
     const element = rotating ? existing.element : ui.previewElement;
     const preview = canPreview ? beamCells(sites[previewSite], facing) : [];

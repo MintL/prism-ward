@@ -34,15 +34,12 @@ const waves = [
   { count: 20, light: [82, 105], heavy: [165, 245], interval: .85 },
 ];
 export const waveCount = waves.length;
-// Cuts affect every crystal of their element for this level, including socketed ones.
-const rewards = [
-  { id: 'ember', name: 'Ember cut', crystal: 'fire', stat: 'fire', bonus: 4 },
-  { id: 'kiln', name: 'Kiln cut', crystal: 'fire', stat: 'steam', bonus: 24 },
-  { id: 'scald', name: 'Scalding cut', crystal: 'water', stat: 'water', bonus: 8 },
-  { id: 'vapor', name: 'Vapor cut', crystal: 'water', stat: 'steam', bonus: 24 },
-  { id: 'hone-fire', name: 'Intensify Fire', stat: 'fire', bonus: 12 },
-  { id: 'hone-water', name: 'Pressurize Water', stat: 'water', bonus: 12 },
+const crystalCuts = [
+  { id: 'ember', name: 'Ember cut', crystal: 'fire', damage: fireDamage, afterburn: 1 },
+  { id: 'kiln', name: 'Kiln cut', crystal: 'fire', damage: fireDamage + 4 },
+  { id: 'scald', name: 'Scalding cut', crystal: 'water', damage: 8 },
 ];
+const sharpen = { id: 'sharpen', name: 'Sharpen a crystal', bonus: 12 };
 
 function shuffled(items) {
   const result = [...items];
@@ -166,8 +163,7 @@ function steamBetween(first, second) {
 }
 
 export class Ward {
-  inventory = { fire: 0, water: 0 };
-  damage = { fire: fireDamage, water: 0, steam: steamDamage };
+  inventory = [];
   openingPicks = 2;
   towers = new Map();
   crossings = new Map();
@@ -179,24 +175,25 @@ export class Ward {
   }
 
   dealDraft() {
-    const owned = new Set([...this.towers.values()].map(tower => tower.element));
-    for (const element of Object.keys(elements)) {
-      if (this.inventory[element]) owned.add(element);
-    }
-    const pool = shuffled(rewards.filter(card => card.crystal || (!this.openingPicks && owned.has(card.stat))));
-    const damagePick = pool.find(card => owned.size ? owned.has(card.stat) : card.stat === card.crystal);
-    const others = pool.filter(card => card !== damagePick);
-    const alternative = others.find(card => card.crystal && card.crystal !== damagePick.crystal);
-    const third = others.find(card => card !== alternative);
-    this.offer = shuffled([damagePick, alternative, third]);
+    this.offer = this.openingPicks ? shuffled(crystalCuts) :
+      shuffled([sharpen, ...shuffled(crystalCuts).slice(0, 2)]);
     this.phase = 'draft';
   }
 
-  chooseReward(id) {
+  chooseReward(id, targetId) {
     const card = this.offer.find(option => option.id === id);
     if (this.phase !== 'draft' || !card) return false;
-    if (card.crystal) this.inventory[card.crystal]++;
-    this.damage[card.stat] += card.bonus;
+    if (card.crystal) {
+      this.inventory.push({
+        id: this.inventory.length + 1, element: card.crystal, name: card.name,
+        damage: card.damage, afterburn: card.afterburn ?? 0, upgrades: 0, site: null,
+      });
+    } else {
+      const target = this.inventory.find(crystal => crystal.id === targetId);
+      if (!target) return false;
+      target.damage += card.bonus;
+      target.upgrades++;
+    }
     if (this.openingPicks) this.openingPicks--;
     else this.waveIndex++;
     if (this.openingPicks) this.dealDraft();
@@ -217,28 +214,29 @@ export class Ward {
   spawned = 0;
   spawnIn = 0;
 
-  build(index, element) {
-    if (!sites[index] || !Object.hasOwn(elements, element) || this.inventory[element] === 0 || this.towers.has(index)) return false;
-    this.inventory[element]--;
-    this.aim(index, sites[index].facing, element);
+  build(index, crystalId) {
+    const crystal = this.inventory.find(item => item.id === crystalId);
+    if (!sites[index] || !crystal || crystal.site !== null || this.towers.has(index)) return false;
+    crystal.site = index;
+    this.aim(index, sites[index].facing, crystal);
     return true;
   }
 
-  aim(index, facing, element) {
-    this.towers.set(index, makeTower(index, facing, element));
+  aim(index, facing, crystal) {
+    this.towers.set(index, { ...makeTower(index, facing, crystal.element), crystal });
     this.updateCrossings();
   }
 
   rotate(index) {
     const tower = this.towers.get(index);
-    if (tower) this.aim(index, (tower.facing + 1) % directions.length, tower.element);
+    if (tower) this.aim(index, (tower.facing + 1) % directions.length, tower.crystal);
   }
 
   remove(index) {
     const tower = this.towers.get(index);
     if (!tower) return false;
     this.towers.delete(index);
-    this.inventory[tower.element]++;
+    tower.crystal.site = null;
     this.updateCrossings();
     return true;
   }
@@ -313,15 +311,29 @@ export class Ward {
     const bursts = [];
     for (const enemy of this.enemies) {
       const key = cellKey(Math.round(enemy.x), Math.round(enemy.z));
-      let hits = 0;
+      let burning = false;
+      let damage = 0;
+      const lingering = enemy.embers ??= new Map();
       let waterHits = 0;
       for (const tower of this.towers.values()) {
         if (!tower.coverage.has(key)) continue;
-        if (tower.element === 'fire') hits += 1;
-        else waterHits++;
+        damage += tower.crystal.damage * dt;
+        if (tower.element === 'water') waterHits++;
+        else burning = true;
+        if (tower.crystal.afterburn) lingering.set(tower.crystal, tower.crystal.afterburn + dt);
+
       }
-      enemy.burning = hits > 0;
-      enemy.health -= (hits * this.damage.fire + waterHits * this.damage.water) * dt;
+      for (const [crystal, remaining] of lingering) {
+        const touching = this.towers.get(crystal.site)?.coverage.has(key);
+        if (!touching) {
+          damage += crystal.damage * Math.min(dt, remaining);
+          burning = true;
+        }
+        if (remaining <= dt) lingering.delete(crystal);
+        else lingering.set(crystal, remaining - dt);
+      }
+      enemy.burning = burning;
+      enemy.health -= damage;
       enemy.wetFor = waterHits ? soakDuration : Math.max(0, enemy.wetFor - dt);
       const crossing = this.crossings.has(key) ? key : null;
       if (crossing && crossing !== enemy.lastCrossing) bursts.push(this.crossings.get(crossing));
@@ -331,7 +343,7 @@ export class Ward {
     for (const { x, z } of bursts) {
       events.push({ type: 'steam', x, z });
       for (const enemy of this.enemies) {
-        if (Math.hypot(enemy.x - x, enemy.z - z) <= steamRadius) enemy.health -= this.damage.steam;
+        if (Math.hypot(enemy.x - x, enemy.z - z) <= steamRadius) enemy.health -= steamDamage;
       }
     }
 

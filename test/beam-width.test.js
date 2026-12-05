@@ -4,9 +4,9 @@ import { Ward, roadCells, cellKey } from '../src/ward.js';
 
 test('Fire damages every construct in covered cells, including the outer margins', () => {
   const ward = new Ward();
-  while (ward.openingPicks) ward.chooseReward(ward.offer[0].id);
-  ward.inventory = { fire: 1, water: 1 };
-  ward.build(0, 'fire');
+  ward.chooseReward('kiln');
+  ward.chooseReward('scald');
+  ward.build(0, 1);
   ward.toggleWave();
   ward.update(.01);
   const example = ward.enemies[0];
@@ -18,10 +18,10 @@ test('Fire damages every construct in covered cells, including the outer margins
 
 test('the entire crossing cell soaks and bursts once per entry', () => {
   const ward = new Ward();
-  while (ward.openingPicks) ward.chooseReward(ward.offer[0].id);
-  ward.inventory = { fire: 1, water: 1 };
-  ward.build(0, 'fire');
-  ward.build(3, 'water');
+  ward.chooseReward('kiln');
+  ward.chooseReward('scald');
+  ward.build(0, 1);
+  ward.build(3, 2);
   ward.toggleWave();
   ward.update(.01);
   const enemy = ward.enemies[0];
@@ -46,8 +46,8 @@ test('groups move laterally, round the bend and reach the core on the paved road
     return seed / 2**32;
   });
   const ward = new Ward();
-  while (ward.openingPicks) ward.chooseReward(ward.offer[0].id);
-  ward.inventory = { fire: 1, water: 1 };
+  ward.chooseReward('kiln');
+  ward.chooseReward('scald');
   ward.toggleWave();
   ward.core = ward.waveSize + 1;
   let breaches = 0, largestGroup = 0;
@@ -76,4 +76,21 @@ test('groups move laterally, round the bend and reach the core on the paved road
   assert.equal(largestGroup, 3);
   assert.equal(breaches, ward.waveSize);
   assert.equal(ward.phase, 'draft');
+});
+
+test('only the Ember cut keeps burning after its beam rotates away', () => {
+  for (const cut of ['ember', 'kiln']) {
+    const ward = new Ward();
+    ward.chooseReward(cut);
+    ward.chooseReward('scald');
+    ward.build(0, 1);
+    ward.toggleWave();
+    ward.update(.01);
+    const enemy = ward.enemies[0];
+    enemy.health = 100;
+    ward.rotate(0);
+    ward.update(.75);
+    ward.update(.75);
+    assert.equal(enemy.health, cut === 'ember' ? 100 - ward.inventory[0].damage : 100);
+  }
 });

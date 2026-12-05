@@ -82,3 +82,7 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
 #draft-options span{color:var(--gem);font-size:12px}
 #draft-options small{color:#d2dde6;line-height:1.4}
 @media(max-width:540px){#draft-options{grid-template-columns:1fr}#draft-options button{grid-template-columns:28px 1fr;gap:3px 8px}#draft-options .gem{grid-row:span 3}#draft-options small{grid-column:2}}
+
+#build-options button.socketed{border-style:dashed;background:#1a2938}
+#build-options button.empty-slot{border:1px solid #384958;background:#172332}
+#draft-options .draft-back{grid-column:1/-1;display:block;justify-self:start;padding:6px 0;background:none;color:var(--accent);border:0}

@@ -9,14 +9,16 @@ test('no two build sites can fire along the same line', () => {
 
 test('each Fire and Water crossing follows its towers through placement, removal and rotation', () => {
   const ward = new Ward();
-  ward.inventory = { fire: 2, water: 2 };
-  assert.ok(ward.build(1, 'water'));
-  assert.ok(ward.build(3, 'water'));
+  ward.inventory = ['fire', 'fire', 'water', 'water'].map((element, index) => ({
+    element, id: index + 1, site: null,
+  }));
+  assert.ok(ward.build(1, 3));
+  assert.ok(ward.build(3, 4));
   const tiles = ['-1,1', '2,1'];
   assert.deepEqual([...ward.previewCrossings(0, 1, 'fire').keys()].sort(), tiles);
-  assert.ok(ward.build(0, 'fire'));
-  assert.ok(ward.build(2, 'fire'));
-  assert.equal(ward.build(2, 'water'), false);
+  assert.ok(ward.build(0, 1));
+  assert.ok(ward.build(2, 2));
+  assert.equal(ward.build(2, 4), false);
   assert.deepEqual([...ward.crossings.keys()].sort(), [...tiles, '2,-1'].sort());
   ward.remove(0);
   assert.deepEqual([...ward.crossings.keys()], ['2,-1']);
@@ -24,23 +26,19 @@ test('each Fire and Water crossing follows its towers through placement, removal
   assert.equal(ward.crossings.size, 0);
 });
 
-test('each element has two crystals that can be lifted and socketed again', () => {
+test('a specific crystal moves between pedestals and keeps its slot', () => {
   const ward = new Ward();
-  ward.inventory = { fire: 2, water: 2 };
-  for (const element of ['fire', 'water']) {
-    assert.equal(ward.inventory[element], 2);
-    assert.ok(ward.build(0, element));
-    assert.equal(ward.build(0, element), false);
-    assert.ok(ward.build(1, element));
-    ward.rotate(0);
-    assert.equal(ward.inventory[element], 0);
-    assert.equal(ward.build(2, element), false);
-    assert.ok(ward.remove(0));
-    assert.equal(ward.remove(0), false);
-    assert.equal(ward.inventory[element], 1);
-    assert.ok(ward.build(2, element));
-    ward.remove(1);
-    ward.remove(2);
-    assert.equal(ward.inventory[element], 2);
-  }
+  ward.chooseReward('ember');
+  ward.chooseReward('kiln');
+  const [first, second] = ward.inventory;
+  assert.ok(ward.build(0, second.id));
+  assert.equal(ward.build(1, second.id), false);
+  assert.equal(ward.build(0, first.id), false);
+  ward.rotate(0);
+  assert.equal(ward.towers.get(0).crystal, second);
+  assert.ok(ward.remove(0));
+  assert.equal(second.site, null);
+  assert.ok(ward.build(3, second.id));
+  assert.equal(ward.inventory[1], ward.towers.get(3).crystal);
+  assert.equal(first.site, null);
 });

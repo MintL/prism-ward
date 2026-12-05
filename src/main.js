@@ -15,22 +15,15 @@ document.querySelectorAll('[data-icon]').forEach((node) => {
   node.innerHTML = icon(node.dataset.icon);
   if (node.matches('button')) node.setAttribute('aria-label', node.title);
 });
-const buildButtons = specimens.filter(([name]) => Object.hasOwn(elements, name.toLowerCase())).map((specimen) => {
-  const [name, color] = specimen;
-  const element = name.toLowerCase();
+const buildButtons = Array.from({ length: 16 }, () => {
   const button = document.createElement('button');
-  button.dataset.element = element;
-  button.style.setProperty('--gem', color);
-  button.innerHTML = `${gem(specimen)}<span>${name}</span><b class="quantity"></b>`;
   buildOptions.append(button);
   return button;
 });
-const inventorySlotCount = 16;
-for (let index = buildButtons.length; index < inventorySlotCount; index++) {
-  const slot = document.createElement('span');
-  slot.className = 'empty-slot';
-  slot.setAttribute('aria-hidden', 'true');
-  buildOptions.append(slot);
+const specimenFor = element => specimens.find(([name]) => name === elements[element]);
+const crystalLabel = crystal => `${crystal.name} #${crystal.id}`;
+function crystalLocation(crystal) {
+  return crystal.site === null ? 'In inventory' : sites[crystal.site].name;
 }
 document.querySelector('#skills').addEventListener('click', () => tree.showModal());
 document.querySelector('#close-tree').addEventListener('click', () => tree.close());
@@ -61,25 +54,49 @@ function showDraft() {
   document.querySelector('#draft-stage').textContent = opening
     ? `Opening draft · Pick ${3 - ward.openingPicks} of 2` : `Wave ${ward.waveIndex + 1} cleared`;
   document.querySelector('#draft-title').textContent = opening ? 'Choose a starting crystal' : 'Choose a wave reward';
+  function accept(card, target) {
+    if (!ward.chooseReward(card.id, target?.id)) return;
+    updateControls();
+    updateScore();
+    if (ward.phase === 'draft') return showDraft();
+    draft.close();
+    status.textContent = target ? `${crystalLabel(target)} upgraded to ${target.damage} damage/s.` :
+      `${crystalLabel(ward.inventory.at(-1))} added to inventory.`;
+    buildButtons.find(item => !item.disabled)?.focus();
+  }
+
+  function chooseTarget(card) {
+    document.querySelector('#draft-title').textContent = 'Choose a crystal to sharpen';
+    const targets = ward.inventory.map(crystal => {
+      const button = document.createElement('button');
+      const specimen = specimenFor(crystal.element);
+      button.style.setProperty('--gem', specimen[1]);
+      button.innerHTML = `${gem(specimen)}<strong>${crystalLabel(crystal)}</strong><span>${crystalLocation(crystal)}</span><small>${crystal.damage} → ${crystal.damage + card.bonus} damage/s</small>`;
+      button.onclick = () => accept(card, crystal);
+      return button;
+    });
+    const back = document.createElement('button');
+    back.className = 'draft-back';
+    back.textContent = 'Back to rewards';
+    back.onclick = showDraft;
+    choices.replaceChildren(...targets, back);
+    targets[0].focus();
+  }
+
   const cards = ward.offer.map(card => {
     const button = document.createElement('button');
-    const element = card.crystal ?? card.stat;
-    const specimen = specimens.find(([name]) => name === elements[element]);
-    const effect = card.stat === 'steam' ? `Steam Burst deals +${card.bonus} damage at Fire–Water crossings.`
-      : `All ${elements[card.stat]} beams deal +${card.bonus} damage per second.`;
-    button.style.setProperty('--gem', specimen[1]);
-    button.innerHTML = `${gem(specimen)}<strong>${card.name}</strong><span>${card.crystal ? '+1 ' + elements[element] + ' crystal' : 'Upgrade owned crystals'}</span><small>${effect}</small>`;
-    button.addEventListener('click', () => {
-      if (!ward.chooseReward(card.id)) return;
-      updateControls();
-      updateScore();
-      if (ward.phase === 'draft') showDraft();
-      else {
-        draft.close();
-        status.textContent = `${card.name} acquired. Position your crystals for wave ${ward.waveIndex + 1}.`;
-        buildButtons.find(item => !item.disabled)?.focus();
-      }
-    });
+    if (card.crystal) {
+      const specimen = specimenFor(card.crystal);
+      const effect = card.crystal === 'water' ? 'Soaks enemies in the beam.' :
+        card.afterburn ? 'Burns enemies for 1 second after they leave the beam.' : 'Burns enemies in the beam.';
+      button.style.setProperty('--gem', specimen[1]);
+      button.innerHTML = `${gem(specimen)}<strong>${card.name}</strong><span>+1 ${elements[card.crystal]} crystal</span><small>${card.damage} damage/s. ${effect}</small>`;
+      button.onclick = () => accept(card);
+    } else {
+      button.style.setProperty('--gem', 'var(--accent)');
+      button.innerHTML = `${icon('upgrade')}<strong>${card.name}</strong><span>Choose an owned crystal</span><small>Increase its beam damage by ${card.bonus} per second.</small>`;
+      button.onclick = () => chooseTarget(card);
+    }
     return button;
   });
   choices.replaceChildren(...cards);
@@ -131,27 +148,37 @@ function updateControls() {
     const tower = ward.towers.get(index);
     button.disabled = !board;
     button.setAttribute('aria-pressed', String(ui.selected === index));
-    const description = tower ? `${elements[tower.element]} crystal, facing ${directions[tower.facing].label}` : 'Empty pedestal';
+    const description = tower ? `${crystalLabel(tower.crystal)}, ${tower.crystal.damage} damage/s, facing ${directions[tower.facing].label}` : 'Empty pedestal';
     button.setAttribute('aria-label', `${sites[index].name}, ${description}`);
   });
   const selected = ward.towers.get(ui.selected);
   rotate.disabled = lift.disabled = !selected;
-  for (const button of buildButtons) {
-    const { element } = button.dataset;
-    const remaining = ward.inventory[element];
-    button.querySelector('.quantity').textContent = `×${remaining}`;
-    button.title = `${elements[element]} crystal · ${remaining} available · ${ward.damage[element]} damage/s · Steam Burst ${ward.damage.steam}`;
+  buildButtons.forEach((button, index) => {
+    const crystal = ward.inventory[index];
+    button.classList.toggle('empty-slot', !crystal);
+    button.disabled = !board || !crystal;
+    button.setAttribute('aria-pressed', String(Boolean(crystal && (armed === crystal || crystal.site === ui.selected))));
+    if (!crystal) {
+      button.replaceChildren();
+      button.removeAttribute('data-element');
+      button.title = 'Empty inventory slot';
+    } else {
+      const specimen = specimenFor(crystal.element);
+      button.dataset.element = crystal.element;
+      button.style.setProperty('--gem', specimen[1]);
+      button.innerHTML = `${gem(specimen)}<span>${elements[crystal.element]} #${crystal.id}</span><b class="quantity">${crystal.upgrades ? '+' + crystal.upgrades : ''}</b>`;
+      button.classList.toggle('socketed', crystal.site !== null);
+      button.title = `${crystalLabel(crystal)} · ${crystal.damage} damage/s · ${crystalLocation(crystal)}`;
+    }
     button.setAttribute('aria-label', button.title);
-    button.disabled = !board || remaining === 0;
-    button.setAttribute('aria-pressed', String(armed === element));
-  }
+  });
 }
 
-function place(index, element) {
-  if (!ward.build(index, element)) return;
+function place(index, crystal) {
+  if (!ward.build(index, crystal.id)) return;
   armed = null;
   ui.selected = index;
-  status.textContent = `${elements[element]} · ${sites[index].name}${ward.previewCrossings(index, sites[index].facing, element).size ? ' · Steam Burst' : ''}`;
+  status.textContent = `${crystalLabel(crystal)} · ${sites[index].name}${ward.previewCrossings(index, sites[index].facing, crystal.element).size ? ' · Steam Burst' : ''}`;
   updateControls();
 }
 
@@ -177,11 +204,11 @@ function selectSite(index, focusAction = false) {
   ui.previewRotation = false;
   armed = null;
   ui.selected = index;
-  status.textContent = ward.towers.has(index) ? `${sites[index].name} · ${elements[ward.towers.get(index).element]}` : `${sites[index].name} · Choose a crystal`;
-  if (!ward.inventory[ui.previewElement]) ui.previewElement = Object.keys(elements).find(element => ward.inventory[element]);
+  status.textContent = ward.towers.has(index) ? `${sites[index].name} · ${crystalLabel(ward.towers.get(index).crystal)}` : `${sites[index].name} · Choose a crystal`;
+  ui.previewElement = ward.inventory.find(crystal => crystal.site === null)?.element;
   updateControls();
   if (focusAction) {
-    const action = ward.towers.has(index) ? rotate : buildButtons.find((button) => button.dataset.element === ui.previewElement);
+    const action = ward.towers.has(index) ? rotate : buildButtons[ward.inventory.findIndex(crystal => crystal.site === null)];
     if (action && !action.disabled) action.focus({ preventScroll: true });
   }
 }
@@ -234,23 +261,29 @@ if (board) {
   board.canvas.addEventListener('pointerleave', () => { ui.hovered = -1; });
   board.canvas.addEventListener('click', (event) => selectSite(board.siteAt(event.clientX, event.clientY)));
   board.canvas.addEventListener('contextmenu', (event) => rightClick(event, board.siteAt(event.clientX, event.clientY)));
-  for (const button of buildButtons) {
-    const { element } = button.dataset;
-    const preview = () => { if (!armed && !button.disabled) ui.previewElement = element; };
+  buildButtons.forEach((button, index) => {
+    const preview = () => {
+      const crystal = ward.inventory[index];
+      if (!armed && crystal?.site === null) ui.previewElement = crystal.element;
+    };
     button.addEventListener('focus', preview);
     button.addEventListener('pointerenter', preview);
     button.addEventListener('click', () => {
-      if (ui.selected >= 0 && !ward.towers.has(ui.selected)) {
-        place(ui.selected, element);
+      const crystal = ward.inventory[index];
+      if (crystal.site !== null) {
+        selectSite(crystal.site);
+      } else if (ui.selected >= 0 && !ward.towers.has(ui.selected)) {
+        place(ui.selected, crystal);
         rotate.focus({ preventScroll: true });
-        return;
+      } else {
+        closeSite();
+        armed = crystal;
+        ui.previewElement = crystal.element;
+        status.textContent = `${crystalLabel(crystal)} · ${crystal.damage} damage/s · Select an empty pedestal`;
+        updateControls();
       }
-      closeSite();
-      armed = ui.previewElement = element;
-      status.textContent = `${elements[element]} · Select an empty pedestal`;
-      updateControls();
     });
-  }
+  });
   rotate.addEventListener('click', () => turn(ui.selected));
   rotate.addEventListener('pointerenter', (event) => {
     if (event.pointerType === 'mouse') ui.previewRotation = true;

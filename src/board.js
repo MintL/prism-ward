@@ -289,7 +289,16 @@ export function createBoard(container, onViewChange) {
   // so a vertical drag moves the board by the same number of screen pixels.
   const panForward = new THREE.Vector3(cameraRight.z, 0, -cameraRight.x);
   panForward.divideScalar(panForward.dot(cameraUp));
-  const pixelsPerTile = 56;
+  // Fit the raised foundry platform and its machinery, excluding the backdrop.
+  camera.updateMatrixWorld();
+  const yardFrame = new THREE.Box3(
+    new THREE.Vector3(-7.5, -1.35, -5.5),
+    new THREE.Vector3(7.5, 3.2, 4.5),
+  ).applyMatrix4(camera.matrixWorldInverse);
+  const frameCenter = yardFrame.getCenter(new THREE.Vector3());
+  const frameSize = yardFrame.getSize(new THREE.Vector3());
+  home.addScaledVector(cameraRight, frameCenter.x).addScaledVector(panForward, frameCenter.y);
+  let pixelsPerTile;
   const minZoom = 0.5;
   const maxZoom = 1.5;
   let panX = 0;
@@ -341,7 +350,8 @@ export function createBoard(container, onViewChange) {
   function resize() {
     const { width, height } = container.getBoundingClientRect();
     if (!width || !height) return;
-    // Measure the view in CSS pixels so resizing reveals more or less of the yard.
+    // Fit on the first layout only. Subsequent resizes preserve the tile scale.
+    pixelsPerTile ??= 0.96 * Math.min(width / frameSize.x, height / frameSize.y);
     camera.right = width / (2 * pixelsPerTile);
     camera.left = -camera.right;
     camera.top = height / (2 * pixelsPerTile);

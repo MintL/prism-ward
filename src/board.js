@@ -3,6 +3,10 @@ import * as THREE from 'three';
 import { beamCells, bounds, cellKey, directions, route, sites, towerLimit } from './ward.js';
 
 const beamWidth = .5;
+const beamHeight = .44;
+const emitterHeight = .225;
+const emitterReach = .39;
+const barWidth = .86;
 const stone = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, ...options });
 const flat = (color, options = {}) => new THREE.MeshBasicMaterial({ color, ...options });
 const box = new THREE.BoxGeometry(1, 1, 1);
@@ -57,30 +61,29 @@ const footGeometry = new THREE.BoxGeometry(0.09, 0.13, 0.14);
 const enemyBand = stone('#493e33');
 const eyes = flat('#ffdbcc');
 const barTrack = flat('#291f30');
+const hitFlash = flat('#ffdab0');
 const healthBar = flat('#ff9f9e');
-const beamGeometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+// A chamfered aperture gives the beam a broad face and distinct lit edges.
+const aperture = new THREE.Shape();
+aperture.moveTo(-.36, -.5);
+for (const [x, y] of [[.36, -.5], [.5, -.34], [.5, .34], [.36, .5], [-.36, .5], [-.5, .34], [-.5, -.34]]) {
+  aperture.lineTo(x, y);
+}
+aperture.closePath();
+const beamGeometry = new THREE.ExtrudeGeometry(aperture, { depth: 1, bevelEnabled: false });
+beamGeometry.translate(0, 0, -.5);
+const apertureRim = new THREE.TorusGeometry(1, .10, 6, 8).rotateZ(Math.PI / 8);
 
-function beamMaterial(edge, body, center) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 1;
-  const ctx = canvas.getContext('2d');
-  const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
-  gradient.addColorStop(0, edge);
-  gradient.addColorStop(.12, body);
-  gradient.addColorStop(.5, center);
-  gradient.addColorStop(.88, body);
-  gradient.addColorStop(1, edge);
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, canvas.width, 1);
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  return flat('#ffffff', { map, transparent: true, opacity: .84, depthWrite: false, toneMapped: false });
+function beamMaterial(color) {
+  return stone(color, {
+    emissive: color, emissiveIntensity: .28, transparent: true,
+    opacity: .31, depthWrite: false, flatShading: true,
+  });
 }
 
 const towerVisuals = {
-  fire: { crystal: fireCrystal, nozzle: ember, beam: beamMaterial('#ee561b', '#ff9236', '#ffd77e'), preview: previewMaterial },
-  water: { crystal: waterCrystal, nozzle: drop, beam: beamMaterial('#168daf', '#42ccea', '#a8f4ff'), preview: waterPreview },
+  fire: { crystal: fireCrystal, nozzle: ember, beam: beamMaterial('#ff7728'), preview: previewMaterial },
+  water: { crystal: waterCrystal, nozzle: drop, beam: beamMaterial('#35c6f3'), preview: waterPreview },
 };
 
 const shardGeometry = new THREE.LatheGeometry([
@@ -120,6 +123,11 @@ function makeSite(scene, site) {
   const tower = new THREE.Group();
   root.add(tower);
   mesh(tower, baseGeometry, darkStone, 0, 0.103, 0).castShadow = true;
+  for (let i = 0; i < 8; i++) {
+    const angle = i * Math.PI / 4;
+    const inlay = block(tower, nickel, Math.sin(angle) * .338, .199, Math.cos(angle) * .338, .026, .009, .042);
+    inlay.rotation.y = angle;
+  }
   mesh(tower, collarGeometry, nickel, 0, 0.225, 0).castShadow = true;
   const rotor = new THREE.Group();
   tower.add(rotor);
@@ -132,13 +140,19 @@ function makeSite(scene, site) {
     prong.rotation.z = -side*.24;
   }
   crystal.castShadow = true;
-  block(rotor, nickel, 0, 0.21, -0.29, 0.17, 0.095, 0.24, true);
-  const nozzle = block(rotor, ember, 0, 0.255, -0.37, 0.095, 0.018, 0.07);
+  // The metal flange and luminous lip frame the same opening as the beam.
+  const flange = mesh(rotor, apertureRim, nickel, 0, emitterHeight, -emitterReach + .035);
+  flange.scale.set(.27, .23, .42);
+  const nozzle = mesh(rotor, apertureRim, ember, 0, emitterHeight, -emitterReach);
+  nozzle.scale.set(.25, .21, .19);
+  for (const side of [-1, 1]) {
+    block(rotor, nickel, side * .215, .115, -.22, .07, .16, .33, true);
+  }
   tower.visible = false;
 
-  const beam = mesh(scene, beamGeometry, towerVisuals.fire.beam, 0, .04, 0);
+  const beam = mesh(rotor, beamGeometry, towerVisuals.fire.beam, 0, emitterHeight, 0);
   beam.visible = false;
-  return { root, outline, plus, tower, rotor, crystal, nozzle, beam, facing: undefined };
+  return { root, outline, plus, tower, rotor, crystal, nozzle, beam };
 }
 
 function makeCrossingMarker(scene, preview) {
@@ -177,8 +191,8 @@ function makeEnemy(scene) {
   const feet = [-0.08, 0.08].map((x) => mesh(model, footGeometry, enemyBand, x, 0.09, 0));
   const bar = new THREE.Group();
   root.add(bar);
-  block(bar, barTrack, 0, 0, 0, 0.36, 0.053, 0.012);
-  const fill = block(bar, healthBar, 0, 0, 0.009, 0.332, 0.026, 0.012);
+  block(bar, barTrack, 0, 0, 0, barWidth + .08, .155, 0.012);
+  const fill = block(bar, healthBar, 0, 0, 0.009, barWidth, .095, 0.012);
   const soaked = mesh(root, octahedron, drop, 0.19, 0.2, 0.09);
   soaked.scale.set(0.055, 0.11, 0.055);
   soaked.visible = false;
@@ -262,7 +276,7 @@ export function createBoard(container, onViewChange) {
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.set((clientX - rect.left) / rect.width * 2 - 1, 1 - (clientY - rect.top) / rect.height * 2);
     raycaster.setFromCamera(pointer, camera);
-    const tower = siteViews.findIndex((view) => view.tower.visible && raycaster.intersectObject(view.tower).length > 0);
+    const tower = siteViews.findIndex((view) => view.tower.visible && raycaster.intersectObject(view.tower).some(hit => hit.object !== view.beam));
     if (tower >= 0) return tower;
     if (!raycaster.ray.intersectPlane(ground, hit)) return -1;
     return sites.findIndex((site) => Math.abs(hit.x - site.x) < 0.52 && Math.abs(hit.z - site.z) < 0.52);
@@ -301,17 +315,14 @@ export function createBoard(container, onViewChange) {
     applyView();
   }
 
-  function syncTowers(ward, ui, dt) {
+  function syncTowers(ward, ui) {
     siteViews.forEach((view, index) => {
       const tower = ward.towers.get(index);
       view.tower.visible = Boolean(tower);
       view.plus.visible = !tower;
       view.outline.material = index === ui.selected ? selectedRing : index === ui.hovered ? hoverRing : idleRing;
       view.beam.visible = Boolean(tower?.cells.length);
-      if (!tower) {
-        view.facing = undefined;
-        return;
-      }
+      if (!tower) return;
 
       if (view.element !== tower.element) {
         const visual = towerVisuals[tower.element];
@@ -322,17 +333,11 @@ export function createBoard(container, onViewChange) {
       }
 
       const angle = -tower.facing * Math.PI / 2;
-      if (view.facing === undefined || reducedMotion) view.rotor.rotation.y = angle;
-      const delta = Math.atan2(Math.sin(angle - view.rotor.rotation.y), Math.cos(angle - view.rotor.rotation.y));
-      view.rotor.rotation.y += delta * Math.min(1, dt * 20);
-      view.facing = tower.facing;
+      view.rotor.rotation.y = angle;
       if (!tower.cells.length) return;
-      const { x, z } = sites[index];
-      const direction = directions[tower.facing];
-      const center = 0.5 + tower.cells.length / 2;
-      view.beam.position.set(x + direction.x * center, .04, z + direction.z * center);
-      view.beam.rotation.y = angle;
-      view.beam.scale.set(beamWidth, 1, tower.cells.length);
+      const length = tower.cells.length + .5 - emitterReach;
+      view.beam.position.z = -emitterReach - length / 2;
+      view.beam.scale.set(beamWidth, beamHeight, length);
     });
 
     const rotating = ui.previewRotation && ward.towers.has(ui.selected);
@@ -377,15 +382,23 @@ export function createBoard(container, onViewChange) {
       view.model.scale.setScalar(enemy.heavy ? 1.21 : 1);
       view.head.position.y = 0.56 + Math.sin(elapsed) * 0.02;
       view.body.material = view.head.material = enemy.burning ? burningMaterials[type] : bodyMaterials[type];
+      if (enemy.health < (view.previousHealth ?? enemy.maxHealth) && time >= (view.nextFlash ?? 0)) {
+        view.flashUntil = time + .12;
+        view.nextFlash = time + .65;
+      }
+      view.previousHealth = enemy.health;
+      if (!reducedMotion && time < view.flashUntil) {
+        view.body.material = view.head.material = hitFlash;
+      }
       view.soaked.visible = enemy.wetFor > 0;
       view.feet[0].position.z = Math.sin(elapsed) * 0.07;
       view.feet[1].position.z = -view.feet[0].position.z;
-      view.bar.position.y = enemy.heavy ? 0.865 : 0.765;
+      view.bar.position.y = enemy.heavy ? 1.06 : .99;
       view.bar.quaternion.copy(camera.quaternion);
       view.bar.visible = enemy.health < enemy.maxHealth;
       const fraction = Math.max(0, enemy.health / enemy.maxHealth);
-      view.fill.scale.x = 0.332 * fraction;
-      view.fill.position.x = -(1 - fraction) * 0.166;
+      view.fill.scale.x = barWidth * fraction;
+      view.fill.position.x = -(1 - fraction) * barWidth / 2;
     }
     for (const [enemy, view] of enemies) {
       if (active.has(enemy)) continue;
@@ -464,7 +477,7 @@ export function createBoard(container, onViewChange) {
     draw(ward, ui, events, dt, time) {
       // Moving the window between displays can change density without a layout resize.
       if (renderer.getPixelRatio() !== window.devicePixelRatio) resize();
-      syncTowers(ward, ui, dt);
+      syncTowers(ward, ui);
       syncEnemies(ward, time);
       showEvents(events, dt);
       renderer.render(scene, camera);

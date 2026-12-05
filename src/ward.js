@@ -72,7 +72,7 @@ function walkingPath(offset, groupDrift, entryDepth) {
     // motion of their group, with smaller individual changes of heading.
     const bend = dx !== 0 && dz !== 0;
     const sway = groupDrift[points.length] + (Math.random() - .5) * .075;
-    const lateral = Math.max(-.32, Math.min(.32, offset + sway)) * (bend ? .65 : 1);
+    const lateral = Math.max(-.32, Math.min(.32, offset + sway)) * .42 * (bend ? .65 : 1);
     const length = Math.hypot(dx, dz) || 1;
     const forward = points.length === 0 ? entryDepth : 0;
     points.push({

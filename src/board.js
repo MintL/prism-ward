@@ -58,21 +58,29 @@ const enemyBand = stone('#493e33');
 const eyes = flat('#ffdbcc');
 const barTrack = flat('#291f30');
 const healthBar = flat('#ff9f9e');
-const floorBeam = flat('#ff6d21', { transparent: true, opacity: 0.38, depthWrite: false });
-const beamMiddle = flat('#ff6d21', { transparent: true, opacity: 0.8, depthWrite: false });
-const beamCore = flat('#fff0af');
+const beamGeometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+
+function beamMaterial(edge, body, center) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 1;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
+  gradient.addColorStop(0, edge);
+  gradient.addColorStop(.12, body);
+  gradient.addColorStop(.5, center);
+  gradient.addColorStop(.88, body);
+  gradient.addColorStop(1, edge);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, canvas.width, 1);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return flat('#ffffff', { map, transparent: true, opacity: .84, depthWrite: false, toneMapped: false });
+}
+
 const towerVisuals = {
-  fire: { crystal: fireCrystal, nozzle: ember, beam: [floorBeam, beamMiddle, beamCore], preview: previewMaterial },
-  water: {
-    crystal: waterCrystal,
-    nozzle: drop,
-    beam: [
-      flat('#47bbdd', { transparent: true, opacity: 0.38, depthWrite: false }),
-      flat('#3caaca', { transparent: true, opacity: 0.82, depthWrite: false }),
-      flat('#c4f4ff'),
-    ],
-    preview: waterPreview,
-  },
+  fire: { crystal: fireCrystal, nozzle: ember, beam: beamMaterial('#ee561b', '#ff9236', '#ffd77e'), preview: previewMaterial },
+  water: { crystal: waterCrystal, nozzle: drop, beam: beamMaterial('#168daf', '#42ccea', '#a8f4ff'), preview: waterPreview },
 };
 
 const shardGeometry = new THREE.LatheGeometry([
@@ -128,11 +136,7 @@ function makeSite(scene, site) {
   const nozzle = block(rotor, ember, 0, 0.255, -0.37, 0.095, 0.018, 0.07);
   tower.visible = false;
 
-  const beam = new THREE.Group();
-  scene.add(beam);
-  block(beam, floorBeam, 0, 0.027, 0, 1, 0.006, 1);
-  block(beam, beamMiddle, 0, 0.105, 0, 0.24, 0.045, 1);
-  block(beam, beamCore, 0, 0.13, 0, 0.075, 0.028, 1);
+  const beam = mesh(scene, beamGeometry, towerVisuals.fire.beam, 0, .04, 0);
   beam.visible = false;
   return { root, outline, plus, tower, rotor, crystal, nozzle, beam, facing: undefined };
 }
@@ -314,7 +318,7 @@ export function createBoard(container, onViewChange) {
         const visual = towerVisuals[tower.element];
         view.crystal.material = visual.crystal;
         view.nozzle.material = visual.nozzle;
-        view.beam.children.forEach((beam, layer) => { beam.material = visual.beam[layer]; });
+        view.beam.material = visual.beam;
         view.element = tower.element;
       }
 
@@ -327,7 +331,7 @@ export function createBoard(container, onViewChange) {
       const { x, z } = sites[index];
       const direction = directions[tower.facing];
       const center = 0.5 + tower.cells.length / 2;
-      view.beam.position.set(x + direction.x * center, 0, z + direction.z * center);
+      view.beam.position.set(x + direction.x * center, .04, z + direction.z * center);
       view.beam.rotation.y = angle;
       view.beam.scale.set(beamWidth, 1, tower.cells.length);
     });
@@ -346,7 +350,7 @@ export function createBoard(container, onViewChange) {
       if (tile) {
         marker.scale.set(directions[facing].x ? .96 : beamWidth, .006, directions[facing].z ? .96 : beamWidth);
         marker.material = towerVisuals[element].preview;
-        marker.position.set(tile.x, 0.037, tile.z);
+        marker.position.set(tile.x, 0.05, tile.z);
       }
     });
     const active = ward.crossings.values().next().value;

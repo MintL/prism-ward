@@ -5,6 +5,11 @@ import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
 import { Ward, coreCapacity, cuts, directions, elements, inventorySize, sites, waveCount } from './ward.js';
 
+function revealGame() {
+  document.documentElement.removeAttribute('data-loading');
+  document.querySelector('#loading-screen').remove();
+}
+
 const arena = document.querySelector('.arena');
 const viewport = document.querySelector('#viewport');
 const hotspots = document.querySelector('#site-hotspots');
@@ -476,7 +481,12 @@ if (board) {
     board.draw(ward, ui, events, dt, elapsed);
     requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  requestAnimationFrame(now => {
+    frame(now);
+    revealGame();
+  });
+} else {
+  revealGame();
 }
 
 updateControls();

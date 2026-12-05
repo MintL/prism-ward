@@ -1,6 +1,40 @@
 import * as THREE from 'three';
 import { route, roadCells, cellKey } from './ward.js';
 
+// Recenter on whole texture repeats so distant pans keep the masonry fixed in world space.
+export function makeYardFloor(scene) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#303a43';
+  ctx.fillRect(0, 0, 256, 256);
+  const stone = ['#495359', '#454f56', '#485157', '#465258'];
+  for (let row = 0; row < 4; row++) {
+    for (let col = -1; col < 2; col++) {
+      ctx.fillStyle = stone[(row + (col + 2) % 2 * 2) % 4];
+      ctx.fillRect(col * 128 + (row % 2) * 64 + 1, row * 64 + 1, 126, 62);
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshStandardMaterial({ map: texture, roughness: .96 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -2.2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  return (camera) => {
+    const size = 8 * Math.ceil((Math.max(camera.right, camera.top) * 4 / camera.zoom + 80) / 8);
+    floor.scale.set(size, size, 1);
+    floor.position.x = 8 * Math.round(camera.position.x / 8);
+    floor.position.z = 8 * Math.round(camera.position.z / 8);
+    texture.repeat.set(size / 8, size / 8);
+    // Keep the plane's lower UV corner aligned when its size changes.
+    texture.offset.setScalar((size / 16) % 1);
+  };
+}
+
 export function makeFoundry(scene) {
   const iron = '#384055', steel = '#697485', copper = '#3e706d';
   const soot = '#222735', brick = '#80574d', rail = '#a09683';
@@ -25,15 +59,15 @@ export function makeFoundry(scene) {
   function cylinder(...args) { part(drum, ...args); }
 
   // The casting trench continues underneath the access bridge and out of view.
-  slab('#425d70', 0, -2.35, 0, 140, .3, 140);
   for (const x of [-4, 4]) {
     slab('#4a4b53', x, -.72, -.5, 7, 1.24, 10);
     slab('#777174', x, -.22, -.5, 7.02, .14, 10.02);
   }
   for (const x of [-.49, .24]) {
-    cylinder(copper, x, -1.22, -.5, .26, 10.08, .26, Math.PI/2);
-    for (let z = -5; z <= 4; z += 1.5) cylinder(steel, x, -1.22, z, .33, .09, .33, Math.PI/2);
+    cylinder(copper, x, -1.22, -.5, .26, 96, .26, Math.PI/2);
+    for (let z = -47; z <= 46; z += 1.5) cylinder(steel, x, -1.22, z, .33, .09, .33, Math.PI/2);
   }
+  for (let z = -47; z <= 46; z += 3) slab(iron, -.12, -1.78, z, 1.34, .84, .34);
   for (let z = -5; z <= 4; z += 1.5) slab(iron, 0, -.77, z, 1.45, .16, .15);
 
   const paving = ['#758084', '#788286', '#727d81'];
@@ -161,6 +195,18 @@ export function makeFoundry(scene) {
   retort(-6, -3, 1.82);
   retort(4, -2, 1.64);
 
+  // Service sheds on the lower works floor. Broad pitched roofs distinguish
+  // the surrounding foundry from the small square build sites above it.
+  const shedRoof = casting([[-2.2,0],[2.2,0],[2.2,.18],[.25,.93],[-.25,.93],[-2.2,.18]], 6.4);
+  for (const [x, z, turn] of [[-12,-4,0],[12,-6,Math.PI/2],[-8,-13,Math.PI/2],
+    [6,-15,0],[-13,11,0],[11,12,Math.PI/2]]) {
+    slab('#343e47', x, -2.03, z, 4.65, .34, 6.8, 0, turn);
+    slab('#635854', x, -1.21, z, 4.12, 1.38, 6.08, 0, turn);
+    part(shedRoof, '#47575c', x, -.52, z, 1, 1, 1, 0, turn);
+    slab('#313e46', x, .48, z, .68, .15, 3.8, 0, turn);
+    slab('#586465', x, .62, z, .84, .13, 4, 0, turn);
+  }
+
   const chimney = turned([[.44,0],[.44,.12],[.35,.20],[.27,.82],[.28,1]]);
   const crown = turned([[.28,0],[.35,.08],[.35,.20],[.24,.20],[.21,.14],[.21,-.19]]);
   for (const [x, height] of [[-6,2.38],[-5,2.74],[-4,2.22]]) {
@@ -238,11 +284,16 @@ export function makeFoundry(scene) {
 
   // One utility row carries both mains and the grating above them.
   for (const z of [3.77, 4.23]) {
-    cylinder(z < 4 ? copper : steel, 0, .24, z, .34, 15, .34, 0, 0, Math.PI / 2);
-    for (let x = -7; x <= 7; x += 2) {
+    cylinder(z < 4 ? copper : steel, 0, .24, z, .34, 96, .34, 0, 0, Math.PI / 2);
+    for (let x = -47; x <= 47; x += 2) {
       cylinder(iron, x, .24, z, .42, .11, .42, 0, 0, Math.PI / 2);
       slab(soot, x, .07, z, .24, .14, .43);
     }
+  }
+  for (let x = -47; x <= 47; x += 2) {
+    if (Math.abs(x) < 8) continue;
+    slab('#485155', x, -1.13, 4, .37, 2.14, 1.04);
+    slab(iron, x, -.03, 4, .48, .12, 1.14);
   }
   for (const x of [-5, 4]) {
     for (const dx of [-.43, .43]) slab(iron, x + dx, .48, 4, .10, .12, 1);

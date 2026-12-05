@@ -1,5 +1,5 @@
 import { makeCrystalCut } from './crystal-cut.js';
-import { makeFoundry } from './foundry.js';
+import { makeFoundry, makeYardFloor } from './foundry.js';
 import * as THREE from 'three';
 import { beamCells, bounds, cellKey, directions, route, sites } from './ward.js';
 
@@ -320,6 +320,7 @@ export function createBoard(container, onViewChange) {
   }
   setNightLighting(false);
   makeFoundry(scene);
+  const fitYardFloor = makeYardFloor(scene);
   const core = makeCore(scene);
   const cuts = { fire: makeCrystalCut('Fire', camera), water: makeCrystalCut('Water', camera) };
   const siteViews = sites.map((site) => makeSite(scene, site, cuts));
@@ -341,6 +342,7 @@ export function createBoard(container, onViewChange) {
 
   function applyView() {
     camera.position.copy(home).addScaledVector(cameraRight, panX).addScaledVector(panForward, panY);
+    fitYardFloor(camera);
     camera.updateMatrixWorld();
     camera.updateProjectionMatrix();
     onViewChange();

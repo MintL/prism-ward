@@ -59,31 +59,68 @@ export function makeFoundry(scene) {
   const gate = route[0], core = route.at(-1);
   // The firebox occupies three cells across the north edge of the intake.
   const fx = gate.x, fz = gate.z - 1;
-  // Cut the corners in plan and bevel the top so the hood catches the light
-  // on broad planes, like the faces of the crystal beside it.
-  const plateProfile = new THREE.Shape();
-  plateProfile.moveTo(-.38, -.40);
-  for (const [x, y] of [[.38,-.40],[.46,-.27],[.46,.27],[.38,.40],[-.38,.40],[-.46,.27],[-.46,-.27]]) {
-    plateProfile.lineTo(x, y);
+  // The side castings rake up toward the vaulted hearth. A smaller matching
+  // profile leaves a copper keeper strap seated across each casting.
+  function casting(profile, depth) {
+    const shape = new THREE.Shape(profile.map(([x, y]) => new THREE.Vector2(x, y)));
+    const geometry = new THREE.ExtrudeGeometry(shape, {
+      depth, bevelThickness: .018, bevelSize: .018, bevelSegments: 1,
+    });
+    return geometry.translate(0, 0, -depth / 2);
   }
-  plateProfile.closePath();
-  const plate = new THREE.ExtrudeGeometry(plateProfile, {
-    depth: .12, bevelThickness: .06, bevelSize: .04, bevelSegments: 1,
-  }).rotateX(-Math.PI / 2);
-  const ink = '#141524';
-  part(plate, ink, fx, .075, fz, 3, 1, 1.12);
-  slab(soot, fx, .51, fz - .17, 2.52, .78, .54);
+
+  slab('#262b32', fx, .08, fz, 2.92, .16, .95);
+  const buttress = casting([[.65,.14],[1.42,.14],[1.42,.32],[1.26,.43],
+    [1.12,.78],[.83,.98],[.65,.92]], .76);
   for (const side of [-1, 1]) {
-    part(plate, '#495b68', fx + side * .99, .32, fz, .95, 2.8, 1.04);
+    const turn = side < 0 ? Math.PI : 0;
+    part(buttress, '#48545b', fx, 0, fz, 1, 1, 1, 0, turn);
+    part(buttress, '#996b4f', fx, .026, fz + .19, 1.006, 1, .14, 0, turn);
+    cylinder(iron, fx + side * 1.08, .43, fz + .40, .25, .085, .25, Math.PI / 2);
+    part(vessel, '#aa8566', fx + side * 1.08, .43, fz + .45, .13, .045, .13, Math.PI / 2);
   }
-  slab('#ff973c', fx, .49, fz + .14, 1.12, .57, .05, 0, 0, 0, hot);
-  for (const dx of [-.35, 0, .35]) {
-    slab(iron, fx + dx, .49, fz + .33, .115, .65, .14);
+
+  // Wedge-shaped blocks carry the span. Their recess exposes both the
+  // thickness of the arch and the firebrick lining from the board camera.
+  const spring = .36, inside = .60, outside = .85;
+  const segmentCount = 7;
+  const bricks = ['#545e62', '#697174', '#596365'];
+  for (let i = 0; i < segmentCount; i++) {
+    const a = i * Math.PI / segmentCount + .009;
+    const b = (i + 1) * Math.PI / segmentCount - .009;
+    const key = i === 3;
+    const radius = outside + (key ? .07 : 0);
+    const wedge = casting([[inside * Math.cos(a), inside * Math.sin(a)],
+      [radius * Math.cos(a), radius * Math.sin(a)],
+      [radius * Math.cos(b), radius * Math.sin(b)],
+      [inside * Math.cos(b), inside * Math.sin(b)]], key ? .91 : .84);
+    part(wedge, key ? '#a98161' : bricks[i % bricks.length], fx, spring, fz, 1, 1, 1);
   }
-  part(plate, ink, fx, .83, fz, 3, .65, 1.12);
-  part(plate, '#586c79', fx, .94, fz, 2.94, 1.25, 1.06);
-  const fireboxLight = new THREE.PointLight('#ff943f', 6, 3);
-  fireboxLight.position.set(fx, .55, fz + .57);
+  for (const side of [-1, 1]) {
+    slab('#53403c', fx + side * .70, .25, fz, .25, .34, .86);
+  }
+
+  // A dark rear wall silhouettes the coals. The hottest seams lie between
+  // pieces of black clinker, deeper inside the hearth.
+  slab('#342126', fx, .50, fz - .35, 1.32, .94, .16);
+  slab('#9a3822', fx, .19, fz + .05, 1.18, .07, .72, 0, 0, 0, hot);
+  const coal = new THREE.IcosahedronGeometry(1, 0);
+  const emberColors = ['#9e3020', '#ed5525', '#ffc066', '#5a2523'];
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 5; col++) {
+      const x = fx + (col - 2) * .22 + (row % 2) * .045;
+      const z = fz - .19 + row * .22;
+      const twist = row * 1.3 + col * 2.4;
+      part(coal, emberColors[(col + row * 2) % 4], x, .27, z, .15, .12, .15, .1, twist, .2, hot);
+      part(coal, '#443032', x - .016, .32, z + .018, .125, .085, .12, .1, twist, .2);
+    }
+  }
+  slab('#6d5144', fx, .14, fz + .41, 1.28, .10, .14);
+  for (const dx of [-.38, 0, .38]) {
+    slab(iron, fx + dx, .28, fz + .42, .067, .28, .075, -.16);
+  }
+  const fireboxLight = new THREE.PointLight('#ff8c43', .85, 1.45);
+  fireboxLight.position.set(fx, .36, fz + .18);
   scene.add(fireboxLight);
 
   // The faceted vessels and their service ladders fit on two-by-two plinths.
@@ -164,7 +201,6 @@ export function makeFoundry(scene) {
     stencil.rotation.x = -Math.PI/2;
     scene.add(stencil);
   }
-  roofStencil('INTAKE',fx,1.171,fz,1.0,.22);
   roofStencil('CORE HOUSE',core.x,1.145,cz + .48,1.9,.26);
 
   // Road paint lies below beam previews, including at the bend.

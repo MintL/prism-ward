@@ -2,7 +2,7 @@
 
 Use the Fire tower as the reference for every building and prop. At board scale its silhouette is easy to draw from memory: a pointed crystal, a narrow metal collar and a squat dark foot. The crystal turns through the light in broad planes. Carry that clarity into the furnace yard. A tank should still look like a tank.
 
-![The faceted iron intake beside the Fire crystal during a daylight wave](docs/art/furnace-and-crystals.png)
+![Furnace study with a vaulted hearth beside the Fire crystal during a daylight wave](docs/art/furnace-and-crystals.png)
 
 ## Shape and placement
 
@@ -19,13 +19,13 @@ Use a dark outer contour where the object meets the floor or another mass. On a 
 | Metal | Nickel `#79919c` | Narrow collars and exposed edges. Use a darker, matte blue-grey for broad iron plates. |
 | Energy | Fire `#ff973c`, Water `#67cce6`, core violet `#d8b8ff` | Crystals and their emitted light. A working firebox can borrow ember orange inside its opening. |
 
-Give each face a quiet, solid finish. Let the cut of the geometry produce the change in value. Oxidized copper and fired brick can identify the foundry while staying muted beside an active crystal. Keep light local to a visible source. The furnace burns steadily behind its grate. The crystal spins and its beam carries the moving pulse.
+Give each face a quiet, solid finish. Let the cut of the geometry produce the change in value. Oxidized copper and fired brick can identify the foundry while staying muted beside an active crystal. Build the light source into the object. In the furnace study, dark clinker breaks up the glowing coal bed. A weak amber light catches the inner arch and grate, then falls away across the outer iron. Leave enough shadow in a recess to see how deep it is. The crystal spins and its beam carries the moving pulse.
 
 ## Applying it in the yard
 
 | Asset | What should read first | Treatment |
 | --- | --- | --- |
-| Intake furnace, 3×1 | A hot opening under a heavy iron hood | Broad chamfered plates, an ink-dark lip, recessed orange and three thick grate bars. This is the first trial. |
+| Intake furnace, 3×1 | A bed of coals inside a load-bearing arch | Wedge-shaped blocks meet at a raised keystone. Sloped iron cheeks brace the vault. Copper straps wrap the castings and pick up a narrow highlight. This furnace is the current study. |
 | Retort, 2×2 | A pressure vessel seated on a plinth | An octagonal body and sloped shoulder carry the light. Use a dark collar to mark the main joint. |
 | Core house, 3×2 | A protective housing behind the violet core | Step the roof back from the crystal. Carry its collar shape into the housing and let the core supply the violet light. |
 | Pipes, grates and stacks | Where material flows or heat escapes | Give a pipe a readable elbow or flange, a grate a few open slots, and a stack a tapered body with a dark mouth. |

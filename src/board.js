@@ -77,7 +77,7 @@ const apertureRim = new THREE.TorusGeometry(1, .10, 6, 8).rotateZ(Math.PI / 8);
 function beamMaterial(color) {
   return stone(color, {
     emissive: color, emissiveIntensity: .28, transparent: true,
-    opacity: .31, depthWrite: false, flatShading: true,
+    opacity: .42, depthWrite: false, flatShading: true,
   });
 }
 
@@ -153,7 +153,7 @@ function makeSite(scene, site) {
   }
   tower.visible = false;
 
-  const beam = mesh(rotor, beamGeometry, towerVisuals.fire.beam, 0, emitterHeight, 0);
+  const beam = mesh(rotor, beamGeometry, towerVisuals.fire.beam.clone(), 0, emitterHeight, 0);
   beam.visible = false;
   return { root, outline, plus, tower, rotor, crystal, nozzle, beam };
 }
@@ -323,6 +323,7 @@ export function createBoard(container, onViewChange) {
     crystal.rotation.y = reducedMotion ? .4 : time * .75;
     crystal.scale.copy(crystal.userData.restScale).multiplyScalar(1 + .085 * pulse);
     crystal.material.emissiveIntensity = intensity * (1 + .43 * pulse);
+    return pulse;
   }
 
   function syncTowers(ward, ui, time) {
@@ -338,11 +339,13 @@ export function createBoard(container, onViewChange) {
       if (view.element !== tower.element) {
         view.crystal.material.copy(visual.crystal);
         view.nozzle.material = visual.nozzle;
-        view.beam.material = visual.beam;
+        view.beam.material.copy(visual.beam);
         view.element = tower.element;
       }
 
-      animateCrystal(view.crystal, time + index * .57, visual.crystal.emissiveIntensity);
+      const pulse = animateCrystal(view.crystal, time + index * .57, visual.crystal.emissiveIntensity);
+      view.beam.material.opacity = visual.beam.opacity + .045 * pulse;
+      view.beam.material.emissiveIntensity = visual.beam.emissiveIntensity * (1 + .5 * pulse);
       const angle = -tower.facing * Math.PI / 2;
       view.rotor.rotation.y = angle;
       if (!tower.cells.length) return;

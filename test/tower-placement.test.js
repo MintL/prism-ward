@@ -28,11 +28,13 @@ test('each Fire and Water crossing follows its towers through placement, removal
 
 test('a specific crystal moves between pedestals and keeps its slot', () => {
   const ward = new Ward();
-  ward.chooseReward('ember');
-  ward.chooseReward('kiln');
+  ward.chooseReward('fire');
+  ward.chooseReward('fire');
   const [first, second] = ward.inventory;
   assert.ok(ward.build(0, second.id));
-  assert.equal(ward.build(1, second.id), false);
+  assert.ok(ward.build(1, second.id));
+  assert.equal(ward.towers.has(0), false);
+  assert.ok(ward.build(0, second.id));
   assert.equal(ward.build(0, first.id), false);
   ward.rotate(0);
   assert.equal(ward.towers.get(0).crystal, second);

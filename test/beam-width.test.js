@@ -4,8 +4,8 @@ import { Ward, roadCells, cellKey } from '../src/ward.js';
 
 test('Fire damages every construct in covered cells, including the outer margins', () => {
   const ward = new Ward();
-  ward.chooseReward('kiln');
-  ward.chooseReward('scald');
+  ward.chooseReward('fire');
+  ward.chooseReward('water');
   ward.build(0, 1);
   ward.toggleWave();
   ward.update(.01);
@@ -18,8 +18,8 @@ test('Fire damages every construct in covered cells, including the outer margins
 
 test('the entire crossing cell soaks and bursts once per entry', () => {
   const ward = new Ward();
-  ward.chooseReward('kiln');
-  ward.chooseReward('scald');
+  ward.chooseReward('fire');
+  ward.chooseReward('water');
   ward.build(0, 1);
   ward.build(3, 2);
   ward.toggleWave();
@@ -46,8 +46,8 @@ test('groups move laterally, round the bend and reach the core on the paved road
     return seed / 2**32;
   });
   const ward = new Ward();
-  ward.chooseReward('kiln');
-  ward.chooseReward('scald');
+  ward.chooseReward('fire');
+  ward.chooseReward('water');
   ward.toggleWave();
   ward.core = ward.waveSize + 1;
   let breaches = 0, largestGroup = 0;
@@ -81,8 +81,10 @@ test('groups move laterally, round the bend and reach the core on the paved road
 test('only the Ember cut keeps burning after its beam rotates away', () => {
   for (const cut of ['ember', 'kiln']) {
     const ward = new Ward();
-    ward.chooseReward(cut);
-    ward.chooseReward('scald');
+    ward.chooseReward('fire');
+    ward.chooseReward('water');
+    ward.dealDraft();
+    assert.ok(ward.chooseReward('sharpen', 1, cut));
     ward.build(0, 1);
     ward.toggleWave();
     ward.update(.01);

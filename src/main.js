@@ -3,7 +3,7 @@ import { renderResearch } from './research.js';
 import { gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
-import { Ward, coreCapacity, directions, elements, sites, waveCount } from './ward.js';
+import { Ward, coreCapacity, cuts, directions, elements, sites, waveCount } from './ward.js';
 
 const arena = document.querySelector('.arena');
 const viewport = document.querySelector('#viewport');
@@ -21,7 +21,7 @@ const buildButtons = Array.from({ length: 16 }, () => {
   return button;
 });
 const specimenFor = element => specimens.find(([name]) => name === elements[element]);
-const crystalLabel = crystal => `${crystal.name} #${crystal.id}`;
+const crystalLabel = crystal => `${crystal.cut?.name ?? crystal.name} #${crystal.id}`;
 function crystalLocation(crystal) {
   return crystal.site === null ? 'In inventory' : sites[crystal.site].name;
 }
@@ -54,33 +54,51 @@ function showDraft() {
   document.querySelector('#draft-stage').textContent = opening
     ? `Opening draft · Pick ${3 - ward.openingPicks} of 2` : `Wave ${ward.waveIndex + 1} cleared`;
   document.querySelector('#draft-title').textContent = opening ? 'Choose a starting crystal' : 'Choose a wave reward';
-  function accept(card, target) {
-    if (!ward.chooseReward(card.id, target?.id)) return;
+  function accept(card, target, cut) {
+    if (!ward.chooseReward(card.id, target?.id, cut?.id)) return;
     updateControls();
     updateScore();
     if (ward.phase === 'draft') return showDraft();
     draft.close();
-    status.textContent = target ? `${crystalLabel(target)} upgraded to ${target.damage} damage/s.` :
+    status.textContent = cut ? `${crystalLabel(target)} sharpened.` : target ? `${crystalLabel(target)} upgraded to ${target.damage} damage/s.` :
       `${crystalLabel(ward.inventory.at(-1))} added to inventory.`;
     buildButtons.find(item => !item.disabled)?.focus();
   }
 
-  function chooseTarget(card) {
-    document.querySelector('#draft-title').textContent = 'Choose a crystal to sharpen';
-    const targets = ward.upgradeTargets.map(crystal => {
+  function showOptions(title, buttons, backLabel, goBack) {
+    document.querySelector('#draft-title').textContent = title;
+    const back = document.createElement('button');
+    back.className = 'draft-back';
+    back.textContent = backLabel;
+    back.onclick = goBack;
+    choices.replaceChildren(...buttons, back);
+    buttons[0].focus();
+  }
+
+  function chooseCut(card, crystal) {
+    const buttons = cuts[crystal.element].map(cut => {
       const button = document.createElement('button');
       const specimen = specimenFor(crystal.element);
       button.style.setProperty('--gem', specimen[1]);
-      button.innerHTML = `${gem(specimen)}<strong>${crystalLabel(crystal)}</strong><span>${crystalLocation(crystal)}</span><small>${crystal.damage} → ${crystal.damage + card.bonus} damage/s</small>`;
-      button.onclick = () => accept(card, crystal);
+      button.innerHTML = `${gem(specimen)}<strong>${cut.name}</strong><small>${cut.description}</small>`;
+      button.onclick = () => accept(card, crystal, cut);
       return button;
     });
-    const back = document.createElement('button');
-    back.className = 'draft-back';
-    back.textContent = 'Back to rewards';
-    back.onclick = showDraft;
-    choices.replaceChildren(...targets, back);
-    targets[0].focus();
+    showOptions(`Choose a cut for ${crystalLabel(crystal)}`, buttons, 'Back to crystals', () => chooseTarget(card));
+  }
+
+  function chooseTarget(card) {
+    const sharpening = card.id === 'sharpen';
+    const targets = (sharpening ? ward.sharpenTargets : ward.inventory).map(crystal => {
+      const button = document.createElement('button');
+      const specimen = specimenFor(crystal.element);
+      button.style.setProperty('--gem', specimen[1]);
+      const effect = sharpening ? 'Choose a permanent cut' : `${crystal.damage} → ${crystal.damage + card.bonus} damage/s`;
+      button.innerHTML = `${gem(specimen)}<strong>${crystalLabel(crystal)}</strong><span>${crystalLocation(crystal)}</span><small>${effect}</small>`;
+      button.onclick = () => sharpening ? chooseCut(card, crystal) : accept(card, crystal);
+      return button;
+    });
+    showOptions(`Choose a crystal to ${card.id}`, targets, 'Back to rewards', showDraft);
   }
 
   const cards = ward.offer.map(card => {
@@ -88,14 +106,19 @@ function showDraft() {
     if (card.crystal) {
       const specimen = specimenFor(card.crystal);
       const effect = card.crystal === 'water' ? 'Soaks enemies in the beam.' :
-        card.afterburn ? 'Burns enemies for 1 second after they leave the beam.' : 'Burns enemies in the beam.';
+        'Burns enemies in the beam.';
       button.style.setProperty('--gem', specimen[1]);
       button.innerHTML = `${gem(specimen)}<strong>${card.name}</strong><span>+1 ${elements[card.crystal]} crystal</span><small>${card.damage} damage/s. ${effect}</small>`;
       button.onclick = () => accept(card);
     } else {
       button.style.setProperty('--gem', 'var(--accent)');
-      button.innerHTML = `${icon('upgrade')}<strong>${card.name}</strong><span>Choose any unupgraded crystal</span><small>Increase its beam damage by ${card.bonus} per second.</small>`;
-      button.onclick = () => chooseTarget(card);
+      const descriptions = {
+        veiled: 'Receive a random Fire or Water crystal with one damage upgrade.',
+        upgrade: `Add ${card.bonus ?? 0} damage per second to any owned crystal. Repeatable.`,
+        sharpen: 'Choose one of two cuts for an unsharpened crystal.',
+      };
+      button.innerHTML = `${icon(card.id === 'veiled' ? 'prism' : 'upgrade')}<strong>${card.name}</strong><small>${descriptions[card.id]}</small>`;
+      button.onclick = () => card.id === 'veiled' ? accept(card) : chooseTarget(card);
     }
     return button;
   });
@@ -143,6 +166,7 @@ function layoutBoard() {
 }
 
 function updateControls() {
+  ui.movingFrom = armed?.site ?? null;
   wave.disabled = reset.disabled = lighting.disabled = !board;
   siteButtons.forEach((button, index) => {
     const tower = ward.towers.get(index);
@@ -197,15 +221,16 @@ function selectSite(index, focusAction = false) {
     place(index, armed);
     return;
   }
-  if (index < 0 || index === ui.selected) {
+  if (index < 0 || (index === ui.selected && (armed || !ward.towers.has(index)))) {
     closeSite(focusAction);
     return;
   }
   ui.previewRotation = false;
   armed = null;
   ui.selected = index;
-  status.textContent = ward.towers.has(index) ? `${sites[index].name} · ${crystalLabel(ward.towers.get(index).crystal)}` : `${sites[index].name} · Choose a crystal`;
-  ui.previewElement = ward.inventory.find(crystal => crystal.site === null)?.element;
+  armed = ward.towers.get(index)?.crystal ?? null;
+  ui.previewElement = armed?.element ?? ward.inventory.find(crystal => crystal.site === null)?.element;
+  status.textContent = armed ? `${crystalLabel(armed)} · Select an empty pedestal to move` : `${sites[index].name} · Choose a crystal`;
   updateControls();
   if (focusAction) {
     const action = ward.towers.has(index) ? rotate : buildButtons[ward.inventory.findIndex(crystal => crystal.site === null)];
@@ -270,11 +295,11 @@ if (board) {
     button.addEventListener('pointerenter', preview);
     button.addEventListener('click', () => {
       const crystal = ward.inventory[index];
-      if (crystal.site !== null) {
-        selectSite(crystal.site);
-      } else if (ui.selected >= 0 && !ward.towers.has(ui.selected)) {
+      if (ui.selected >= 0 && !ward.towers.has(ui.selected)) {
         place(ui.selected, crystal);
         rotate.focus({ preventScroll: true });
+      } else if (crystal.site !== null) {
+        selectSite(crystal.site);
       } else {
         closeSite();
         armed = crystal;

@@ -444,7 +444,7 @@ export function createBoard(container, onViewChange) {
     const selectedEmpty = ui.selected >= 0 && !ward.towers.has(ui.selected);
     const previewSite = rotating || selectedEmpty ? ui.selected : ui.hovered;
     const existing = ward.towers.get(previewSite);
-    const canPreview = previewSite >= 0 && (rotating || (!existing && ward.inventory.some(crystal => crystal.site === null && crystal.element === ui.previewElement)));
+    const canPreview = previewSite >= 0 && (rotating || (!existing && (ui.movingFrom != null || ward.inventory.some(crystal => crystal.site === null && crystal.element === ui.previewElement))));
     const facing = rotating ? (existing.facing + 1) % directions.length : sites[previewSite]?.facing;
     const element = rotating ? existing.element : ui.previewElement;
     const preview = canPreview ? beamCells(sites[previewSite], facing) : [];
@@ -458,7 +458,7 @@ export function createBoard(container, onViewChange) {
       }
     });
     syncCrossingMarkers(activeMarkers, ward.crossings.values(), false);
-    const potential = canPreview ? ward.previewCrossings(previewSite, facing, element) : [];
+    const potential = canPreview ? ward.previewCrossings(previewSite, facing, element, rotating ? null : ui.movingFrom) : [];
     const newCrossings = [];
     for (const [key, tile] of potential) {
       if (!ward.crossings.has(key)) newCrossings.push(tile);

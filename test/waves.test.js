@@ -11,8 +11,7 @@ test('two opening picks, one reward between waves, and a fresh level inventory',
       ward.toggleWave();
       assert.equal(ward.phase, 'draft');
       assert.equal(new Set(ward.offer.map(card => card.id)).size, 3);
-      assert.ok(ward.offer.every(card => card.crystal));
-      assert.ok(ward.offer.every(card => card.damage > 0));
+      assert.ok(ward.offer.some(card => card.damage > 0));
       assert.ok(ward.chooseReward(ward.offer.find(card => card.crystal === element).id));
     }
     assert.equal(ward.inventory.length, 2);
@@ -36,26 +35,17 @@ test('two opening picks, one reward between waves, and a fresh level inventory',
       assert.equal(new Set(ward.offer.map(card => card.id)).size, 3);
       assert.equal(ward.chooseReward('unknown'), false);
       assert.equal(ward.chooseReward('sharpen', 999), false);
-      if (wave === 0) {
-        const oldDamage = second.damage;
-        assert.ok(ward.chooseReward('sharpen', second.id));
-        assert.equal(second.damage, oldDamage + 12);
-        assert.equal(first.damage, firstDamage);
-        ward.build(1, second.id);
-      } else {
-        const oldDamage = second.damage;
-        assert.deepEqual(ward.upgradeTargets, [first]);
-        assert.equal(ward.chooseReward('sharpen', second.id), false);
-        assert.equal(second.damage, oldDamage);
-        assert.ok(ward.chooseReward('sharpen', first.id));
-        assert.equal(first.damage, firstDamage + 12);
-      }
+      assert.ok(ward.chooseReward('upgrade', second.id));
+      assert.equal(second.upgrades, wave + 1);
+      assert.equal(second.damage, firstDamage + 12 * (wave + 1));
+      assert.equal(first.damage, firstDamage);
+      if (wave === 0) ward.build(1, second.id);
       assert.equal(ward.towers.size, 2);
     }
     assert.equal(ward.phase, 'won');
     ward.dealDraft();
     assert.equal(new Set(ward.offer.map(card => card.id)).size, 3);
-    assert.ok(ward.offer.every(card => card.crystal));
+    assert.ok(ward.offer.some(card => card.id === 'upgrade'));
     const fresh = new Ward();
     assert.deepEqual(fresh.inventory, []);
     assert.equal(fresh.towers.size, 0);
@@ -66,7 +56,7 @@ test('two opening picks, one reward between waves, and a fresh level inventory',
 test('a Water-only opening can draft direct beam damage and apply it without a crossing', () => {
   const ward = new Ward();
   ward.chooseReward(ward.offer.find(card => card.crystal === 'water').id);
-  assert.ok(ward.chooseReward('scald'));
+  assert.ok(ward.chooseReward('water'));
   ward.build(0, 2);
   ward.toggleWave();
   ward.update(0);
@@ -75,4 +65,29 @@ test('a Water-only opening can draft direct beam damage and apply it without a c
   ward.update(.25);
   assert.equal(ward.crossings.size, 0);
   assert.equal(before - target.health, ward.inventory[1].damage * .25);
+});
+
+test('each elemental cut survives moves and upgrades in either order', () => {
+  for (const [element, cut] of [['fire', 'ember'], ['fire', 'kiln'], ['water', 'undertow'], ['water', 'pressure']]) {
+    const ward = new Ward();
+    ward.chooseReward(element);
+    ward.chooseReward('veiled');
+    const [target, veiled] = ward.inventory;
+    assert.equal(veiled.upgrades, 1);
+    assert.equal(veiled.cut, null);
+    const base = target.damage;
+    ward.build(0, target.id);
+    for (const [reward, branch] of [['upgrade'], ['sharpen', cut], ['upgrade']]) {
+      ward.dealDraft();
+      if (reward === 'sharpen') assert.equal(ward.chooseReward(reward, target.id, 'invalid'), false);
+      assert.ok(ward.chooseReward(reward, target.id, branch));
+    }
+    ward.dealDraft();
+    assert.equal(ward.chooseReward('sharpen', target.id, cut), false);
+    assert.equal(target.damage, base + 24 + (target.cut.bonus ?? 0));
+    assert.equal(target.cut.id, cut);
+    assert.ok(ward.build(3, target.id));
+    assert.equal(ward.towers.has(0), false);
+    assert.equal(ward.towers.get(3).crystal, target);
+  }
 });

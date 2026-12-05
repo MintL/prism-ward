@@ -34,12 +34,23 @@ const waves = [
   { count: 20, light: [82, 105], heavy: [165, 245], interval: .85 },
 ];
 export const waveCount = waves.length;
-const crystalCuts = [
-  { id: 'ember', name: 'Ember cut', crystal: 'fire', damage: fireDamage, afterburn: 1 },
-  { id: 'kiln', name: 'Kiln cut', crystal: 'fire', damage: fireDamage + 4 },
-  { id: 'scald', name: 'Scalding cut', crystal: 'water', damage: 8 },
+const pickups = [
+  { id: 'fire', name: 'Fire crystal', crystal: 'fire', damage: fireDamage },
+  { id: 'water', name: 'Water crystal', crystal: 'water', damage: 8 },
 ];
-const sharpen = { id: 'sharpen', name: 'Sharpen a crystal', bonus: 12 };
+const veiled = { id: 'veiled', name: 'Veiled crystal' };
+const upgrade = { id: 'upgrade', name: 'Upgrade a crystal', bonus: 12 };
+const sharpen = { id: 'sharpen', name: 'Sharpen a crystal' };
+export const cuts = {
+  fire: [
+    { id: 'kiln', name: 'Kiln cut', bonus: 8, description: '+8 beam damage per second.' },
+    { id: 'ember', name: 'Ember cut', afterburn: 1, description: 'Keeps burning for 1 second after the enemy leaves the beam.' },
+  ],
+  water: [
+    { id: 'pressure', name: 'Pressure cut', bonus: 8, description: '+8 beam damage per second.' },
+    { id: 'undertow', name: 'Undertow cut', speed: 0.65, description: 'Slows enemies by 35% while they are inside the beam.' },
+  ],
+};
 
 function shuffled(items) {
   const result = [...items];
@@ -174,29 +185,40 @@ export class Ward {
     this.dealDraft();
   }
 
-  get upgradeTargets() {
-    return this.inventory.filter(crystal => crystal.upgrades === 0);
+  get sharpenTargets() {
+    return this.inventory.filter(crystal => !crystal.cut);
   }
 
   dealDraft() {
-    this.offer = this.openingPicks || !this.upgradeTargets.length ? shuffled(crystalCuts) :
-      shuffled([sharpen, ...shuffled(crystalCuts).slice(0, 2)]);
+    const pool = shuffled(pickups);
+    if (this.openingPicks) this.offer = shuffled([...pool, veiled]);
+    else if (this.sharpenTargets.length) this.offer = shuffled([upgrade, sharpen, pool[0]]);
+    else this.offer = shuffled([upgrade, ...pool]);
     this.phase = 'draft';
   }
 
-  chooseReward(id, targetId) {
+  chooseReward(id, targetId, cutId) {
     const card = this.offer.find(option => option.id === id);
     if (this.phase !== 'draft' || !card) return false;
-    if (card.crystal) {
+    if (card.crystal || card === veiled) {
+      const pickup = card === veiled ? pickups[Math.floor(Math.random() * pickups.length)] : card;
+      const upgrades = Number(card === veiled);
       this.inventory.push({
-        id: this.inventory.length + 1, element: card.crystal, name: card.name,
-        damage: card.damage, afterburn: card.afterburn ?? 0, upgrades: 0, site: null,
+        id: this.inventory.length + 1, element: pickup.crystal, name: pickup.name, cut: null,
+        damage: pickup.damage + upgrades * upgrade.bonus, upgrades, site: null,
       });
     } else {
-      const target = this.upgradeTargets.find(crystal => crystal.id === targetId);
+      const target = this.inventory.find(crystal => crystal.id === targetId);
       if (!target) return false;
-      target.damage += card.bonus;
-      target.upgrades++;
+      if (card === upgrade) {
+        target.damage += card.bonus;
+        target.upgrades++;
+      } else {
+        const cut = cuts[target.element].find(option => option.id === cutId);
+        if (target.cut || !cut) return false;
+        target.cut = cut;
+        target.damage += cut.bonus ?? 0;
+      }
     }
     if (this.openingPicks) this.openingPicks--;
     else this.waveIndex++;
@@ -220,7 +242,8 @@ export class Ward {
 
   build(index, crystalId) {
     const crystal = this.inventory.find(item => item.id === crystalId);
-    if (!sites[index] || !crystal || crystal.site !== null || this.towers.has(index)) return false;
+    if (!sites[index] || !crystal || this.towers.has(index)) return false;
+    if (crystal.site !== null) this.towers.delete(crystal.site);
     crystal.site = index;
     this.aim(index, sites[index].facing, crystal);
     return true;
@@ -257,11 +280,11 @@ export class Ward {
     }
   }
 
-  previewCrossings(index, facing, element) {
+  previewCrossings(index, facing, element, movingFrom = null) {
     const proposed = makeTower(index, facing, element);
     const crossings = new Map();
     for (const [site, tower] of this.towers) {
-      if (site === index) continue;
+      if (site === index || site === movingFrom) continue;
       for (const tile of steamBetween(proposed, tower)) {
         crossings.set(cellKey(tile.x, tile.z), tile);
       }
@@ -319,13 +342,15 @@ export class Ward {
       let damage = 0;
       const lingering = enemy.embers ??= new Map();
       let waterHits = 0;
+      enemy.speedFactor = 1;
       for (const tower of this.towers.values()) {
         if (!tower.coverage.has(key)) continue;
         damage += tower.crystal.damage * dt;
         if (tower.element === 'water') waterHits++;
         else burning = true;
-        if (tower.crystal.afterburn) lingering.set(tower.crystal, tower.crystal.afterburn + dt);
-
+        const cut = tower.crystal.cut;
+        if (cut?.afterburn) lingering.set(tower.crystal, cut.afterburn + dt);
+        if (cut?.speed) enemy.speedFactor = Math.min(enemy.speedFactor, cut.speed);
       }
       for (const [crystal, remaining] of lingering) {
         const touching = this.towers.get(crystal.site)?.coverage.has(key);
@@ -358,7 +383,7 @@ export class Ward {
         return false;
       }
 
-      if (advance(enemy, dt)) {
+      if (advance(enemy, dt * enemy.speedFactor)) {
         if (this.core > 0) {
           this.core -= 1;
           events.push({ type: 'breached', x: enemy.x, z: enemy.z });

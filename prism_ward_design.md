@@ -16,6 +16,8 @@ Enemies arrive in groups of one to three, staggered across the width and depth o
 
 Draw each beam half a square wide so the road edges remain visible. Every enemy occupying a covered cell receives the beam’s elemental effect. Entering a crossing cell triggers its reaction.
 
+Give every build site its own row and column so beams can meet only at a right angle, whichever way the player rotates them.
+
 Each pedestal projects a straight beam along a row or column and affects enemies along its length. Turn a pedestal 90 degrees to change which tiles it covers. When two beams cross at a right angle, their elements create a reaction on that tile. Some reactions spread along the path or travel with an enemy.
 
 A beam aimed down a straight path covers a long stretch of the enemy route. Turning the same beam across another can trade that coverage for a reaction at a bend. For example, fire Lightning down the lane to strike incoming enemies, then rotate it across Water when a soaked pack reaches the bend and let the spark jump through the group.

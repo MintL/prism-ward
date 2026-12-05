@@ -10,7 +10,7 @@ export const directions = [
 export const sites = [
   { name: 'West gate', x: -5, z: 1, facing: 1 },
   { name: 'Upper ledge', x: -1, z: 0, facing: 2 },
-  { name: 'Bend', x: 3, z: 1, facing: 3 },
+  { name: 'Bend', x: 3, z: -1, facing: 3 },
   { name: 'South spur', x: 2, z: 2, facing: 0 },
 ];
 

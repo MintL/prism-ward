@@ -173,8 +173,11 @@ function steamBetween(first, second) {
   return first.cells.filter(({ x, z }) => second.coverage.has(cellKey(x, z)));
 }
 
+export const inventorySize = 8;
+
 export class Ward {
-  inventory = [];
+  crystals = [];
+  inventory = Array(inventorySize).fill(null);
   openingPicks = 2;
   towers = new Map();
   crossings = new Map();
@@ -186,7 +189,7 @@ export class Ward {
   }
 
   get sharpenTargets() {
-    return this.inventory.filter(crystal => !crystal.cut);
+    return this.crystals.filter(crystal => !crystal.cut);
   }
 
   dealDraft() {
@@ -203,12 +206,16 @@ export class Ward {
     if (card.crystal || card === veiled) {
       const pickup = card === veiled ? pickups[Math.floor(Math.random() * pickups.length)] : card;
       const upgrades = Number(card === veiled);
-      this.inventory.push({
-        id: this.inventory.length + 1, element: pickup.crystal, name: pickup.name, cut: null,
+      const slot = this.inventory.indexOf(null);
+      if (slot < 0) return false;
+      const crystal = {
+        id: this.crystals.length + 1, element: pickup.crystal, name: pickup.name, cut: null,
         damage: pickup.damage + upgrades * upgrade.bonus, upgrades, site: null,
-      });
+      };
+      this.crystals.push(crystal);
+      this.inventory[slot] = crystal;
     } else {
-      const target = this.inventory.find(crystal => crystal.id === targetId);
+      const target = this.crystals.find(crystal => crystal.id === targetId);
       if (!target) return false;
       if (card === upgrade) {
         target.damage += card.bonus;
@@ -241,9 +248,10 @@ export class Ward {
   spawnIn = 0;
 
   build(index, crystalId) {
-    const crystal = this.inventory.find(item => item.id === crystalId);
+    const crystal = this.crystals.find(item => item.id === crystalId);
     if (!sites[index] || !crystal || this.towers.has(index)) return false;
     if (crystal.site !== null) this.towers.delete(crystal.site);
+    else this.inventory[this.inventory.indexOf(crystal)] = null;
     crystal.site = index;
     this.aim(index, sites[index].facing, crystal);
     return true;
@@ -261,7 +269,9 @@ export class Ward {
 
   remove(index) {
     const tower = this.towers.get(index);
-    if (!tower) return false;
+    const slot = this.inventory.indexOf(null);
+    if (!tower || slot < 0) return false;
+    this.inventory[slot] = tower.crystal;
     this.towers.delete(index);
     tower.crystal.site = null;
     this.updateCrossings();

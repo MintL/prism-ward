@@ -5,7 +5,7 @@ import { Ward } from '../src/ward.js';
 test('two opening picks, one reward between waves, and a fresh level inventory', () => {
   for (const element of ['fire', 'water']) {
     const ward = new Ward();
-    assert.deepEqual(ward.inventory, []);
+    assert.deepEqual(ward.inventory, Array(8).fill(null));
     for (let pick = 0; pick < 2; pick++) {
       assert.equal(ward.openingPicks, 2 - pick);
       ward.toggleWave();
@@ -14,9 +14,9 @@ test('two opening picks, one reward between waves, and a fresh level inventory',
       assert.ok(ward.offer.some(card => card.damage > 0));
       assert.ok(ward.chooseReward(ward.offer.find(card => card.crystal === element).id));
     }
-    assert.equal(ward.inventory.length, 2);
+    assert.equal(ward.inventory.filter(Boolean).length, 2);
     ward.build(0, 1);
-    const [first, second] = ward.inventory;
+    const [first, second] = ward.crystals;
     const firstDamage = first.damage;
     assert.equal(ward.chooseReward('ember'), false);
 
@@ -47,7 +47,7 @@ test('two opening picks, one reward between waves, and a fresh level inventory',
     assert.equal(new Set(ward.offer.map(card => card.id)).size, 3);
     assert.ok(ward.offer.some(card => card.id === 'upgrade'));
     const fresh = new Ward();
-    assert.deepEqual(fresh.inventory, []);
+    assert.deepEqual(fresh.inventory, Array(8).fill(null));
     assert.equal(fresh.towers.size, 0);
     assert.equal(fresh.openingPicks, 2);
   }
@@ -64,7 +64,7 @@ test('a Water-only opening can draft direct beam damage and apply it without a c
   const before = target.health;
   ward.update(.25);
   assert.equal(ward.crossings.size, 0);
-  assert.equal(before - target.health, ward.inventory[1].damage * .25);
+  assert.equal(before - target.health, ward.towers.get(0).crystal.damage * .25);
 });
 
 test('each elemental cut survives moves and upgrades in either order', () => {

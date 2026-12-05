@@ -83,24 +83,22 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
 #draft-options small{color:#d2dde6;line-height:1.4}
 @media(max-width:540px){#draft-options{grid-template-columns:1fr}#draft-options button{grid-template-columns:28px 1fr;gap:3px 8px}#draft-options .gem{grid-row:span 3}#draft-options small{grid-column:2}}
 
-#build-options button.socketed{border-style:dashed;background:#1a2938}
 #build-options button.empty-slot{border:1px solid #384958;background:#172332}
 #draft-options .draft-back{grid-column:1/-1;display:block;justify-self:start;padding:6px 0;background:none;color:var(--accent);border:0}
 
 #shelf {
-  grid-template-areas:"inventory inventory details" "controls wave details" "status status details";
+  grid-template-areas:"inventory inventory details" "controls wave details";
   grid-template-columns:auto minmax(0,1fr) minmax(110px,29%);
   gap:5px 12px;
 }
 .catalog{grid-area:inventory;align-self:start;min-width:0;container-type:inline-size;container-name:inventory}
 .modify{grid-area:controls;display:flex;align-items:center;gap:7px;padding:0;border:0}
 .modify .shelf-heading,.modify .actions{height:auto}
-/* Keep the sixteen slots in complete rows, with room for their crystal labels. */
+/* Keep the eight slots in complete rows, with room for their crystal labels. */
 @container inventory (min-width:180px){#build-options{--slot-columns:4}}
 @container inventory (min-width:380px){#build-options{--slot-columns:8}}
-@container inventory (min-width:712px){#build-options{--slot-columns:16}#build-options button{font-size:9px}}
 #wave{grid-area:wave;justify-self:start}
-#status{grid-area:status}
+#status{position:absolute;width:1px;height:1px;min-height:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #crystal-inspector{
   grid-area:details;align-self:stretch;min-width:0;padding:2px 0 2px 16px;
   border-left:1px solid var(--line);font-size:12px;

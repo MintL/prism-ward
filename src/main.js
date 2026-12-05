@@ -3,7 +3,7 @@ import { renderResearch } from './research.js';
 import { gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
-import { Ward, coreCapacity, cuts, directions, elements, sites, waveCount } from './ward.js';
+import { Ward, coreCapacity, cuts, directions, elements, inventorySize, sites, waveCount } from './ward.js';
 
 const arena = document.querySelector('.arena');
 const viewport = document.querySelector('#viewport');
@@ -15,7 +15,7 @@ document.querySelectorAll('[data-icon]').forEach((node) => {
   node.innerHTML = icon(node.dataset.icon);
   if (node.matches('button')) node.setAttribute('aria-label', node.title);
 });
-const buildButtons = Array.from({ length: 16 }, () => {
+const buildButtons = Array.from({ length: inventorySize }, () => {
   const button = document.createElement('button');
   buildOptions.append(button);
   return button;
@@ -63,7 +63,7 @@ function showDraft() {
     if (ward.phase === 'draft') return showDraft();
     draft.close();
     status.textContent = cut ? `${crystalLabel(target)} sharpened.` : target ? `${crystalLabel(target)} upgraded to ${target.damage} damage/s.` :
-      `${crystalLabel(ward.inventory.at(-1))} added to inventory.`;
+      `${crystalLabel(ward.crystals.at(-1))} added to inventory.`;
     buildButtons.find(item => !item.disabled)?.focus();
   }
 
@@ -91,7 +91,7 @@ function showDraft() {
 
   function chooseTarget(card) {
     const sharpening = card.id === 'sharpen';
-    const targets = (sharpening ? ward.sharpenTargets : ward.inventory).map(crystal => {
+    const targets = (sharpening ? ward.sharpenTargets : ward.crystals).map(crystal => {
       const button = document.createElement('button');
       const specimen = specimenFor(crystal.element);
       button.style.setProperty('--gem', specimen[1]);
@@ -189,12 +189,13 @@ function updateControls() {
   });
   const selected = ward.towers.get(ui.selected);
   inspectCrystal(armed ?? selected?.crystal);
-  rotate.disabled = lift.disabled = !selected;
+  rotate.disabled = !selected;
+  lift.disabled = !selected || !ward.inventory.includes(null);
   buildButtons.forEach((button, index) => {
     const crystal = ward.inventory[index];
     button.classList.toggle('empty-slot', !crystal);
     button.disabled = !board || !crystal;
-    button.setAttribute('aria-pressed', String(Boolean(crystal && (armed === crystal || crystal.site === ui.selected))));
+    button.setAttribute('aria-pressed', String(Boolean(crystal && armed === crystal)));
     if (!crystal) {
       button.replaceChildren();
       button.removeAttribute('data-element');
@@ -204,7 +205,6 @@ function updateControls() {
       button.dataset.element = crystal.element;
       button.style.setProperty('--gem', specimen[1]);
       button.innerHTML = `${gem(specimen)}<span><span class="slot-element">${elements[crystal.element]} </span>#${crystal.id}</span><b class="quantity">${crystal.upgrades ? '+' + crystal.upgrades : ''}</b>`;
-      button.classList.toggle('socketed', crystal.site !== null);
       button.title = `${crystalLabel(crystal)} · ${crystal.damage} damage/s · ${crystalLocation(crystal)}`;
     }
     button.setAttribute('aria-label', button.title);
@@ -242,11 +242,11 @@ function selectSite(index, focusAction = false) {
   armed = null;
   ui.selected = index;
   armed = ward.towers.get(index)?.crystal ?? null;
-  ui.previewElement = armed?.element ?? ward.inventory.find(crystal => crystal.site === null)?.element;
+  ui.previewElement = armed?.element ?? ward.inventory.find(Boolean)?.element;
   status.textContent = armed ? `${crystalLabel(armed)} · Select an empty pedestal to move` : `${sites[index].name} · Choose a crystal`;
   updateControls();
   if (focusAction) {
-    const action = ward.towers.has(index) ? rotate : buildButtons[ward.inventory.findIndex(crystal => crystal.site === null)];
+    const action = ward.towers.has(index) ? rotate : buildButtons[ward.inventory.findIndex(Boolean)];
     if (action && !action.disabled) action.focus({ preventScroll: true });
   }
 }
@@ -311,8 +311,7 @@ if (board) {
       if (ui.selected >= 0 && !ward.towers.has(ui.selected)) {
         place(ui.selected, crystal);
         rotate.focus({ preventScroll: true });
-      } else if (crystal.site !== null) {
-        selectSite(crystal.site);
+
       } else {
         closeSite();
         armed = crystal;
@@ -336,7 +335,7 @@ if (board) {
     armed = crystal;
     ui.previewElement = crystal.element;
     updateControls();
-    buildButtons[crystal.id - 1].focus({ preventScroll: true });
+    buildButtons[ward.inventory.indexOf(crystal)].focus({ preventScroll: true });
     status.textContent = "Crystal returned to inventory.";
   });
 

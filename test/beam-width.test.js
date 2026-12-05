@@ -93,7 +93,7 @@ test('only the Ember cut keeps burning after its beam rotates away', () => {
     ward.rotate(0);
     ward.update(.75);
     ward.update(.75);
-    assert.equal(enemy.health, cut === 'ember' ? 100 - ward.inventory[0].damage : 100);
+    assert.equal(enemy.health, cut === 'ember' ? 100 - ward.towers.get(0).crystal.damage : 100);
   }
 });
 
@@ -111,7 +111,7 @@ test('Kiln triples only continuous, fully heated contact and starts cold on re-e
   ward.spawned = ward.waveSize;
   const enemy = ward.enemies[0];
   enemy.health = 500;
-  const dps = ward.inventory[0].damage;
+  const dps = ward.towers.get(0).crystal.damage;
   ward.update(1.5);
   assert.equal(enemy.health, 500 - 1.5 * dps);
   assert.equal(enemy.overheated, false);

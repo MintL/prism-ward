@@ -86,7 +86,7 @@ function beamMaterial(color) {
     transparent: true, depthWrite: false,
     uniforms: {
       tint: { value: new THREE.Color(color) }, beamLength: { value: 1 },
-      phase: { value: 0 }, pulse: { value: 0 },
+      phase: { value: 0 },
     },
     vertexShader: `
       varying vec3 localPos;
@@ -98,18 +98,18 @@ function beamMaterial(color) {
       }`,
     fragmentShader: `
       uniform vec3 tint;
-      uniform float beamLength, phase, pulse;
+      uniform float beamLength, phase;
       varying vec3 localPos;
       varying vec3 face;
       void main() {
         float distanceFromMouth = (.5 - localPos.z) * beamLength;
-        float cycle = fract(distanceFromMouth / 2.8 - phase);
-        float crest = exp(-40. * cycle) + .42 * exp(-12. * (1. - cycle));
+        float wave = sin(6.2831853 * (distanceFromMouth / 2.8 - phase));
+        float intensity = 1.15 + .55 * wave;
         float facet = .65 + .35 * max(face.y, 0.);
         float edge = smoothstep(.32, .50, abs(localPos.x));
-        vec3 light = tint * facet * (1.15 + .35 * pulse + .68 * edge);
-        light += (tint + vec3(.55)) * (crest + exp(-6. * distanceFromMouth));
-        gl_FragColor = vec4(light, .60 + .10 * pulse + .10 * edge + .12 * crest);
+        vec3 light = tint * facet * intensity * (1. + .55 * edge);
+        light += (tint + vec3(.55)) * exp(-6. * distanceFromMouth);
+        gl_FragColor = vec4(light, .64 + .10 * edge);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -400,7 +400,6 @@ export function createBoard(container, onViewChange) {
       }
 
       const pulse = animateCrystal(view.crystal, time + index * .57, visual.crystal.emissiveIntensity);
-      view.beam.material.uniforms.pulse.value = pulse;
       view.beam.material.uniforms.phase.value = reducedMotion ? 0 : time * .48 + index * .2;
       view.emitterLight.intensity = 2.1 + .6 * pulse;
       const angle = -tower.facing * Math.PI / 2;

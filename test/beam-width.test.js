@@ -4,6 +4,8 @@ import { Ward, roadCells, cellKey } from '../src/ward.js';
 
 test('Fire damages every construct in covered cells, including the outer margins', () => {
   const ward = new Ward();
+  while (ward.openingPicks) ward.chooseReward(ward.offer[0].id);
+  ward.inventory = { fire: 1, water: 1 };
   ward.build(0, 'fire');
   ward.toggleWave();
   ward.update(.01);
@@ -16,6 +18,8 @@ test('Fire damages every construct in covered cells, including the outer margins
 
 test('the entire crossing cell soaks and bursts once per entry', () => {
   const ward = new Ward();
+  while (ward.openingPicks) ward.chooseReward(ward.offer[0].id);
+  ward.inventory = { fire: 1, water: 1 };
   ward.build(0, 'fire');
   ward.build(3, 'water');
   ward.toggleWave();
@@ -42,6 +46,8 @@ test('groups move laterally, round the bend and reach the core on the paved road
     return seed / 2**32;
   });
   const ward = new Ward();
+  while (ward.openingPicks) ward.chooseReward(ward.offer[0].id);
+  ward.inventory = { fire: 1, water: 1 };
   ward.toggleWave();
   ward.core = ward.waveSize + 1;
   let breaches = 0, largestGroup = 0;
@@ -69,5 +75,5 @@ test('groups move laterally, round the bend and reach the core on the paved road
   assert.ok(drifted && roundedBend);
   assert.equal(largestGroup, 3);
   assert.equal(breaches, ward.waveSize);
-  assert.equal(ward.phase, 'intermission');
+  assert.equal(ward.phase, 'draft');
 });

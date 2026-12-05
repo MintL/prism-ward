@@ -52,11 +52,46 @@ const readyHint = status.textContent;
 let board;
 let ward = new Ward();
 
+const draft = document.querySelector('#draft');
+const choices = document.querySelector('#draft-options');
+draft.addEventListener('cancel', event => event.preventDefault());
+
+function showDraft() {
+  const opening = ward.openingPicks > 0;
+  document.querySelector('#draft-stage').textContent = opening
+    ? `Opening draft · Pick ${3 - ward.openingPicks} of 2` : `Wave ${ward.waveIndex + 1} cleared`;
+  document.querySelector('#draft-title').textContent = opening ? 'Choose a starting crystal' : 'Choose a wave reward';
+  const cards = ward.offer.map(card => {
+    const button = document.createElement('button');
+    const element = card.crystal ?? card.stat;
+    const specimen = specimens.find(([name]) => name === elements[element]);
+    const effect = card.stat === 'steam' ? `Steam Burst deals +${card.bonus} damage at Fire–Water crossings.`
+      : `All ${elements[card.stat]} beams deal +${card.bonus} damage per second.`;
+    button.style.setProperty('--gem', specimen[1]);
+    button.innerHTML = `${gem(specimen)}<strong>${card.name}</strong><span>${card.crystal ? '+1 ' + elements[element] + ' crystal' : 'Upgrade owned crystals'}</span><small>${effect}</small>`;
+    button.addEventListener('click', () => {
+      if (!ward.chooseReward(card.id)) return;
+      updateControls();
+      updateScore();
+      if (ward.phase === 'draft') showDraft();
+      else {
+        draft.close();
+        status.textContent = `${card.name} acquired. Position your crystals for wave ${ward.waveIndex + 1}.`;
+        buildButtons.find(item => !item.disabled)?.focus();
+      }
+    });
+    return button;
+  });
+  choices.replaceChildren(...cards);
+  if (!draft.open) draft.showModal();
+  cards[0].focus();
+}
+
 const phaseLabels = {
+  draft: ['Drafting', 'Choose a reward'],
   ready: ['Ready', 'Start wave'],
   running: ['Active', 'Pause wave'],
   paused: ['Paused', 'Resume wave'],
-  intermission: ['Cleared', 'Next wave'],
   won: ['Defended', 'Play again'],
   lost: ['Lost', 'Retry run'],
 };
@@ -105,7 +140,7 @@ function updateControls() {
     const { element } = button.dataset;
     const remaining = ward.inventory[element];
     button.querySelector('.quantity').textContent = `×${remaining}`;
-    button.title = `${elements[element]} crystal · ${remaining} available`;
+    button.title = `${elements[element]} crystal · ${remaining} available · ${ward.damage[element]} damage/s · Steam Burst ${ward.damage.steam}`;
     button.setAttribute('aria-label', button.title);
     button.disabled = !board || remaining === 0;
     button.setAttribute('aria-pressed', String(armed === element));
@@ -171,7 +206,7 @@ function updateScore() {
   const [state, action] = phaseLabels[ward.phase];
   waveNumber.textContent = `Wave ${ward.waveIndex + 1} of ${waveCount}`;
   phase.textContent = state;
-  wave.querySelector('span').textContent = ward.phase === 'intermission' ? `${action} · ${Math.ceil(ward.countdown)}s` : action;
+  wave.querySelector('span').textContent = action;
   wave.querySelector('i').innerHTML = icon(ward.phase === 'running' ? 'pause' : 'play');
 }
 
@@ -243,7 +278,7 @@ if (board) {
     board.zoomBy(1 / Math.SQRT2);
   });
   window.addEventListener('keydown', (event) => {
-    if (tree.open) return;
+    if (tree.open || draft.open) return;
     if (event.key === 'Escape' && (ui.selected >= 0 || armed)) {
       event.preventDefault();
       closeSite(true);
@@ -253,18 +288,22 @@ if (board) {
   });
 
   wave.addEventListener('click', () => {
+    if (ward.phase === 'won' || ward.phase === 'lost') return restartLevel();
     ward.toggleWave();
     status.textContent = ward.phase === 'paused' ? 'Wave paused.' : 'The constructs are approaching the core.';
     updateScore();
   });
-  reset.addEventListener('click', () => {
+  function restartLevel() {
     closeSite();
     ward = new Ward();
     ui.hovered = -1;
     status.textContent = readyHint;
     updateControls();
     updateScore();
-  });
+    showDraft();
+  }
+  reset.addEventListener('click', restartLevel);
+  showDraft();
 
   let previous = performance.now();
   let elapsed = 0;
@@ -274,18 +313,24 @@ if (board) {
     const dt = Math.min(frameSeconds, 0.06);
     previous = now;
     elapsed += dt;
-    const secondsBefore = Math.ceil(ward.countdown);
     const before = [ward.phase, ward.core, ward.banished];
-    const events = ward.update(ward.phase === 'intermission' ? frameSeconds : dt);
-    if (before[0] !== ward.phase || before[1] !== ward.core || before[2] !== ward.banished || secondsBefore !== Math.ceil(ward.countdown)) updateScore();
+    const events = ward.update(dt);
+    if (before[0] !== ward.phase || before[1] !== ward.core || before[2] !== ward.banished) updateScore();
     if (before[0] !== ward.phase) {
       const messages = {
-        intermission: `Wave ${ward.waveIndex + 1} cleared. Position your crystals or send the next wave now.`,
+        draft: `Wave ${ward.waveIndex + 1} cleared. Choose a reward.`,
         running: `Wave ${ward.waveIndex + 1} is approaching the core.`,
         won: 'All three waves cleared. The core is defended.',
         lost: 'The core has fallen.',
       };
       status.textContent = messages[ward.phase];
+      if (ward.phase === 'draft') {
+        armed = null;
+        ui.selected = -1;
+        ui.previewRotation = false;
+        updateControls();
+        showDraft();
+      }
     }
     board.draw(ward, ui, events, dt, elapsed);
     requestAnimationFrame(frame);

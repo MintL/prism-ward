@@ -73,3 +73,12 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
 @media(max-width:440px){.modify .shelf-heading{display:none}#wave{white-space:nowrap;font-size:13px}}
 
 .view-controls button[aria-pressed=true]{background:#354362;color:#ecdeff;border-color:#aaa4ce}
+
+#draft{width:min(600px,94vw);max-height:92svh;padding:20px}
+#draft h2{margin:5px 0 16px;font:normal 26px Georgia,serif;letter-spacing:0;text-transform:none;color:#eff4fc}
+#draft-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#draft-options button{display:grid;align-content:start;justify-items:start;gap:6px;padding:12px;text-align:left;background:linear-gradient(145deg,#304357,#192635);border:1px solid color-mix(in srgb,var(--gem) 45%,#344253);border-radius:4px}
+#draft-options strong{font:normal 19px Georgia,serif}
+#draft-options span{color:var(--gem);font-size:12px}
+#draft-options small{color:#d2dde6;line-height:1.4}
+@media(max-width:540px){#draft-options{grid-template-columns:1fr}#draft-options button{grid-template-columns:28px 1fr;gap:3px 8px}#draft-options .gem{grid-row:span 3}#draft-options small{grid-column:2}}

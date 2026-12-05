@@ -9,6 +9,7 @@ test('no two build sites can fire along the same line', () => {
 
 test('each Fire and Water crossing follows its towers through placement, removal and rotation', () => {
   const ward = new Ward();
+  ward.inventory = { fire: 2, water: 2 };
   assert.ok(ward.build(1, 'water'));
   assert.ok(ward.build(3, 'water'));
   const tiles = ['-1,1', '2,1'];
@@ -25,6 +26,7 @@ test('each Fire and Water crossing follows its towers through placement, removal
 
 test('each element has two crystals that can be lifted and socketed again', () => {
   const ward = new Ward();
+  ward.inventory = { fire: 2, water: 2 };
   for (const element of ['fire', 'water']) {
     assert.equal(ward.inventory[element], 2);
     assert.ok(ward.build(0, element));

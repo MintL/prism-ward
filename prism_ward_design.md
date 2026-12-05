@@ -14,7 +14,7 @@ Build the first board as a foundry intake yard. Run its paved service road from 
 
 Enemies arrive in groups of one to three, staggered across the width and depth of the intake. All constructs walk at the same steady pace. Their paths drift laterally and round the bend within the road on the way to the core.
 
-The intake yard starts with an empty pedestal at every build site. The crystal inventory holds two Fire crystals and two Water crystals. Socketing a crystal activates its beam. Lifting it returns it to inventory and leaves the pedestal available for another crystal.
+The intake yard starts with an empty pedestal at every build site. Each level starts with an empty inventory and two opening drafts. Each pick grants a crystal and a level-long cut effect. After each non-final wave, choose one of three rewards before preparing the next wave. Every offer includes direct beam damage for an owned element, counting both stored and socketed crystals. On the first pick, the damage option supplies its own crystal. Crystals and cut effects reset with the level. Socketing a crystal activates its beam. Lifting it returns it to inventory and leaves the pedestal available for another crystal.
 
 Draw each beam half a square wide so the road edges remain visible. Every enemy occupying a covered cell receives the beam’s elemental effect. Entering a crossing cell triggers its reaction.
 

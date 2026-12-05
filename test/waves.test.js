@@ -1,40 +1,63 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Ward, coreCapacity } from '../src/ward.js';
+import { Ward } from '../src/ward.js';
 
-test('early send and countdown advance one wave each and preserve the ward', () => {
-  const ward = new Ward();
-  ward.build(0, 'fire');
-  ward.toggleWave();
-  ward.core--;
-  const sizes = [];
-  for (let index = 0; index < 3; index++) {
-    assert.equal(ward.waveIndex, index);
-    assert.equal(ward.phase, 'running');
-    sizes.push(ward.waveSize);
+test('two opening picks, one reward between waves, and a fresh level inventory', () => {
+  for (const element of ['fire', 'water']) {
+    const ward = new Ward();
+    assert.deepEqual(ward.inventory, { fire: 0, water: 0 });
+    for (let pick = 0; pick < 2; pick++) {
+      assert.equal(ward.openingPicks, 2 - pick);
+      ward.toggleWave();
+      assert.equal(ward.phase, 'draft');
+      assert.equal(new Set(ward.offer.map(card => card.id)).size, 3);
+      assert.ok(ward.offer.every(card => card.crystal));
+      assert.ok(ward.offer.some(card => pick ? card.stat === element : card.stat === card.crystal));
+      assert.ok(ward.chooseReward(ward.offer.find(card => card.crystal === element).id));
+    }
+    assert.equal(ward.inventory[element], 2);
+    ward.build(0, element);
+    ward.build(1, element);
+    assert.equal(ward.chooseReward('ember'), false);
 
-    // Resolve the last enemy to exercise the normal end-of-wave transition.
-    ward.update(0);
-    ward.spawned = ward.waveSize;
-    for (const enemy of ward.enemies) enemy.health = 0;
-    ward.update(0);
-    if (index === 2) break;
-
-    assert.equal(ward.phase, 'intermission');
-    const duration = ward.countdown;
-    ward.update(duration / 2);
-    assert.equal(ward.countdown, duration / 2);
-    if (index === 0) ward.toggleWave();
-    else ward.update(ward.countdown);
-    assert.equal(ward.core, coreCapacity - 1);
-    assert.equal(ward.towers.get(0).element, 'fire');
-    assert.equal(ward.banished, 0);
+    for (let wave = 0; wave < 3; wave++) {
+      assert.equal(ward.waveIndex, wave);
+      assert.equal(ward.phase, 'ready');
+      ward.toggleWave();
+      ward.update(0);
+      ward.spawned = ward.waveSize;
+      for (const enemy of ward.enemies) enemy.health = 0;
+      ward.update(0);
+      if (wave === 2) break;
+      ward.update(120);
+      ward.toggleWave();
+      assert.equal(ward.phase, 'draft');
+      assert.equal(new Set(ward.offer.map(card => card.id)).size, 3);
+      assert.equal(ward.chooseReward('unknown'), false);
+      const oldDamage = ward.damage[element];
+      assert.ok(ward.chooseReward(ward.offer.find(card => card.stat === element).id));
+      assert.ok(ward.damage[element] > oldDamage);
+      assert.equal(ward.towers.size, 2);
+    }
+    assert.equal(ward.phase, 'won');
+    const fresh = new Ward();
+    assert.deepEqual(fresh.inventory, { fire: 0, water: 0 });
+    assert.equal(fresh.towers.size, 0);
+    assert.equal(fresh.openingPicks, 2);
+    assert.ok(fresh.damage[element] < ward.damage[element]);
   }
-  assert.ok(sizes[0] < sizes[1] && sizes[1] < sizes[2]);
-  assert.equal(ward.phase, 'won');
-  ward.update(60);
-  assert.equal(ward.phase, 'won');
+});
+
+test('a Water-only opening can draft direct beam damage and apply it without a crossing', () => {
+  const ward = new Ward();
+  ward.chooseReward(ward.offer.find(card => card.crystal === 'water').id);
+  assert.ok(ward.chooseReward('scald'));
+  ward.build(0, 'water');
   ward.toggleWave();
-  assert.equal(ward.waveIndex, 0);
-  assert.equal(ward.core, coreCapacity);
+  ward.update(0);
+  const target = ward.enemies[0];
+  const before = target.health;
+  ward.update(.25);
+  assert.equal(ward.crossings.size, 0);
+  assert.equal(before - target.health, ward.damage.water * .25);
 });

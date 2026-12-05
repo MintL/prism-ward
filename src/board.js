@@ -202,16 +202,14 @@ export function createBoard(container, onViewChange) {
   const maxZoom = 3;
   let panX = 0;
   let panY = 0;
-  const ambient = new THREE.HemisphereLight('#d5e4f6', '#434557', 1.38);
-  const keyLight = new THREE.DirectionalLight('#f3f5ff', 2.35);
-  keyLight.position.set(-5.4, 11, -3);
+  const ambient = new THREE.HemisphereLight('#d3eaff', '#bfab8c', 1.85);
+  const keyLight = new THREE.DirectionalLight('#fff0d4', 3.15);
+  keyLight.position.set(-6, 10, 4);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.setScalar(touch ? 512 : 1024);
   Object.assign(keyLight.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 0.25, far: 26 });
   keyLight.shadow.normalBias = 0.036;
-  const rim = new THREE.DirectionalLight('#a2c6d6', 1.25);
-  rim.position.set(3, 4, -7);
-  scene.add(ambient, keyLight, rim);
+  scene.add(ambient, keyLight);
 
   makeFoundry(scene);
   const core = makeCore(scene);

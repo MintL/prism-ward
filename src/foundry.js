@@ -28,8 +28,8 @@ function castingTexture() {
 }
 
 export function makeFoundry(scene) {
-  const iron = '#344051', steel = '#556b7c', copper = '#477873';
-  const soot = '#252c39', brick = '#504956', rail = '#85a4ab';
+  const iron = '#53636a', steel = '#70878b', copper = '#57958a';
+  const soot = '#343b42', brick = '#a36e58', rail = '#b0b6a7';
   const cube = new THREE.BoxGeometry();
   const drum = new THREE.CylinderGeometry(.5, .5, 1, 24);
   const shoulder = new THREE.CylinderGeometry(.30, .5, 1, 24);
@@ -52,24 +52,24 @@ export function makeFoundry(scene) {
 
   // The casting trench continues underneath the access bridge and out of view.
   slab(soot, 0, -2.35, 0, 140, .3, 140);
-  for (const x of [-35.35, 35.35]) slab('#343e4f', x, -1.12, 0, 69.3, 2.15, 110);
+  for (const x of [-35.35, 35.35]) slab('#77776f', x, -1.12, 0, 69.3, 2.15, 110);
   for (const x of [-.49, .24]) {
     cylinder(copper, x, -1.22, 0, .26, 44, .26, Math.PI/2);
     for (let z = -18; z < 20; z += 1.65) cylinder(steel, x, -1.22, z, .33, .09, .33, Math.PI/2);
   }
   for (let z = -15; z <= 15; z += 1.8) slab(iron, 0, -.77, z, 1.45, .16, .15);
 
-  const paving = ['#495668', '#465263', '#4d596a'];
+  const paving = ['#929384', '#909183', '#969688'];
   for (let x = -12; x <= 12; x++) {
     for (let z = -11; z <= 11; z++) {
       const road = roadCells.has(cellKey(x,z));
       if (x === 0 && !road) continue;
-      const color = road ? '#93a1b7' : paving[Math.abs(x*5 + z*7) % paving.length];
+      const color = road ? '#c7bfaa' : paving[Math.abs(x*5 + z*7) % paving.length];
       slab(color, x, -.095, z, .993, .21, .99);
       if (!road) continue;
       for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
         if (roadCells.has(cellKey(x+dx,z+dz))) continue;
-        slab('#566679', x + .453*dx, .012, z + .453*dz, dx ? .035 : .92, .004, dz ? .035 : .92);
+        slab('#666e68', x + .453*dx, .012, z + .453*dz, dx ? .035 : .92, .004, dz ? .035 : .92);
       }
     }
   }
@@ -91,7 +91,7 @@ export function makeFoundry(scene) {
   slab('#dc773c',gx,.25,gz+.37,.85,.39,.025,0,0,0,hot);
   for (let i=-3;i<=3;i++) slab(iron,gx+i*.135,.27,gz+.40,.055,.5,.08);
   for (const side of [-1,1]) {
-    slab('#655a69',gx+.68*side,.36,gz+.29,.31,.76,.35);
+    slab('#b58368',gx+.68*side,.36,gz+.29,.31,.76,.35);
     slab(steel,gx+.68*side,.72,gz+.29,.35,.1,.4);
   }
   slab(iron,gx,.83,gz,1.72,.16,1.3);
@@ -108,9 +108,9 @@ export function makeFoundry(scene) {
     cylinder(soot,x,.14,z,r*2.35,.28,r*2.35);
     cylinder(copper,x,h/2+.24,z,r*2,h,r*2);
     for (const y of [.29,h*.52+.24,h+.21]) cylinder(iron,x,y,z,r*2.09,.09,r*2.09);
-    part(shoulder,'#547575',x,h+.43,z,r*2,.4,r*2);
+    part(shoulder,'#699f91',x,h+.43,z,r*2,.4,r*2);
     cylinder(soot,x,h+.68,z,r*.95,.18,r*.95);
-    cylinder('#739490',x,h+.79,z,r*.82,.06,r*.82);
+    cylinder('#8cb0a5',x,h+.79,z,r*.82,.06,r*.82);
     cylinder('#252c37',x,h+.825,z,r*.63,.018,r*.63);
     for (const dx of [-.12,.12]) slab(rail,x+dx,h*.5+.26,z+r+.04,.033,h,.035);
     for (let y=.33;y<h+.25;y+=.17) slab(steel,x,y,z+r+.055,.27,.028,.04);

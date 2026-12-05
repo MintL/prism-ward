@@ -576,6 +576,14 @@ export function createBoard(container, onViewChange) {
   return {
     canvas: renderer.domElement,
     setNightLighting,
+    get view() { return { panX, panY, zoom: camera.zoom }; },
+    restoreView(view) {
+      if (!view || ![view.panX, view.panY, view.zoom].every(Number.isFinite)) return;
+      panX = view.panX;
+      panY = view.panY;
+      camera.zoom = THREE.MathUtils.clamp(view.zoom, minZoom, maxZoom);
+      applyView();
+    },
     siteAt,
     sitePosition,
     zoomBy,

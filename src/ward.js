@@ -188,6 +188,76 @@ export class Ward {
     this.dealDraft();
   }
 
+  snapshot() {
+    return {
+      phase: this.phase, waveIndex: this.waveIndex, openingPicks: this.openingPicks,
+      core: this.core, banished: this.banished, spawned: this.spawned, spawnIn: this.spawnIn,
+      offer: this.offer.map(card => card.id),
+      crystals: this.crystals.map(({ id, element, cut, upgrades, damage, site }) => ({
+        id, element, cut: cut?.id ?? null, upgrades, damage, site,
+        position: site === null ? this.inventory.findIndex(item => item?.id === id) : this.towers.get(site).facing,
+      })),
+      enemies: this.enemies.map(enemy => ({
+        ...enemy,
+        embers: Array.from(enemy.embers ?? [], ([crystal, remaining]) => [crystal.id, remaining]),
+        heat: [...this.towers].filter(([, tower]) => tower.heat?.has(enemy))
+          .map(([site, tower]) => [site, tower.heat.get(enemy)]),
+      })),
+    };
+  }
+
+  static restore(data) {
+    const ward = new Ward();
+    const integer = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
+    function requireValid(condition) {
+      if (!condition) throw new Error('Invalid ward save');
+    }
+    requireValid(['draft', 'ready', 'running', 'paused', 'won', 'lost'].includes(data.phase));
+    requireValid(integer(data.waveIndex, 0, waveCount - 1) && integer(data.openingPicks, 0, 2));
+    requireValid(integer(data.core, 0, coreCapacity) && Number.isFinite(data.spawnIn));
+    for (const key of ['spawned', 'banished']) requireValid(integer(data[key], 0, waves[data.waveIndex].count));
+    for (const key of ['phase', 'waveIndex', 'openingPicks', 'core', 'banished', 'spawned', 'spawnIn']) {
+      ward[key] = data[key];
+    }
+    const cards = [...pickups, veiled, upgrade, sharpen];
+    ward.offer = data.offer.map(id => cards.find(card => card.id === id));
+    requireValid(ward.offer.every(Boolean) && ward.offer.length === (ward.phase === 'draft' ? 3 : 0));
+    for (const { id, element, cut, upgrades, damage, site, position } of data.crystals) {
+      const pickup = pickups.find(card => card.crystal === element);
+      requireValid(pickup && id === ward.crystals.length + 1 && Number.isFinite(damage) && Number.isInteger(upgrades));
+      const crystal = { id, element, name: pickup.name, upgrades, damage, site, cut: null };
+      if (cut !== null) {
+        crystal.cut = cuts[element].find(option => option.id === cut);
+        requireValid(crystal.cut);
+      }
+      ward.crystals.push(crystal);
+      if (site === null) {
+        requireValid(integer(position, 0, inventorySize - 1) && !ward.inventory[position]);
+        ward.inventory[position] = crystal;
+      } else {
+        requireValid(integer(site, 0, sites.length - 1) && !ward.towers.has(site) && integer(position, 0, 3));
+        ward.aim(site, position, crystal);
+      }
+    }
+    ward.enemies = data.enemies.map(({ embers, heat, ...enemy }) => {
+      requireValid(Array.isArray(enemy.path) && integer(enemy.waypoint, 0, enemy.path.length));
+      requireValid(enemy.path.every(point => Number.isFinite(point.x) && Number.isFinite(point.z)));
+      requireValid(['x', 'z', 'health', 'distance', 'maxHealth', 'facing', 'wetFor'].every(key => Number.isFinite(enemy[key])));
+      enemy.embers = new Map(embers.map(([id, remaining]) => {
+        const crystal = ward.crystals.find(item => item.id === id);
+        requireValid(crystal && Number.isFinite(remaining));
+        return [crystal, remaining];
+      }));
+      for (const [site, seconds] of heat) {
+        const tower = ward.towers.get(site);
+        requireValid(tower && Number.isFinite(seconds));
+        (tower.heat ??= new WeakMap()).set(enemy, seconds);
+      }
+      return enemy;
+    });
+    return ward;
+  }
+
   get sharpenTargets() {
     return this.crystals.filter(crystal => !crystal.cut);
   }

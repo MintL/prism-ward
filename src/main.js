@@ -43,7 +43,37 @@ const status = document.querySelector('#status');
 const ui = { selected: -1, hovered: -1, previewRotation: false, previewElement: 'fire' };
 const readyHint = status.textContent;
 let board;
-let ward = new Ward();
+const saveKey = 'prism-ward.run';
+let session;
+let ward;
+try {
+  const saved = JSON.parse(localStorage.getItem(saveKey));
+  if (saved?.version === 1) {
+    ward = Ward.restore(saved.ward);
+    session = saved;
+  }
+} catch (error) {
+  console.warn('Could not load the saved ward.', error);
+}
+ward ??= new Ward();
+let draftStep = null;
+let storageWarningShown = false;
+
+function saveRun() {
+  if (!board) return;
+  try {
+    localStorage.setItem(saveKey, JSON.stringify({
+      version: 1, ward: ward.snapshot(), view: board.view,
+      night: lighting.getAttribute('aria-pressed') === 'true',
+      selected: ui.selected, armed: armed?.id, previewElement: ui.previewElement,
+      status: status.textContent, draftStep, researchOpen: tree.open,
+      researchTab: tree.querySelector('[aria-selected="true"]')?.dataset.path,
+    }));
+  } catch (error) {
+    if (!storageWarningShown) console.warn('Could not save this ward.', error);
+    storageWarningShown = true;
+  }
+}
 
 const details = document.querySelector('#crystal-details');
 const beamEffects = { fire: 'Burns enemies in the beam.', water: 'Soaks enemies in the beam.' };
@@ -51,7 +81,8 @@ const draft = document.querySelector('#draft');
 const choices = document.querySelector('#draft-options');
 draft.addEventListener('cancel', event => event.preventDefault());
 
-function showDraft() {
+function showDraft(step = null) {
+  draftStep = null;
   const opening = ward.openingPicks > 0;
   document.querySelector('#draft-stage').textContent = opening
     ? `Opening draft · Pick ${3 - ward.openingPicks} of 2` : `Wave ${ward.waveIndex + 1} cleared`;
@@ -61,6 +92,7 @@ function showDraft() {
     updateControls();
     updateScore();
     if (ward.phase === 'draft') return showDraft();
+    draftStep = null;
     draft.close();
     status.textContent = cut ? `${crystalLabel(target)} sharpened.` : target ? `${crystalLabel(target)} upgraded to ${target.damage} damage/s.` :
       `${crystalLabel(ward.crystals.at(-1))} added to inventory.`;
@@ -78,6 +110,7 @@ function showDraft() {
   }
 
   function chooseCut(card, crystal) {
+    draftStep = { card: card.id, crystal: crystal.id };
     const buttons = cuts[crystal.element].map(cut => {
       const button = document.createElement('button');
       const specimen = specimenFor(crystal.element);
@@ -90,6 +123,7 @@ function showDraft() {
   }
 
   function chooseTarget(card) {
+    draftStep = { card: card.id };
     const sharpening = card.id === 'sharpen';
     const targets = (sharpening ? ward.sharpenTargets : ward.crystals).map(crystal => {
       const button = document.createElement('button');
@@ -126,6 +160,12 @@ function showDraft() {
   choices.replaceChildren(...cards);
   if (!draft.open) draft.showModal();
   cards[0].focus();
+  const card = ward.offer.find(option => option.id === step?.card);
+  if (card && ['sharpen', 'upgrade'].includes(card.id)) {
+    const crystal = ward.sharpenTargets.find(item => item.id === step.crystal);
+    if (crystal && card.id === 'sharpen') chooseCut(card, crystal);
+    else chooseTarget(card);
+  }
 }
 
 const phaseLabels = {
@@ -378,7 +418,28 @@ if (board) {
     showDraft();
   }
   reset.addEventListener('click', restartLevel);
-  showDraft();
+  if (session) {
+    board.restoreView(session.view);
+    board.setNightLighting(session.night === true);
+    lighting.setAttribute('aria-pressed', String(session.night === true));
+    ui.selected = Number.isInteger(session.selected) && sites[session.selected] ? session.selected : -1;
+    armed = ward.crystals.find(crystal => crystal.id === session.armed) ?? null;
+    ui.previewElement = Object.hasOwn(elements, session.previewElement) ? session.previewElement : 'fire';
+    status.textContent = session.status ?? readyHint;
+    [...tree.querySelectorAll('[role="tab"]')].find(tab => tab.dataset.path === session.researchTab)?.click();
+  }
+  if (ward.phase === 'draft') showDraft(session?.draftStep);
+  if (session?.researchOpen) tree.showModal();
+
+  saveRun();
+  document.addEventListener('click', saveRun);
+  window.addEventListener('keydown', saveRun);
+  window.addEventListener('pagehide', saveRun);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) saveRun();
+  });
+  if (import.meta.hot) import.meta.hot.on('vite:beforeFullReload', saveRun);
+  let lastCheckpoint = performance.now();
 
   let previous = performance.now();
   let elapsed = 0;
@@ -406,6 +467,10 @@ if (board) {
         updateControls();
         showDraft();
       }
+    }
+    if (before[0] !== ward.phase || (ward.phase === 'running' && now - lastCheckpoint >= 1000)) {
+      saveRun();
+      lastCheckpoint = now;
     }
     board.draw(ward, ui, events, dt, elapsed);
     requestAnimationFrame(frame);

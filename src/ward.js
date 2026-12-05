@@ -14,6 +14,7 @@ export const sites = [
   { name: 'South spur', x: 2, z: 2, facing: 0 },
 ];
 
+export const beamTiers = 3;
 export const coreCapacity = 5;
 export const towerLimit = 2;
 export const elements = { fire: 'Fire', water: 'Water' };
@@ -34,21 +35,34 @@ const legs = route.slice(1).map((end, index) => {
   const start = route[index];
   return { start, end, length: Math.hypot(end.x - start.x, end.z - start.z) };
 });
-const routeLength = legs.reduce((length, leg) => length + leg.length, 0);
 
-function routePosition(distance) {
-  for (const { start, end, length } of legs) {
+// Offset each leg to the same side of travel. At a right-angle bend the
+// two offsets meet at a shared corner, keeping each file continuous.
+function enemyPath(offset) {
+  const normals = legs.map(({ start, end, length }) => ({
+    x: (start.z - end.z) / length, z: (end.x - start.x) / length,
+  }));
+  return route.map((point, i) => {
+    const incoming = normals[i - 1], outgoing = normals[i];
+    return {
+      x: point.x + offset * ((incoming?.x ?? 0) + (outgoing?.x ?? 0)),
+      z: point.z + offset * ((incoming?.z ?? 0) + (outgoing?.z ?? 0)),
+    };
+  });
+}
+
+function routePosition(path, distance) {
+  for (let i = 1; i < path.length; i++) {
+    const start = path[i - 1], end = path[i];
+    const dx = end.x - start.x, dz = end.z - start.z;
+    const length = Math.hypot(dx, dz);
     if (distance < length) {
-      const progress = distance / length;
-      return {
-        x: start.x + (end.x - start.x) * progress,
-        z: start.z + (end.z - start.z) * progress,
-        facing: Math.atan2(end.x - start.x, end.z - start.z),
-      };
+      return { x: start.x + dx * distance / length, z: start.z + dz * distance / length,
+        facing: Math.atan2(dx, dz), arrived: false };
     }
     distance -= length;
   }
-  return { ...route.at(-1), facing: Math.PI };
+  return { ...path.at(-1), arrived: true };
 }
 
 export const cellKey = (x, z) => `${x},${z}`;
@@ -66,9 +80,9 @@ export function beamCells(site, facing) {
   return cells;
 }
 
-function makeTower(index, facing, element) {
+function makeTower(index, facing, element, tier = 1) {
   const cells = beamCells(sites[index], facing);
-  return { element, facing, cells, coverage: new Set(cells.map(({ x, z }) => cellKey(x, z))) };
+  return { element, facing, tier, cells, coverage: new Set(cells.map(({ x, z }) => cellKey(x, z))) };
 }
 
 function steamBetween(first, second) {
@@ -76,7 +90,10 @@ function steamBetween(first, second) {
   const firstDirection = directions[first.facing];
   const secondDirection = directions[second.facing];
   if (firstDirection.x * secondDirection.x + firstDirection.z * secondDirection.z !== 0) return [];
-  return first.cells.filter(({ x, z }) => second.coverage.has(cellKey(x, z)));
+  const vertical = firstDirection.z ? first : second;
+  const horizontal = firstDirection.x ? first : second;
+  return first.cells.filter(({ x, z }) => second.coverage.has(cellKey(x, z)))
+    .map(tile => ({ ...tile, width: vertical.tier / beamTiers, depth: horizontal.tier / beamTiers }));
 }
 
 export class Ward {
@@ -96,13 +113,21 @@ export class Ward {
   }
 
   aim(index, facing, element) {
-    this.towers.set(index, makeTower(index, facing, element));
+    this.towers.set(index, makeTower(index, facing, element, this.towers.get(index)?.tier));
     this.updateCrossings();
   }
 
   rotate(index) {
     const tower = this.towers.get(index);
     if (tower) this.aim(index, (tower.facing + 1) % directions.length, tower.element);
+  }
+
+  widen(index) {
+    const tower = this.towers.get(index);
+    if (!tower || tower.tier >= beamTiers) return false;
+    tower.tier++;
+    this.updateCrossings();
+    return true;
   }
 
   remove(index) {
@@ -118,7 +143,7 @@ export class Ward {
 
   previewCrossing(index, facing, element) {
     const other = [...this.towers].find(([site]) => site !== index)?.[1];
-    return steamBetween(makeTower(index, facing, element), other)[0];
+    return steamBetween(makeTower(index, facing, element, this.towers.get(index)?.tier), other)[0];
   }
 
   toggleWave() {
@@ -141,19 +166,19 @@ export class Ward {
     const events = [];
     this.spawnIn -= dt;
     if (this.spawned < waveSize && this.spawnIn <= 0) {
-      const health = wave[this.spawned];
-      this.enemies.push({
-        ...routePosition(0),
-        health,
-        maxHealth: health,
-        distance: 0,
-        heavy: this.spawned >= waveSize / 2,
-        burning: false,
-        wetFor: 0,
-        lastCell: null,
-      });
-      this.spawned += 1;
-      this.spawnIn += spawnInterval;
+      const offsets = [-(.28 + Math.random() * .10), (Math.random() - .5) * .06, .28 + Math.random() * .10];
+      const count = Math.min(waveSize - this.spawned, 1 + Math.floor(Math.random() * offsets.length));
+      for (let i = 0; i < count; i++) {
+        const [offset] = offsets.splice(Math.floor(Math.random() * offsets.length), 1);
+        const path = enemyPath(offset);
+        const health = wave[this.spawned];
+        this.enemies.push({
+          ...routePosition(path, 0), path, health, maxHealth: health, distance: 0,
+          heavy: this.spawned >= waveSize / 2, burning: false, wetFor: 0, lastCrossing: null,
+        });
+        this.spawned++;
+      }
+      this.spawnIn += count * spawnInterval;
     }
 
     const bursts = [];
@@ -163,14 +188,17 @@ export class Ward {
       let inWater = false;
       for (const tower of this.towers.values()) {
         if (!tower.coverage.has(key)) continue;
+        const lateral = directions[tower.facing].x ? enemy.z : enemy.x;
+        if (Math.abs(lateral - Math.round(lateral)) > tower.tier / (2 * beamTiers)) continue;
         if (tower.element === 'fire') hits += 1;
         else inWater = true;
       }
       enemy.burning = hits > 0;
       enemy.health -= hits * fireDamage * dt;
       enemy.wetFor = inWater ? soakDuration : Math.max(0, enemy.wetFor - dt);
-      if (key !== enemy.lastCell && this.crossings.has(key)) bursts.push(this.crossings.get(key));
-      enemy.lastCell = key;
+      const crossing = hits && inWater && this.crossings.has(key) ? key : null;
+      if (crossing && crossing !== enemy.lastCrossing) bursts.push(this.crossings.get(key));
+      enemy.lastCrossing = crossing;
     }
 
     for (const { x, z } of bursts) {
@@ -188,8 +216,8 @@ export class Ward {
       }
 
       enemy.distance += (enemy.heavy ? 1.04 : 0.94) * dt;
-      Object.assign(enemy, routePosition(enemy.distance));
-      if (enemy.distance >= routeLength) {
+      Object.assign(enemy, routePosition(enemy.path, enemy.distance));
+      if (enemy.arrived) {
         if (this.core > 0) {
           this.core -= 1;
           events.push({ type: 'breached', x: enemy.x, z: enemy.z });

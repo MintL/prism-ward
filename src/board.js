@@ -1,6 +1,6 @@
 import { makeFoundry } from './foundry.js';
 import * as THREE from 'three';
-import { beamCells, bounds, cellKey, directions, route, sites, towerLimit } from './ward.js';
+import { beamCells, beamTiers, bounds, cellKey, directions, route, sites, towerLimit } from './ward.js';
 
 const stone = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, ...options });
 const flat = (color, options = {}) => new THREE.MeshBasicMaterial({ color, ...options });
@@ -57,7 +57,7 @@ const enemyBand = stone('#493e33');
 const eyes = flat('#ffdbcc');
 const barTrack = flat('#291f30');
 const healthBar = flat('#ff9f9e');
-const floorBeam = flat('#ff6d21', { transparent: true, opacity: 0.24, depthWrite: false, blending: THREE.AdditiveBlending });
+const floorBeam = flat('#ff6d21', { transparent: true, opacity: 0.38, depthWrite: false });
 const beamMiddle = flat('#ff6d21', { transparent: true, opacity: 0.8, depthWrite: false });
 const beamCore = flat('#fff0af');
 const towerVisuals = {
@@ -66,7 +66,7 @@ const towerVisuals = {
     crystal: waterCrystal,
     nozzle: drop,
     beam: [
-      flat('#47bbdd', { transparent: true, opacity: 0.29, depthWrite: false, blending: THREE.AdditiveBlending }),
+      flat('#47bbdd', { transparent: true, opacity: 0.38, depthWrite: false }),
       flat('#3caaca', { transparent: true, opacity: 0.82, depthWrite: false }),
       flat('#c4f4ff'),
     ],
@@ -129,9 +129,9 @@ function makeSite(scene, site) {
 
   const beam = new THREE.Group();
   scene.add(beam);
-  block(beam, floorBeam, 0, 0.027, 0, 0.44, 0.006, 1);
-  block(beam, beamMiddle, 0, 0.105, 0, 0.09, 0.075, 1);
-  block(beam, beamCore, 0, 0.13, 0, 0.026, 0.028, 1);
+  block(beam, floorBeam, 0, 0.027, 0, 1, 0.006, 1);
+  block(beam, beamMiddle, 0, 0.105, 0, 0.24, 0.045, 1);
+  block(beam, beamCore, 0, 0.13, 0, 0.075, 0.028, 1);
   beam.visible = false;
   return { root, outline, plus, tower, rotor, crystal, nozzle, beam, facing: undefined };
 }
@@ -139,20 +139,20 @@ function makeSite(scene, site) {
 function makeCrossingMarker(scene, preview) {
   const marker = new THREE.Group();
   scene.add(marker);
-  const edge = mesh(marker, ring, steamColor, 0, 0.153, 0);
-  edge.scale.setScalar(0.39);
-  const inner = mesh(marker, ring, steamColor, 0, 0.16, 0);
-  inner.scale.setScalar(0.25);
-  if (!preview) {
-    const disc = new THREE.CircleGeometry(0.37, 24).rotateX(-Math.PI / 2);
-    mesh(marker, disc, steamPlate, 0, 0.151, 0);
+  for (const side of [-.5, .5]) {
+    block(marker, steamColor, side, .153, 0, .035, .006, 1);
+    block(marker, steamColor, 0, .153, side, 1, .006, .035);
   }
+  if (!preview) block(marker, steamPlate, 0, .151, 0, 1, .004, 1);
+  const center = mesh(marker, ring, steamColor, 0, .16, 0);
+  center.scale.setScalar(.28);
   marker.visible = false;
   return marker;
 }
 
 function makeEnemy(scene) {
   const root = new THREE.Group();
+  root.scale.setScalar(.53);
   const model = new THREE.Group();
   root.add(model);
   scene.add(root);
@@ -245,7 +245,7 @@ export function createBoard(container, onViewChange) {
     const { clientWidth: width, clientHeight: height } = container;
     if (!width || !height) return;
     const aspect = width / height;
-    const halfHeight = Math.max(4.35, 6.65 / aspect);
+    const halfHeight = Math.max(3.72, 5.86 / aspect);
     camera.left = -halfHeight * aspect;
     camera.right = halfHeight * aspect;
     camera.top = halfHeight;
@@ -330,7 +330,7 @@ export function createBoard(container, onViewChange) {
       const center = 0.5 + tower.cells.length / 2;
       view.beam.position.set(x + direction.x * center, 0, z + direction.z * center);
       view.beam.rotation.y = angle;
-      view.beam.scale.z = tower.cells.length;
+      view.beam.scale.set(tower.tier / beamTiers, 1, tower.cells.length);
     });
 
     const rotating = ui.previewRotation && ward.towers.has(ui.selected);
@@ -345,6 +345,8 @@ export function createBoard(container, onViewChange) {
       const tile = preview[index];
       marker.visible = Boolean(tile);
       if (tile) {
+        const width = (existing?.tier ?? 1) / beamTiers;
+        marker.scale.set(directions[facing].x ? .96 : width, .006, directions[facing].z ? .96 : width);
         marker.material = towerVisuals[element].preview;
         marker.position.set(tile.x, 0.037, tile.z);
       }
@@ -353,8 +355,14 @@ export function createBoard(container, onViewChange) {
     const potential = canPreview ? ward.previewCrossing(previewSite, facing, element) : undefined;
     activeCrossing.visible = Boolean(active);
     previewCrossing.visible = Boolean(potential && !ward.crossings.has(cellKey(potential.x, potential.z)));
-    if (active) activeCrossing.position.set(active.x, 0, active.z);
-    if (potential) previewCrossing.position.set(potential.x, 0, potential.z);
+    if (active) {
+      activeCrossing.position.set(active.x, 0, active.z);
+      activeCrossing.scale.set(active.width, 1, active.depth);
+    }
+    if (potential) {
+      previewCrossing.position.set(potential.x, 0, potential.z);
+      previewCrossing.scale.set(potential.width, 1, potential.depth);
+    }
   }
 
   function syncEnemies(ward, time) {

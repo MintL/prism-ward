@@ -33,6 +33,7 @@ document.querySelector('#close-tree').addEventListener('click', () => tree.close
 let armed = null;
 const rotate = document.querySelector('#rotate');
 const lift = document.querySelector('#lift');
+const lighting = document.querySelector('#lighting');
 const zoomIn = document.querySelector('#zoom-in');
 const zoomOut = document.querySelector('#zoom-out');
 const wave = document.querySelector('#wave');
@@ -85,7 +86,7 @@ function layoutBoard() {
 }
 
 function updateControls() {
-  wave.disabled = reset.disabled = !board;
+  wave.disabled = reset.disabled = lighting.disabled = !board;
   supply.textContent = `${ward.towers.size} / ${towerLimit} towers`;
   siteButtons.forEach((button, index) => {
     const tower = ward.towers.get(index);
@@ -220,6 +221,11 @@ if (board) {
     closeSite(document.activeElement === lift);
   });
 
+  lighting.addEventListener('click', () => {
+    const night = lighting.getAttribute('aria-pressed') !== 'true';
+    board.setNightLighting(night);
+    lighting.setAttribute('aria-pressed', String(night));
+  });
   zoomIn.addEventListener('click', () => {
     closeSite();
     board.zoomBy(Math.SQRT2);

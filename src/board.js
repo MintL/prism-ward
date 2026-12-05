@@ -254,7 +254,6 @@ export function createBoard(container, onViewChange) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
   renderer.domElement.setAttribute('aria-hidden', 'true');
   container.append(renderer.domElement);
 
@@ -268,8 +267,8 @@ export function createBoard(container, onViewChange) {
   const maxZoom = 3;
   let panX = 0;
   let panY = 0;
-  const ambient = new THREE.HemisphereLight('#bbcfff', '#413744', .85);
-  const keyLight = new THREE.DirectionalLight('#ffe0b6', 2.0);
+  const ambient = new THREE.HemisphereLight();
+  const keyLight = new THREE.DirectionalLight();
   keyLight.position.set(-7, 8, 3);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.setScalar(touch ? 512 : 1024);
@@ -277,6 +276,15 @@ export function createBoard(container, onViewChange) {
   keyLight.shadow.normalBias = 0.036;
   scene.add(ambient, keyLight);
 
+  function setNightLighting(night) {
+    ambient.color.set(night ? '#bbcfff' : '#eff7ff');
+    ambient.groundColor.set(night ? '#413744' : '#cbb89c');
+    ambient.intensity = night ? .72 : 1.85;
+    keyLight.color.set(night ? '#c1d0ff' : '#fff1d2');
+    keyLight.intensity = night ? 1.25 : 3.2;
+    renderer.toneMappingExposure = night ? 1.0 : 1.15;
+  }
+  setNightLighting(false);
   makeFoundry(scene);
   const core = makeCore(scene);
   const siteViews = sites.map((site) => makeSite(scene, site));
@@ -528,6 +536,7 @@ export function createBoard(container, onViewChange) {
 
   return {
     canvas: renderer.domElement,
+    setNightLighting,
     siteAt,
     sitePosition,
     zoomBy,

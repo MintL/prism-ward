@@ -70,3 +70,5 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
 .research-tabs [aria-selected="true"] {border-color:var(--accent);color:var(--accent);background:#263e49}
 
 @media(max-width:440px){.modify .shelf-heading{display:none}#wave{white-space:nowrap;font-size:13px}}
+
+.view-controls button[aria-pressed=true]{background:#354362;color:#ecdeff;border-color:#aaa4ce}

@@ -2,7 +2,7 @@
 
 Use the Fire tower as the reference for every building and prop. At board scale its silhouette is easy to draw from memory: a pointed crystal, a narrow metal collar and a squat dark foot. The crystal turns through the light in broad planes. Carry that clarity into the furnace yard. A tank should still look like a tank.
 
-![Furnace study with a vaulted hearth beside the Fire crystal during a daylight wave](docs/art/furnace-and-crystals.png)
+![Foundry buildings framing a daylight wave, with the vaulted intake beside the Fire crystal](docs/art/furnace-and-crystals.png)
 
 ## Shape and placement
 
@@ -25,10 +25,11 @@ Give each face a quiet, solid finish. Let the cut of the geometry produce the ch
 
 | Asset | What should read first | Treatment |
 | --- | --- | --- |
-| Intake furnace, 3×1 | A bed of coals inside a load-bearing arch | Wedge-shaped blocks meet at a raised keystone. Sloped iron cheeks brace the vault. Copper straps wrap the castings and pick up a narrow highlight. This furnace is the current study. |
-| Retort, 2×2 | A pressure vessel seated on a plinth | An octagonal body and sloped shoulder carry the light. Use a dark collar to mark the main joint. |
-| Core house, 3×2 | A protective housing behind the violet core | Step the roof back from the crystal. Carry its collar shape into the housing and let the core supply the violet light. |
-| Pipes, grates and stacks | Where material flows or heat escapes | Give a pipe a readable elbow or flange, a grate a few open slots, and a stack a tapered body with a dark mouth. |
+| Intake furnace, 3×1 | A bed of coals inside a load-bearing arch | Wedge-shaped blocks meet at a raised keystone. Sloped iron cheeks brace the vault. Copper straps wrap the castings and pick up a narrow highlight. The hearth supplies the warm light. |
+| Retort, 2×2 | A pressure vessel seated on a plinth | Cast feet lift the octagonal shell off its base. A bolted flange joins its halves. A bridge clamp spans the recessed hatch. |
+| Core house, 3×2 | A protective housing behind the violet core | Copper straps wrap the sloped side piers. The vault shelters a split shutter set back above the steps, where it catches the core’s violet light. |
+| Chimney, 1×1 | A hollow flue above the firing line | The brick shaft tapers between iron bands. A flared clay lip turns inward around a shaded throat. |
+| Pipes and grates | Where material flows or heat escapes | Give a pipe a readable elbow or flange, and a grate a few open slots. |
 
 ## Reviewing a new asset
 

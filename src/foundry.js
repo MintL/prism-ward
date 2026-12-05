@@ -7,7 +7,6 @@ export function makeFoundry(scene) {
   const cube = new THREE.BoxGeometry();
   const drum = new THREE.CylinderGeometry(.5, .5, 1, 24);
   const vessel = new THREE.CylinderGeometry(.5, .5, 1, 8);
-  const shoulder = new THREE.CylinderGeometry(.27, .5, 1, 8);
   const material = new THREE.MeshStandardMaterial({ roughness: .82, metalness: .14, flatShading: true });
   const hot = new THREE.MeshBasicMaterial();
   const batches = new Map();
@@ -123,40 +122,79 @@ export function makeFoundry(scene) {
   fireboxLight.position.set(fx, .36, fz + .18);
   scene.add(fireboxLight);
 
-  // The faceted vessels and their service ladders fit on two-by-two plinths.
+  // Turn broad pressure-vessel courses and hollow flue rims on the same
+  // eight-sided section as the tower plinths.
+  function turned(profile) {
+    return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 8);
+  }
+  const shell = turned([[.46,0],[.67,.11],[.82,.31],[.82,.68],[.74,.79],[.54,.95],[.34,1]]);
+  const hatch = turned([[.37,0],[.44,.05],[.44,.13],[.33,.16],[.27,.12],[.27,.04]]);
+  const foot = casting([[-.17,0],[.17,0],[.13,.14],[.08,.40],[-.11,.40]], .32);
+
   function retort(firstX, firstZ, height) {
     const x = firstX + .5, z = firstZ + .5;
-    slab(iron, x, .13, z, 2, .26, 2);
-    part(vessel, copper, x, .26 + height / 2, z, 1.76, height, 1.76);
-    for (const y of [.30, .26 + height * .48, .23 + height]) {
-      part(vessel, iron, x, y, z, 1.84, .10, 1.84);
+    slab('#2b3443', x, .09, z, 2, .18, 2);
+    for (const dx of [-.54, .54]) {
+      for (const dz of [-.50, .50]) part(foot, iron, x + dx, .18, z + dz, 1, 1, 1);
     }
-    part(shoulder, '#679588', x, height + .44, z, 1.76, .36, 1.76);
-    cylinder(iron, x, height + .69, z, .98, .14, .98);
-    cylinder(soot, x, height + .769, z, .74, .022, .74);
-    for (const dx of [-.16, .16]) slab(rail, x + dx, .25 + height / 2, z + .93, .04, height, .05);
-    for (let y = .34; y < .26 + height; y += .22) slab(steel, x, y, z + .95, .36, .036, .04);
+    const base = .38, lid = base + height;
+    part(shell, '#527773', x, base, z, 1, height, 1);
+    const seam = base + height * .54;
+    part(vessel, iron, x, seam, z, 1.77, .12, 1.77);
+    part(vessel, '#a67b60', x, seam + .04, z, 1.79, .035, 1.79);
+    for (let i = 0; i < 8; i++) {
+      const angle = i * Math.PI / 4;
+      part(vessel, '#6d7578', x + .82 * Math.sin(angle), seam + .088,
+        z + .82 * Math.cos(angle), .095, .065, .095);
+    }
+    part(hatch, '#89694f', x, lid - .05, z, 1, 1, 1);
+    part(vessel, soot, x, lid, z, .57, .06, .57);
+    // The bridge clamp bears on opposite sides of the recessed access hatch.
+    for (const side of [-1, 1]) slab(iron, x + side * .30, lid + .13, z, .13, .20, .19);
+    slab('#707c80', x, lid + .24, z, .74, .10, .17);
+    part(vessel, '#b48f69', x, lid + .31, z, .18, .07, .18);
+    // An angled drain projects from the lower course into the plinth.
+    cylinder(iron, x, base + .28, z + .73, .32, .24, .32, Math.PI / 2);
+    cylinder(copper, x, base + .15, z + .86, .18, .41, .18, -.35);
   }
-  retort(-4, -2, 1.08);
-  retort(-6, -3, 1.45);
-  retort(4, -2, 1.22);
+  retort(-4, -2, 1.24);
+  retort(-6, -3, 1.55);
+  retort(4, -2, 1.37);
 
-  for (const x of [-6, -5, -4]) {
-    slab(iron, x, .12, -4, 1, .24, 1);
-    part(shoulder, brick, x, 1.42, -4, .91, 2.6, .91);
-    cylinder(iron, x, 2.73, -4, .58, .16, .58);
-    cylinder(soot, x, 2.818, -4, .38, .02, .38);
+  const chimney = turned([[.44,0],[.44,.12],[.35,.20],[.27,.82],[.28,1]]);
+  const crown = turned([[.28,0],[.35,.08],[.35,.20],[.24,.20],[.21,.14],[.21,-.19]]);
+  for (const [x, height] of [[-6,2.38],[-5,2.74],[-4,2.22]]) {
+    slab(iron, x, .13, -4, 1, .26, 1);
+    part(chimney, brick, x, .26, -4, 1, height, 1);
+    for (const [level, diameter] of [[.23,.74],[.76,.61]]) {
+      part(vessel, '#514748', x, .26 + height * level, -4, diameter, .11, diameter);
+    }
+    const lip = .26 + height;
+    part(crown, '#81685a', x, lip, -4, 1, 1, 1);
+    part(vessel, soot, x, lip - .17, -4, .44, .04, .44);
   }
 
-  // The refinery spans three columns and two rows behind the core.
+  // A pair of raked armour castings encloses the core's recessed shutter.
+  // The open centre lets the crystal light catch the jambs from the lane.
   const cz = core.z - 1.5;
-  slab(brick, core.x, .51, cz - .06, 3, 1.02, 1.88);
-  slab(iron, core.x, 1.08, cz, 3, .12, 2);
-  slab(soot, core.x, 1.23, cz - .33, 2.68, .18, .66);
-  for (let i = -6; i <= 6; i++) slab(steel, core.x + i * .19, 1.35, cz - .33, .09, .06, .64);
-  for (const dx of [-1.25, -.71, .71, 1.25]) {
-    slab(steel, core.x + dx, .50, cz + .93, .12, 1, .14);
+  slab('#2b3443', core.x, .09, cz, 3, .18, 2);
+  const pier = casting([[.48,.17],[1.44,.17],[1.44,.47],[1.28,.62],
+    [1.13,1.02],[.84,1.36],[.58,1.28],[.48,1.08]], 1.36);
+  for (const side of [-1, 1]) {
+    const turn = side < 0 ? Math.PI : 0;
+    part(pier, '#55616b', core.x, 0, cz, 1, 1, 1, 0, turn);
+    part(pier, '#96775e', core.x, .025, cz + .38, 1.006, 1, .12, 0, turn);
+    part(vessel, iron, core.x + side * .94, .64, cz + .71, .31, .12, .31, Math.PI / 2);
+    part(vessel, '#a68b70', core.x + side * .94, .64, cz + .79, .16, .055, .16, Math.PI / 2);
   }
+  const vault = casting([[-.69,.99],[-.64,1.24],[-.33,1.48],[.33,1.48],
+    [.64,1.24],[.69,.99],[.44,.99],[.28,1.18],[-.28,1.18],[-.44,.99]], 1.60);
+  part(vault, '#69747a', core.x, 0, cz - .12, 1, 1, 1);
+  slab(soot, core.x, .72, cz + .05, 1.18, 1.14, .52);
+  for (const side of [-1, 1]) {
+    slab('#514e61', core.x + side * .235, .62, cz + .34, .44, .88, .10);
+  }
+  for (let i = 0; i < 3; i++) slab('#6b6b70', core.x, .10 + i * .06, cz + .86 - i * .19, 1.10, .10, .21);
 
   // One utility row carries both mains and the grating above them.
   for (const z of [3.77, 4.23]) {
@@ -182,26 +220,6 @@ export function makeFoundry(scene) {
       scene.add(mesh);
     }
   }
-
-  // Faded stencils identify buildings from the overhead camera.
-  function roofStencil(label,x,y,z,width,depth) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 96;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#d7e6ea';
-    ctx.font = 'bold 69px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(label,256,73);
-    const map = new THREE.CanvasTexture(canvas);
-    map.colorSpace = THREE.SRGBColorSpace;
-    const ink = new THREE.MeshBasicMaterial({map, transparent:true, opacity:.72, depthWrite:false});
-    const stencil = new THREE.Mesh(new THREE.PlaneGeometry(width,depth),ink);
-    stencil.position.set(x,y,z);
-    stencil.rotation.x = -Math.PI/2;
-    scene.add(stencil);
-  }
-  roofStencil('CORE HOUSE',core.x,1.145,cz + .48,1.9,.26);
 
   // Road paint lies below beam previews, including at the bend.
   for (const [x,z,heading] of [[-2.7,1,Math.PI/2],[.6,1,Math.PI/2],[2,-.7,0],[2,-1.7,0]]) {

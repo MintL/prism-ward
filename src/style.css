@@ -1,4 +1,4 @@
-:root{color-scheme:dark;font-family:"Avenir Next","Trebuchet MS",sans-serif;color:#e4eef5;background:#0d1421;--accent:#a2e3d3;--line:#435768;--muted:#b2c2d0}
+:root{-webkit-tap-highlight-color:transparent;color-scheme:dark;font-family:"Avenir Next","Trebuchet MS",sans-serif;color:#e4eef5;background:#0d1421;--accent:#a2e3d3;--line:#435768;--muted:#b2c2d0}
 *{box-sizing:border-box}
 body,h1,h2,p{margin:0}
 button{color:inherit;font:inherit;cursor:pointer;background:none;border:0}

@@ -15,7 +15,7 @@ export const sites = [
 ];
 
 export const coreCapacity = 5;
-export const elements = { fire: 'Fire', water: 'Water' };
+export const elements = { fire: 'Fire', water: 'Water', ice: 'Ice', earth: 'Earth' };
 // Starting values for the prototype. An aligned tower should stop the early
 // constructs and leak late ones. Adjust durability if two well-aimed towers
 // can't clear the wave or one tower can clear it on its own.
@@ -34,10 +34,42 @@ const waves = [
   { count: 20, light: [82, 105], heavy: [165, 245], interval: .85 },
 ];
 export const waveCount = waves.length;
-const pickups = [
+const openingPool = [
   { id: 'fire', name: 'Fire crystal', crystal: 'fire', damage: fireDamage },
   { id: 'water', name: 'Water crystal', crystal: 'water', damage: 8 },
 ];
+const pickups = [
+  ...openingPool,
+  { id: 'ice', name: 'Ice crystal', crystal: 'ice', damage: 6 },
+  { id: 'earth', name: 'Earth crystal', crystal: 'earth', damage: 9 },
+];
+// Starting values for isolated crossing tests. Shorten holds if a single tile
+// stalls a pack indefinitely; increase abrasion if no plate falls in a straightaway.
+export const golemArmor = 3;
+export const heaveDuration = .48;
+const iceSpeed = .65;
+const armorStrippedPerSecond = 1.5;
+const shockDamage = 38;
+const freezeDuration = 1.1;
+const magmaDuration = 2.4;
+const magmaDamagePerSecond = 22;
+const maxMudDepth = 4;
+const mudSlowPerEntry = .13;
+const heaveDamage = 44;
+const reactionPairs = {
+  'fire/water': 'steam', 'fire/ice': 'shock', 'ice/water': 'freeze',
+  'earth/fire': 'magma', 'earth/water': 'mud', 'earth/ice': 'heave',
+};
+export const reactionNames = { steam: 'Steam Burst', shock: 'Thermal Shock', freeze: 'Flash Freeze',
+  magma: 'Magma', mud: 'Mud', heave: 'Frost Heave' };
+export function affectedByCrossing(tile, enemy) {
+  if (tile.reaction === 'steam') return Math.hypot(enemy.x - tile.x, enemy.z - tile.z) <= steamRadius;
+  return Math.round(enemy.x) === tile.x && Math.round(enemy.z) === tile.z &&
+    (tile.reaction !== 'heave' || enemy.heavy);
+}
+function damageEnemy(enemy, amount) {
+  enemy.health -= amount * (1 - .5 * (enemy.armor ?? 0) / golemArmor);
+}
 const veiled = { id: 'veiled', name: 'Veiled crystal' };
 const upgrade = { id: 'upgrade', name: 'Upgrade a crystal', bonus: 12 };
 const sharpen = { id: 'sharpen', name: 'Sharpen a crystal' };
@@ -165,12 +197,13 @@ function makeTower(index, facing, element) {
   return { element, facing, cells, coverage: new Set(cells.map(({ x, z }) => cellKey(x, z))) };
 }
 
-function steamBetween(first, second) {
+function reactionsBetween(first, second) {
   if (!first || !second || first.element === second.element) return [];
   const firstDirection = directions[first.facing];
   const secondDirection = directions[second.facing];
   if (firstDirection.x * secondDirection.x + firstDirection.z * secondDirection.z !== 0) return [];
-  return first.cells.filter(({ x, z }) => second.coverage.has(cellKey(x, z)));
+  const reaction = reactionPairs[[first.element, second.element].sort().join('/')];
+  return first.cells.filter(({ x, z }) => second.coverage.has(cellKey(x, z))).map(tile => ({ ...tile, reaction }));
 }
 
 export const inventorySize = 8;
@@ -181,6 +214,8 @@ export class Ward {
   openingPicks = 2;
   towers = new Map();
   crossings = new Map();
+  magma = new Map();
+  mud = new Map();
   enemies = [];
   phase = 'draft';
   waveIndex = 0;
@@ -192,6 +227,7 @@ export class Ward {
     return {
       phase: this.phase, waveIndex: this.waveIndex, openingPicks: this.openingPicks,
       core: this.core, banished: this.banished, spawned: this.spawned, spawnIn: this.spawnIn,
+      magma: [...this.magma], mud: [...this.mud],
       offer: this.offer.map(card => card.id),
       crystals: this.crystals.map(({ id, element, cut, upgrades, damage, site }) => ({
         id, element, cut: cut?.id ?? null, upgrades, damage, site,
@@ -255,18 +291,26 @@ export class Ward {
       }
       return enemy;
     });
+    for (const [key, remaining] of data.magma ?? []) {
+      requireValid(roadCells.has(key) && Number.isFinite(remaining) && remaining > 0);
+      ward.magma.set(key, remaining);
+    }
+    for (const [key, depth] of data.mud ?? []) {
+      requireValid(ward.crossings.get(key)?.reaction === 'mud' && integer(depth, 1, maxMudDepth));
+      ward.mud.set(key, depth);
+    }
     return ward;
   }
 
   get sharpenTargets() {
-    return this.crystals.filter(crystal => !crystal.cut);
+    return this.crystals.filter(crystal => !crystal.cut && cuts[crystal.element]);
   }
 
   dealDraft() {
     const pool = shuffled(pickups);
-    if (this.openingPicks) this.offer = shuffled([...pool, veiled]);
+    if (this.openingPicks) this.offer = shuffled([...openingPool, veiled]);
     else if (this.sharpenTargets.length) this.offer = shuffled([upgrade, sharpen, pool[0]]);
-    else this.offer = shuffled([upgrade, ...pool]);
+    else this.offer = shuffled([upgrade, ...pool.slice(0, 2)]);
     this.phase = 'draft';
   }
 
@@ -274,7 +318,7 @@ export class Ward {
     const card = this.offer.find(option => option.id === id);
     if (this.phase !== 'draft' || !card) return false;
     if (card.crystal || card === veiled) {
-      const pickup = card === veiled ? pickups[Math.floor(Math.random() * pickups.length)] : card;
+      const pickup = card === veiled ? openingPool[Math.floor(Math.random() * openingPool.length)] : card;
       const upgrades = Number(card === veiled);
       const slot = this.inventory.indexOf(null);
       if (slot < 0) return false;
@@ -291,7 +335,7 @@ export class Ward {
         target.damage += card.bonus;
         target.upgrades++;
       } else {
-        const cut = cuts[target.element].find(option => option.id === cutId);
+        const cut = cuts[target.element]?.find(option => option.id === cutId);
         if (target.cut || !cut) return false;
         target.cut = cut;
         target.damage += cut.bonus ?? 0;
@@ -349,14 +393,22 @@ export class Ward {
   }
 
   updateCrossings() {
-    this.crossings.clear();
+    const previous = this.crossings;
+    this.crossings = new Map();
     const towers = [...this.towers.values()];
     for (let i = 0; i < towers.length; i++) {
       for (let j = 0; j < i; j++) {
-        for (const tile of steamBetween(towers[i], towers[j])) {
+        for (const tile of reactionsBetween(towers[i], towers[j])) {
           this.crossings.set(cellKey(tile.x, tile.z), tile);
         }
       }
+    }
+    for (const key of this.mud.keys()) {
+      if (this.crossings.get(key)?.reaction !== 'mud') this.mud.delete(key);
+    }
+    for (const enemy of this.enemies) {
+      const key = enemy.lastCrossing;
+      if (previous.get(key)?.reaction !== this.crossings.get(key)?.reaction) enemy.lastCrossing = null;
     }
   }
 
@@ -365,7 +417,7 @@ export class Ward {
     const crossings = new Map();
     for (const [site, tower] of this.towers) {
       if (site === index || site === movingFrom) continue;
-      for (const tile of steamBetween(proposed, tower)) {
+      for (const tile of reactionsBetween(proposed, tower)) {
         crossings.set(cellKey(tile.x, tile.z), tile);
       }
     }
@@ -406,9 +458,10 @@ export class Ward {
         const half = waveSize / 2;
         const [min, max] = heavy ? wave.heavy : wave.light;
         const health = Math.round(min + (max - min) * (this.spawned % half) / (half - 1));
+        const golem = this.waveIndex > 0 && heavy && this.spawned % 3 === 0;
         this.enemies.push({
           ...path[0], path, waypoint: 1, facing: 0, health, maxHealth: health, distance: 0,
-          heavy, burning: false, wetFor: 0, lastCrossing: null,
+          kind: golem ? 'golem' : 'clay', armor: golem ? golemArmor : 0, heavy, burning: false, wetFor: 0, lastCrossing: null,
         });
         this.spawned++;
       }
@@ -423,6 +476,7 @@ export class Ward {
       let damage = 0;
       const lingering = enemy.embers ??= new Map();
       let waterHits = 0;
+      enemy.chilled = false;
       enemy.speedFactor = 1;
       for (const tower of this.towers.values()) {
         if (!tower.coverage.has(key)) {
@@ -431,7 +485,12 @@ export class Ward {
         }
         damage += tower.crystal.damage * dt;
         if (tower.element === 'water') waterHits++;
-        else burning = true;
+        if (tower.element === 'fire') burning = true;
+        if (tower.element === 'ice') {
+          enemy.chilled = true;
+          enemy.speedFactor = Math.min(enemy.speedFactor, iceSpeed);
+        }
+        if (tower.element === 'earth' && enemy.armor > 0) enemy.armor = Math.max(0, enemy.armor - dt * armorStrippedPerSecond);
         const cut = tower.crystal.cut;
         if (cut?.heatTime) {
           const heat = tower.heat ??= new WeakMap();
@@ -454,28 +513,55 @@ export class Ward {
         else lingering.set(crystal, remaining - dt);
       }
       enemy.burning = burning;
-      enemy.health -= damage;
+      damageEnemy(enemy, damage);
       enemy.wetFor = waterHits ? soakDuration : Math.max(0, enemy.wetFor - dt);
       const crossing = this.crossings.has(key) ? key : null;
-      if (crossing && crossing !== enemy.lastCrossing) bursts.push(this.crossings.get(crossing));
+      const tile = this.crossings.get(key);
+      if (crossing && crossing !== enemy.lastCrossing) {
+        switch (tile.reaction) {
+          case 'steam': bursts.push(tile); break;
+          case 'shock': enemy.health -= shockDamage; break;
+          case 'freeze': if (enemy.wetFor > 0) enemy.frozenFor = freezeDuration; break;
+          case 'magma': this.magma.set(key, magmaDuration); break;
+          case 'mud': {
+            const depth = Math.min(maxMudDepth, (this.mud.get(key) ?? 0) + 1);
+            this.mud.set(key, depth);
+            enemy.mudSpeed = 1 - depth * mudSlowPerEntry;
+            break;
+          }
+          case 'heave': if (enemy.heavy) enemy.heaveFor = heaveDuration; break;
+        }
+        if (tile.reaction !== 'steam' && affectedByCrossing(tile, enemy)) events.push({ type: tile.reaction, x: tile.x, z: tile.z });
+      }
+      if (tile?.reaction === 'mud') enemy.speedFactor = Math.min(enemy.speedFactor, enemy.mudSpeed ?? 1);
+
       enemy.lastCrossing = crossing;
     }
 
     for (const { x, z } of bursts) {
       events.push({ type: 'steam', x, z });
       for (const enemy of this.enemies) {
-        if (Math.hypot(enemy.x - x, enemy.z - z) <= steamRadius) enemy.health -= steamDamage;
+        if (Math.hypot(enemy.x - x, enemy.z - z) <= steamRadius) damageEnemy(enemy, steamDamage);
       }
     }
 
     this.enemies = this.enemies.filter((enemy) => {
+      const pool = this.magma.get(cellKey(Math.round(enemy.x), Math.round(enemy.z)));
+      if (pool) {
+        damageEnemy(enemy, magmaDamagePerSecond * Math.min(dt, pool));
+        enemy.burning = true;
+      }
+      const held = Math.max(enemy.frozenFor ?? 0, enemy.heaveFor ?? 0);
+      if (enemy.heaveFor > 0 && enemy.heaveFor <= dt) damageEnemy(enemy, heaveDamage);
+      enemy.heaveFor = Math.max(0, (enemy.heaveFor ?? 0) - dt);
+      enemy.frozenFor = Math.max(0, (enemy.frozenFor ?? 0) - dt);
       if (enemy.health <= 0) {
         this.banished += 1;
         events.push({ type: 'banished', x: enemy.x, z: enemy.z });
         return false;
       }
 
-      if (advance(enemy, dt * enemy.speedFactor)) {
+      if (advance(enemy, Math.max(0, dt - held) * enemy.speedFactor)) {
         if (this.core > 0) {
           this.core -= 1;
           events.push({ type: 'breached', x: enemy.x, z: enemy.z });
@@ -485,6 +571,11 @@ export class Ward {
       return true;
     });
 
+    for (const [key, remaining] of this.magma) {
+      if (this.crossings.get(key)?.reaction === 'magma') continue;
+      if (remaining <= dt) this.magma.delete(key);
+      else this.magma.set(key, remaining - dt);
+    }
     if (this.core === 0) this.phase = 'lost';
     else if (this.spawned === waveSize && this.enemies.length === 0) {
       if (this.waveIndex + 1 === waveCount) this.phase = 'won';

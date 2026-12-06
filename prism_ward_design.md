@@ -40,6 +40,12 @@ The enemies are escaped constructs and spirits from the alchemist’s workshop. 
 
 Start with Clay Constructs and Glass Splitters on a path with a straightaway and a bend. Let the player use Fire down the straightaway against the constructs, then turn it toward the bend when a Splitter approaches. A Fire and Earth crossing can leave a pool of Magma that keeps damaging the smaller creatures after the shell breaks. Watch whether players recognize the Splitter in time and deliberately choose where to break it.
 
+### Ice and Earth playtest
+
+Keep the opening Fire, Water and veiled draft. Add Ice and Earth to the ordinary post-wave crystal reward pool. Both accept damage upgrades and remain uncut for this playtest. Introduce the Stone Golem among the heavy walkers after the opening wave. Its stone plates chip away under Earth, reducing the protection they give against ordinary damage.
+
+Test each crossing independently. The rotation preview marks enemies currently eligible for the proposed crossing. Thermal Shock bypasses the Golem’s armor. Water soaks a dry enemy before Flash Freeze checks it on the same step. Magma persists briefly after a beam turns away. Mud keeps its accumulated ruts between packs until the crossing breaks. Frost Heave holds a heavy enemy during the lift and deals damage on landing.
+
 ## The Eight Elements
 
 The beam shows what its crystal carries. Before a rotation, preview the new beam path and crossing tile. When the reaction starts, show the elements combining on the board.

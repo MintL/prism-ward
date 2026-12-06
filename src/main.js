@@ -3,7 +3,7 @@ import { renderResearch } from './research.js';
 import { gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
-import { Ward, coreCapacity, cuts, directions, elements, inventorySize, sites, waveCount } from './ward.js';
+import { Ward, coreCapacity, cuts, directions, elements, inventorySize, reactionNames, sites, waveCount } from './ward.js';
 
 function revealGame() {
   document.documentElement.removeAttribute('data-loading');
@@ -81,7 +81,8 @@ function saveRun() {
 }
 
 const details = document.querySelector('#crystal-details');
-const beamEffects = { fire: 'Burns enemies in the beam.', water: 'Soaks enemies in the beam.' };
+const beamEffects = { fire: 'Burns enemies in the beam.', water: 'Soaks enemies in the beam.',
+  ice: 'Slows enemies while they occupy the beam.', earth: 'Strips the Stone Golem’s armor plates during contact.' };
 const draft = document.querySelector('#draft');
 const choices = document.querySelector('#draft-options');
 draft.addEventListener('cancel', event => event.preventDefault());
@@ -235,6 +236,18 @@ function updateControls() {
   });
   const selected = ward.towers.get(ui.selected);
   inspectCrystal(armed ?? selected?.crystal);
+  if (selected) {
+    const current = [...ward.crossings.values()].filter(tile => selected.coverage.has(tile.x + ',' + tile.z));
+    if (current.length) {
+      const line = document.createElement('p');
+      line.textContent = current.map(tile => reactionNames[tile.reaction]).join(' · ');
+      details.append(line);
+    }
+    const proposed = ward.previewCrossings(ui.selected, (selected.facing + 1) % 4, selected.element);
+    const names = [...proposed.values()].map(tile => reactionNames[tile.reaction]);
+    rotate.title = ['Rotate clockwise (R)', ...names].join(' · ');
+    rotate.setAttribute('aria-label', rotate.title);
+  }
   rotate.disabled = !selected;
   lift.disabled = !selected || !ward.inventory.includes(null);
   buildButtons.forEach((button, index) => {
@@ -261,7 +274,8 @@ function place(index, crystal) {
   if (!ward.build(index, crystal.id)) return;
   armed = null;
   ui.selected = index;
-  status.textContent = `${crystalLabel(crystal)} · ${sites[index].name}${ward.previewCrossings(index, sites[index].facing, crystal.element).size ? ' · Steam Burst' : ''}`;
+  const crossings = ward.previewCrossings(index, sites[index].facing, crystal.element);
+  status.textContent = [crystalLabel(crystal), sites[index].name, ...Array.from(crossings.values(), tile => reactionNames[tile.reaction])].join(' · ');
   updateControls();
 }
 

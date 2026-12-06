@@ -1,7 +1,7 @@
 import { makeCrystalCut } from './crystal-cut.js';
 import { makeFoundry, makeYardFloor } from './foundry.js';
 import * as THREE from 'three';
-import { beamCells, bounds, cellKey, directions, route, sites } from './ward.js';
+import { affectedByCrossing, elements, heaveDuration, beamCells, bounds, cellKey, directions, route, sites } from './ward.js';
 
 const beamWidth = .5;
 const beamHeight = .44;
@@ -139,6 +139,8 @@ function beamMaterial(color) {
 }
 
 const towerVisuals = {
+  ice: { crystal: stone('#a7d6ff', { emissive: '#758cc9' }), nozzle: flat('#dfedff'), beam: beamMaterial('#c4cbff'), preview: flat('#dbe3ff', { transparent: true, opacity: .33 }) },
+  earth: { crystal: stone('#cfac79', { emissive: '#75572a' }), nozzle: flat('#eac181'), beam: beamMaterial('#b9a366'), preview: flat('#d6b87b', { transparent: true, opacity: .33 }) },
   fire: { crystal: fireCrystal, nozzle: ember, beam: beamMaterial('#ff7728'), preview: previewMaterial },
   water: { crystal: waterCrystal, nozzle: drop, beam: beamMaterial('#35c6f3'), preview: waterPreview },
 };
@@ -230,7 +232,14 @@ function makeCrossingMarker(scene, preview) {
   return marker;
 }
 
-function makeEnemy(scene) {
+const reactionColors = { steam: steamColor, freeze: flat('#cdefff'), heave: flat('#a4bad2'),
+  shock: flat('#ffdebb'), magma: flat('#ff813b'), mud: flat('#bd9464') };
+const armorStone = stone('#84948f', { flatShading: true });
+const frozenStone = stone('#afdfff', { emissive: '#5381a4', emissiveIntensity: .65 });
+const exposedStone = stone('#585860');
+const rutStone = stone('#73583f');
+const moltenRock = stone('#e46526', { emissive: '#fd6625', emissiveIntensity: .65 });
+function makeEnemy(scene, golem) {
   const root = new THREE.Group();
   root.scale.setScalar(1.16);
   const model = new THREE.Group();
@@ -252,6 +261,21 @@ function makeEnemy(scene) {
   const chest = mesh(model,octahedron,ember,0,.34,.12);
   chest.scale.set(.043,.061,.022);
   const feet = [-0.08, 0.08].map((x) => mesh(model, footGeometry, enemyBand, x, 0.09, 0));
+  const plates = [];
+  if (golem) {
+    body.scale.set(1.38, 1.12, 1.3);
+    head.scale.set(1.15, .95, 1.15);
+    for (const [x, y, z, width, height, depth] of [
+      [0, .39, .13, .22, .16, .08], [-.21, .46, 0, .13, .16, .16], [.21, .46, 0, .13, .16, .16],
+    ]) {
+      const plate = mesh(model, shoulderGeometry, armorStone, x, y, z);
+      plate.scale.set(width, height, depth);
+      addOutline(plate, 1.07);
+      plates.push(plate);
+    }
+  }
+  const targetRing = mesh(root, ring, selectedRing, 0, .08, 0);
+  targetRing.scale.setScalar(.38);
   const bar = new THREE.Group();
   bar.scale.setScalar(.60);
   root.add(bar);
@@ -260,7 +284,7 @@ function makeEnemy(scene) {
   const soaked = mesh(root, octahedron, drop, 0.19, 0.2, 0.09);
   soaked.scale.set(0.055, 0.11, 0.055);
   soaked.visible = false;
-  return { root, model, body, head, feet, bar, fill, soaked };
+  return { root, model, body, head, feet, bar, fill, soaked, plates, targetRing };
 }
 
 export function createBoard(container, onViewChange) {
@@ -318,10 +342,11 @@ export function createBoard(container, onViewChange) {
   makeFoundry(scene);
   const fitYardFloor = makeYardFloor(scene);
   const core = makeCore(scene);
-  const cuts = { fire: makeCrystalCut('Fire', camera), water: makeCrystalCut('Water', camera) };
+  const cuts = Object.fromEntries(Object.entries(elements).map(([id, name]) => [id, makeCrystalCut(name, camera)]));
   const siteViews = sites.map((site) => makeSite(scene, site, cuts));
   const activeMarkers = [];
   const previewMarkers = [];
+  const groundEffects = new Map();
   const markers = Array.from({ length: bounds.maxX - bounds.minX }, () =>
     block(scene, previewMaterial, 0, 0.037, 0, 0.87, 0.006, 0.87),
   );
@@ -447,7 +472,7 @@ export function createBoard(container, onViewChange) {
       view.beam.scale.set(beamWidth, beamHeight, length);
     });
 
-    const rotating = ui.previewRotation && ward.towers.has(ui.selected);
+    const rotating = (ui.previewRotation || touch) && ward.towers.has(ui.selected);
     const selectedEmpty = ui.selected >= 0 && !ward.towers.has(ui.selected);
     const previewSite = rotating || selectedEmpty ? ui.selected : ui.hovered;
     const existing = ward.towers.get(previewSite);
@@ -471,12 +496,14 @@ export function createBoard(container, onViewChange) {
       if (!ward.crossings.has(key)) newCrossings.push(tile);
     }
     syncCrossingMarkers(previewMarkers, newCrossings, true);
+    return rotating ? [...potential.values()] : [];
   }
 
   function syncCrossingMarkers(pool, tiles, preview) {
     let count = 0;
     for (const tile of tiles) {
       const marker = pool[count] ??= makeCrossingMarker(scene, preview);
+      marker.children.at(-1).material = reactionColors[tile.reaction];
       marker.visible = true;
       marker.position.set(tile.x, 0, tile.z);
       count++;
@@ -484,19 +511,58 @@ export function createBoard(container, onViewChange) {
     for (let i = count; i < pool.length; i++) pool[i].visible = false;
   }
 
-  function syncEnemies(ward, time) {
+  function syncGround(ward) {
+    for (const [key, view] of groundEffects) {
+      if (!ward[view.userData.type].has(view.userData.cell)) {
+        view.removeFromParent();
+        groundEffects.delete(key);
+      }
+    }
+    for (const type of ['magma', 'mud']) {
+      for (const [key, strength] of ward[type]) {
+        const id = type + ':' + key;
+        let view = groundEffects.get(id);
+        if (!view) {
+          const [x, z] = key.split(',').map(Number);
+          view = new THREE.Group();
+          scene.add(view);
+          view.position.set(x, .18, z);
+          view.userData.type = type;
+          view.userData.cell = key;
+          if (type === 'magma') {
+            const pool = mesh(view, shoulderGeometry, moltenRock, 0, 0, 0);
+            pool.scale.set(.47, .045, .41);
+            for (const offset of [-.21, .12]) block(view, darkStone, offset, .035, offset, .14, .035, .08);
+          } else {
+            for (let i = 0; i < 4; i++) block(view, rutStone, -.29 + i * .19, 0, 0, .085, .042, .78);
+          }
+          groundEffects.set(id, view);
+        }
+        if (type === 'mud') view.children.forEach((rut, i) => { rut.visible = i < strength; });
+      }
+    }
+  }
+
+  function syncEnemies(ward, time, targets) {
     const active = new Set();
     for (const enemy of ward.enemies) {
       active.add(enemy);
-      if (!enemies.has(enemy)) enemies.set(enemy, makeEnemy(scene));
+      if (!enemies.has(enemy)) enemies.set(enemy, makeEnemy(scene, enemy.kind === 'golem'));
       const view = enemies.get(enemy);
       const type = Number(enemy.heavy);
       const elapsed = reducedMotion ? 0 : enemy.distance * 18;
       view.root.position.set(enemy.x, 0.02, enemy.z);
+      view.plates.forEach((plate, i) => { plate.visible = enemy.armor > i; });
+      view.targetRing.visible = targets.some(tile => affectedByCrossing(tile, enemy));
+      const lift = (enemy.heaveFor ?? 0) / heaveDuration;
+      view.model.position.y = 1.6 * lift * (1 - lift);
       view.model.rotation.y = enemy.facing;
       view.model.scale.setScalar(enemy.heavy ? 1.21 : 1);
       view.head.position.y = 0.56 + Math.sin(elapsed) * 0.02;
       view.body.material = view.head.material = enemy.burning ? burningMaterials[type] : bodyMaterials[type];
+      if (enemy.kind === 'golem' && !enemy.burning) view.body.material = view.head.material = exposedStone;
+      if (enemy.chilled || enemy.frozenFor > 0) view.head.material = frozenStone;
+      if (enemy.frozenFor > 0) view.body.material = frozenStone;
       if (enemy.overheated) view.body.material = view.head.material = overheatedMaterial;
       if (enemy.health < (view.previousHealth ?? enemy.maxHealth) && time >= (view.nextFlash ?? 0)) {
         view.flashUntil = time + .12;
@@ -536,10 +602,10 @@ export function createBoard(container, onViewChange) {
           cloud.add(new THREE.Sprite(material));
         }
         steamEffects.push({ cloud, age: 0, heading: Math.random() * Math.PI * 2 });
-      } else if (event.type === 'banished' && !reducedMotion) {
+      } else if ((event.type === 'banished' || reactionColors[event.type]) && !reducedMotion) {
         for (let index = 0; index < 6; index += 1) {
           const angle = index * Math.PI / 3;
-          const spark = mesh(scene, octahedron, ember, event.x, 0.3, event.z);
+          const spark = mesh(scene, octahedron, reactionColors[event.type] ?? ember, event.x, 0.3, event.z);
           spark.scale.setScalar(0.046);
           particles.push({ spark, age: 0, dx: Math.cos(angle) * 1.45, dz: Math.sin(angle) * 1.45 });
         }
@@ -601,8 +667,9 @@ export function createBoard(container, onViewChange) {
       if (renderer.getPixelRatio() !== window.devicePixelRatio) resize();
       animateCrystal(core, time, .19 + ward.core * .082);
       core.position.y = .71 + (reducedMotion ? 0 : Math.sin(time * 2) * .05);
-      syncTowers(ward, ui, time);
-      syncEnemies(ward, time);
+      const targets = syncTowers(ward, ui, time);
+      syncGround(ward);
+      syncEnemies(ward, time, targets);
       showEvents(events, dt);
       renderer.render(scene, camera);
     },

@@ -6,6 +6,8 @@ Phase: Planning
 
 Agree on what the next Prism Ward playtest should demonstrate.
 
+![Playtest sketch showing a group of constructs approaching a marked turn.](images/next-playtest.png)
+
 ## Next action
 
 Ask Andreas what he wants to be able to do the next time he plays.

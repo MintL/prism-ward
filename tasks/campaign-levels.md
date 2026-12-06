@@ -42,3 +42,5 @@ Each agreed brief describes a board someone can build and a player decision some
 The furnace aiming prototype passed simulation checks for the route, fractional headings, bounded rays and Steam Burst entry. Browser checks exercised steering, switching crystals mid-wave, holding aim, pause, reload and reset. Campaign order and balance remain open.
 
 The playfield fills the window. Verified the fullscreen toggle and access to all five sites at desktop, portrait and landscape sizes. Tested placing Ice and Earth during a wave and resolving six distinct crystal pairs at one crossing. Rebuilt the Blender yard to remove overlapping deck and masonry faces and give the pipework and machinery clearance.
+
+Verified click-to-control during a running wave. Mouse movement steers the selected crystal and the next playfield click locks its heading. Switching to Water leaves Fire at its locked bearing.

@@ -78,7 +78,10 @@ const waveNumber = document.querySelector('#wave-number');
 const phase = document.querySelector('#phase');
 const status = document.querySelector('#status');
 const ui = { selected: -1, hovered: -1, crossing: null };
-const readyHint = 'Select a crystal, then press and drag across the yard to aim.';
+let mouseAiming = false;
+const readyHint = window.matchMedia('(pointer: coarse)').matches
+  ? 'Select a crystal, then drag across the yard to aim.'
+  : 'Click a crystal, move the mouse to aim, then click to lock.';
 let board;
 const saveKey = 'prism-ward.furnace-run';
 let session;
@@ -314,11 +317,13 @@ function inspectCrystal(crystal) {
     details.textContent = 'Select a crystal in the inventory or on a pedestal.';
     return;
   }
+  let hint = beamEffects[crystal.element];
+  if (crystal.site !== null) hint = mouseAiming ? 'Aiming · Move the mouse, then click to lock.' : readyHint;
   details.innerHTML = `
     <div class="crystal-identity">${gem(specimenFor(crystal.element))}<strong>${elements[crystal.element]} #${crystal.id}</strong></div>
     ${crystal.cut ? `<p>${crystal.cut.name}</p>` : ''}
     <dl><div><dt>Beam DPS</dt><dd>${crystal.damage}</dd></div><div><dt>Upgrades</dt><dd>${crystal.upgrades}</dd></div></dl>
-    <p>${crystal.site === null ? beamEffects[crystal.element] : 'Drag across the yard to aim. Release to hold.'}</p>`;
+    <p>${hint}</p>`;
 }
 
 function updateControls() {
@@ -364,6 +369,7 @@ function place(index, crystal) {
 }
 
 function closeSite(restoreFocus = false) {
+  mouseAiming = false;
   armed = null;
   status.textContent = readyHint;
   const button = crossingButtons.get(ui.crossing) ?? siteButtons[ui.selected];
@@ -386,7 +392,7 @@ function selectSite(index, focusAction = false) {
   armed = null;
   ui.selected = index;
   armed = ward.towers.get(index)?.crystal ?? null;
-  status.textContent = armed ? `${crystalLabel(armed)} · Drag across the road to aim` : `${sites[index].name} · Choose a crystal`;
+  status.textContent = armed ? `${crystalLabel(armed)} · ${readyHint}` : `${sites[index].name} · Choose a crystal`;
   updateControls();
   if (focusAction) {
     const action = ward.towers.has(index) ? rotate : buildButtons[ward.inventory.findIndex(Boolean)];
@@ -431,7 +437,9 @@ if (board) {
   layoutBoard();
   let aimPointer = null;
   let aimedClick = false;
+  const isPlayfield = target => target === board.canvas || target.matches('.site-hotspot');
   function steer(event) {
+    if (mouseAiming && event.target === siteButtons[ui.selected]) return;
     const point = board.aimPoint(event.clientX, event.clientY);
     if (!point) return;
     ward.pointAt(ui.selected, point.x, point.z);
@@ -439,6 +447,11 @@ if (board) {
   }
   arena.addEventListener('pointerdown', event => {
     aimedClick = false;
+    if (event.pointerType === 'mouse') {
+      if (mouseAiming && event.button === 0 && isPlayfield(event.target)) event.stopImmediatePropagation();
+      return;
+    }
+    mouseAiming = false;
     if (event.button !== 0 || !event.isPrimary || !ward.towers.has(ui.selected)) return;
     if (event.target !== board.canvas && !event.target.matches('.crossing-hotspot')) return;
     if (board.siteAt(event.clientX, event.clientY) >= 0) return;
@@ -449,7 +462,8 @@ if (board) {
     steer(event);
   }, true);
   arena.addEventListener('pointermove', event => {
-    if (event.pointerId === aimPointer) steer(event);
+    if (event.pointerId === aimPointer ||
+        (mouseAiming && event.pointerType === 'mouse' && isPlayfield(event.target))) steer(event);
   });
   function releaseAim(event) {
     if (event.pointerId !== aimPointer) return;
@@ -460,16 +474,36 @@ if (board) {
   arena.addEventListener('pointerup', releaseAim);
   arena.addEventListener('pointercancel', releaseAim);
   arena.addEventListener('lostpointercapture', releaseAim);
+  bindCameraInput(arena, board, () => {
+    ui.hovered = -1;
+    closeSite();
+  });
   arena.addEventListener('click', event => {
+    if (event.pointerType === 'mouse' && event.detail && isPlayfield(event.target)) {
+      if (mouseAiming) {
+        steer(event);
+        mouseAiming = false;
+        status.textContent = 'Crystal direction locked.';
+      } else {
+        const index = siteButtons.includes(event.target) ? siteButtons.indexOf(event.target) : board.siteAt(event.clientX, event.clientY);
+        if (!ward.towers.has(index) || arena.hasAttribute('data-panning')) return;
+        ui.selected = index;
+        ui.crossing = null;
+        armed = ward.towers.get(index).crystal;
+        mouseAiming = true;
+        status.textContent = 'Move the mouse to aim. Click to lock.';
+      }
+      event.stopImmediatePropagation();
+      updateControls();
+      saveRun();
+      return;
+    }
     if (aimedClick && event.detail !== 0) {
       aimedClick = false;
       event.stopImmediatePropagation();
     }
   }, true);
-  bindCameraInput(arena, board, () => {
-    ui.hovered = -1;
-    closeSite();
-  });
+
 
   board.canvas.addEventListener('pointermove', (event) => {
     if (event.pointerType !== 'mouse' || arena.hasAttribute('data-panning')) return;
@@ -587,6 +621,7 @@ if (board) {
       };
       status.textContent = messages[ward.phase];
       if (ward.phase === 'draft') {
+        mouseAiming = false;
         armed = null;
         ui.selected = -1;
         ui.crossing = null;

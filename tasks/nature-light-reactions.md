@@ -1,5 +1,6 @@
-# #11 Add Light’s mixed reactions
+# Add Light’s mixed reactions
 
+Number: 11
 Phase: Planning
 
 ## Outcome

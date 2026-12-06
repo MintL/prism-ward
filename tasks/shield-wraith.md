@@ -1,5 +1,6 @@
-# #8 Expose Shieldbearers and Wraiths
+# Expose Shieldbearers and Wraiths
 
+Number: 8
 Phase: Planning
 
 ## Outcome

@@ -1,5 +1,6 @@
-# #17 Verify and package the browser demo
+# Verify and package the browser demo
 
+Number: 17
 Phase: Planning
 
 ## Outcome

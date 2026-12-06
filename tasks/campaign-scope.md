@@ -1,5 +1,6 @@
-# #18 Set the demo campaign scope
+# Set the demo campaign scope
 
+Number: 18
 Phase: Done
 
 ## Outcome

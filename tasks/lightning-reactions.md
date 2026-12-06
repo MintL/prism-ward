@@ -1,5 +1,6 @@
-# #10 Add Lightning’s mixed reactions
+# Add Lightning’s mixed reactions
 
+Number: 10
 Phase: Planning
 
 ## Outcome

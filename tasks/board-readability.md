@@ -1,5 +1,6 @@
-# #15 Review board clarity and combat feedback
+# Review board clarity and combat feedback
 
+Number: 15
 Phase: Planning
 
 ## Outcome

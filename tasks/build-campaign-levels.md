@@ -1,5 +1,6 @@
-# #13 Build the four campaign boards
+# Build the four campaign boards
 
+Number: 13
 Phase: Planning
 
 ## Outcome

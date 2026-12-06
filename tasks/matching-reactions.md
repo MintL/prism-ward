@@ -1,5 +1,6 @@
-# #12 Add same-element reactions
+# Add same-element reactions
 
+Number: 12
 Phase: Planning
 
 ## Outcome

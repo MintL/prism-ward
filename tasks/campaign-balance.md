@@ -1,5 +1,6 @@
-# #16 Playtest and balance the full campaign
+# Playtest and balance the full campaign
 
+Number: 16
 Phase: Planning
 
 ## Outcome

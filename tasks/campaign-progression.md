@@ -1,5 +1,6 @@
-# #5 Advance, replay and resume campaign levels
+# Advance, replay and resume campaign levels
 
+Number: 5
 Phase: Planning
 
 ## Outcome

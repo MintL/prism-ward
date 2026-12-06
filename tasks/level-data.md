@@ -1,5 +1,6 @@
-# #4 Load distinct wards from level definitions
+# Load distinct wards from level definitions
 
+Number: 4
 Phase: Planning
 
 ## Outcome

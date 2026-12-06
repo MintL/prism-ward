@@ -1,5 +1,6 @@
-# #3 Choose the next playtest milestone
+# Choose the next playtest milestone
 
+Number: 3
 Phase: Planning
 
 ## Outcome

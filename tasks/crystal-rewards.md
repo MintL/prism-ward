@@ -1,5 +1,6 @@
-# #2 Offer the right crystals in each level
+# Offer the right crystals in each level
 
+Number: 2
 Phase: Planning
 
 ## Outcome

@@ -1,5 +1,6 @@
-# #19 Inspect an active beam crossing
+# Inspect an active beam crossing
 
+Number: 19
 Phase: Done
 
 ## Outcome

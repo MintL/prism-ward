@@ -1,5 +1,6 @@
-# #7 Break Glass Splitters into path-following fragments
+# Break Glass Splitters into path-following fragments
 
+Number: 7
 Phase: Planning
 
 ## Outcome

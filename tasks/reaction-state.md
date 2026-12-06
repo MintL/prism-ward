@@ -1,5 +1,6 @@
-# #9 Support directional and same-element crossings
+# Support directional and same-element crossings
 
+Number: 9
 Phase: Planning
 
 ## Outcome

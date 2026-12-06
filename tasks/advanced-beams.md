@@ -1,5 +1,6 @@
-# #6 Implement Lightning and Light beams
+# Implement Lightning and Light beams
 
+Number: 6
 Phase: Planning
 
 ## Outcome

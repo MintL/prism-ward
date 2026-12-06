@@ -1,5 +1,6 @@
-# #1 Design the four demo levels
+# Design the four demo levels
 
+Number: 1
 Phase: Planning
 
 ## Outcome

@@ -1,5 +1,6 @@
-# #14 Teach controls and campaign objectives
+# Teach controls and campaign objectives
 
+Number: 14
 Phase: Planning
 
 ## Outcome

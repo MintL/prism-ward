@@ -1,29 +1,33 @@
-# Build and sequence the campaign encounters
+# Design the four demo levels
 
-Phase: Decided
+Phase: Planning
 
 ## Outcome
 
-Every agreed level has a distinct road and a tactical lesson that prepares the player for the finale.
+Four agreed level briefs that can be handed to the person building the boards.
 
 ## Next action
 
-Sketch the four roads using the working sequence below. Choose wave timing and pedestal positions so each lesson can be practiced.
+Review the existing foundry intake with Andreas. Decide what the player should learn or accomplish there, then compare possible arcs for the other three boards.
 
 ## Decisions
 
-- The demo spans multiple levels with progression between them.
-- Depends on Set the demo campaign scope, Load distinct wards from level definitions, Offer the right crystals in each level.
+- The design document specifies the foundry intake as the first board. Its current three-wave implementation is a prototype.
+- The demo has four levels, five enemy types and six elements. Victories unlock levels and crystal types.
+
+## Open questions
+
+- What makes each board distinct? Where do the road, bends and build sites go?
+- Which enemies appear together, and what placement or rotation should the player discover?
+- Which crystals are available in each level, and which victory introduces each unlock?
+- How should the final encounter draw on earlier levels?
 
 ## Implementation
 
-- [ ] Intake Yard teaches straightaway coverage against Clay Constructs, then steam at the bend as Glass Splitters break.
-- [ ] Armor Yard adds Ice and Earth. Introduce Stone Golems after a chance to draft Earth, then revisit Splitters with Magma.
-- [ ] Shield Gate adds Lightning. Show frontal blocks and a flank before offering a Grounding setup.
-- [ ] Core House adds Light. Teach Wraith exposure at any crossing, then Flash Reveal before the mixed final packs.
-- [ ] Author each later board, foundry dressing and waves. Preserve the steady pack pace and unique rows and columns.
-- [ ] Stage the final level around combining previously taught tactics. Wire every level into campaign progression.
+- [ ] Draft a brief for each board covering its objective, layout, waves, available crystals and encounter sequence.
+- [ ] Trace the unlocks across all four briefs and check the player can obtain each intended counter in time.
+- [ ] Review the briefs with Andreas and record the accepted designs and outstanding revisions.
 
 ## Verification
 
-Complete every level in order from a fresh profile and through level replay. Record a viable draft and a consequential rotation for each map.
+Each agreed brief describes a board someone can build and a player decision someone can observe. Record which briefs Andreas has accepted.

@@ -1,6 +1,6 @@
 # Offer the right crystals in each level
 
-Phase: Decided
+Phase: Planning
 
 ## Outcome
 
@@ -8,7 +8,7 @@ Opening choices stay familiar and later rewards let players build the combinatio
 
 ## Next action
 
-Use the working unlock sequence in campaign-scope.md to place counter offers before each teaching encounter.
+During level design, identify when each crystal becomes available and which encounters rely on a particular offer. Record the agreed unlock schedule in the level briefs before configuring rewards.
 
 ## Decisions
 

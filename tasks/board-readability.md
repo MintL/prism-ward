@@ -13,7 +13,7 @@ Choose the busiest approved wave and inspect it at default zoom in both lighting
 ## Decisions
 
 - The demo spans multiple levels with progression between them.
-- Depends on Build and sequence the campaign encounters.
+- Depends on Build the four campaign boards.
 
 ## Implementation
 

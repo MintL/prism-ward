@@ -1,11 +1,17 @@
 # Prism Ward tasks
 
-## Demo campaign
+The campaign scope is agreed. The next design task is to decide what players do in each of the four levels.
 
-- [Set the demo campaign scope](tasks/campaign-scope.md)
+## Open design decisions
+
+- [Design the four demo levels](tasks/campaign-levels.md)
+- [Offer the right crystals in each level](tasks/crystal-rewards.md)
+- [Next playtest](tasks/next-playtest.md)
+
+## Game systems and combat
+
 - [Load distinct wards from level definitions](tasks/level-data.md)
 - [Advance, replay and resume campaign levels](tasks/campaign-progression.md)
-- [Offer the right crystals in each level](tasks/crystal-rewards.md)
 - [Implement Lightning and Light beams](tasks/advanced-beams.md)
 - [Break Glass Splitters into path-following fragments](tasks/splitter.md)
 - [Expose Shieldbearers and Wraiths](tasks/shield-wraith.md)
@@ -13,13 +19,16 @@
 - [Add Lightning’s mixed reactions](tasks/lightning-reactions.md)
 - [Add Light’s mixed reactions](tasks/nature-light-reactions.md)
 - [Add same-element reactions](tasks/matching-reactions.md)
-- [Build and sequence the campaign encounters](tasks/campaign-levels.md)
+
+## Campaign production and playtesting
+
+- [Build the four campaign boards](tasks/build-campaign-levels.md)
 - [Teach controls and campaign objectives](tasks/demo-guidance.md)
 - [Review board clarity and combat feedback](tasks/board-readability.md)
 - [Playtest and balance the full campaign](tasks/campaign-balance.md)
 - [Verify and package the browser demo](tasks/demo-release.md)
 
-## Playtest milestones and completed work
+## Completed
 
-- [Next playtest](tasks/next-playtest.md)
+- [Set the demo campaign scope](tasks/campaign-scope.md)
 - [Beam crossings](tasks/inspect-crossings.md)

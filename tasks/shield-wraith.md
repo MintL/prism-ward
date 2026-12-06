@@ -8,7 +8,7 @@ The player can read enemy facing and solidity and use crossings or flanks to cre
 
 ## Next action
 
-Trace incoming beam direction and crossing entry. Use Shield Gate and Core House as working teaching levels.
+Trace incoming beam direction and crossing entry. Exercise both behaviors in isolated encounters while campaign placement is open.
 
 ## Decisions
 

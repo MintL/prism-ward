@@ -8,7 +8,7 @@ Winning opens the next level. Returning players can resume their ward or replay 
 
 ## Next action
 
-Using the four-level sequence in campaign-scope.md, write the transition table for first launch, win, loss, retry, advance and replay.
+Using level IDs and configurable crystal rewards, write the transition table for first launch, win, loss, retry, advance and replay.
 
 ## Decisions
 

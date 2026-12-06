@@ -13,7 +13,7 @@ After the levels are playable, select contrasting draft paths and recruit a firs
 ## Decisions
 
 - The demo spans multiple levels with progression between them.
-- Depends on Build and sequence the campaign encounters, Advance, replay and resume campaign levels, Teach controls and campaign objectives, Review board clarity and combat feedback.
+- Depends on Build the four campaign boards, Advance, replay and resume campaign levels, Teach controls and campaign objectives, Review board clarity and combat feedback.
 
 ## Implementation
 

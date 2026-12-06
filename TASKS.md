@@ -1,4 +1,4 @@
 # Prism Ward tasks
 
-- [Choose the next playtest milestone](tasks/next-playtest.md)
-- [Inspect an active beam crossing](tasks/inspect-crossings.md)
+- [Next playtest](tasks/next-playtest.md)
+- [Beam crossings](tasks/inspect-crossings.md)

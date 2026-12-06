@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import yardURL from './assets/furnace-yard.glb?url';
 import level from './furnace-level.json';
 import * as THREE from 'three';
-import { elements, heaveDuration, cellKey } from './ward.js';
+import { elements, heaveDuration } from './ward.js';
 
 const { route, sites } = level;
 const beamWidth = .5;
@@ -304,7 +304,7 @@ export async function createBoard(container, onViewChange) {
   scene.background = new THREE.Color('#30383d');
   scene.fog = new THREE.Fog('#555359', 24, 50);
   const target = new THREE.Vector3(0, .35, -.65);
-  const camera = new THREE.PerspectiveCamera(36, 1, .1, 160);
+  const camera = new THREE.PerspectiveCamera(36, 1, .5, 160);
   const sightline = new THREE.Vector3(1.7, 13, 16).normalize();
   camera.position.copy(target).addScaledVector(sightline, 22);
   camera.lookAt(target);
@@ -394,12 +394,16 @@ export async function createBoard(container, onViewChange) {
     if (!width || !height) return;
     camera.aspect = width / height;
     const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const shelf = document.querySelector('#shelf').getBoundingClientRect();
+    const bottomInset = Math.min(height - 1, height - shelf.top + 6);
+    camera.setViewOffset(width, height, 0, bottomInset / 2, width, height);
+    const verticalFit = (height - bottomInset) / height;
     let distance = 0;
     for (const x of [-7.8, 8.3]) for (const z of [-5.6, 6.7]) for (const y of [-.35, 1.2]) {
       const corner = new THREE.Vector3(x, y, z).sub(target);
       distance = Math.max(distance, corner.dot(sightline) + Math.max(
         Math.abs(corner.dot(cameraRight)) / (tangent * camera.aspect),
-        Math.abs(corner.dot(cameraUp)) / tangent));
+        Math.abs(corner.dot(cameraUp)) / (tangent * verticalFit)));
     }
     distance *= 1.055;
     home.copy(target).addScaledVector(sightline, distance);
@@ -411,7 +415,9 @@ export async function createBoard(container, onViewChange) {
     renderer.setDrawingBufferSize(width, height, window.devicePixelRatio);
     applyView();
   }
-  new ResizeObserver(resize).observe(container);
+  const observer = new ResizeObserver(resize);
+  observer.observe(container);
+  observer.observe(document.querySelector('#shelf'));
   resize();
 
   function pointerRay(clientX, clientY) {
@@ -478,6 +484,7 @@ export async function createBoard(container, onViewChange) {
       view.highlight.visible = Boolean(tower) && index === ui.selected;
       view.outline.scale.setScalar(view.highlight.visible ? .56 : .495);
       view.beam.visible = Boolean(tower);
+      view.emitterLight.visible = Boolean(tower);
       if (!tower) return;
 
       const visual = towerVisuals[tower.element];
@@ -513,9 +520,10 @@ export async function createBoard(container, onViewChange) {
     for (const tile of tiles) {
       const marker = pool[count] ??= makeCrossingMarker(scene);
       marker.userData.center.material = reactionColors[tile.reaction];
-      marker.userData.center.scale.setScalar(cellKey(Math.round(tile.x), Math.round(tile.z)) === selected ? .45 : .28);
+      marker.userData.center.scale.setScalar(tile.key === selected ? .45 : .28);
       marker.visible = true;
-      marker.position.set(tile.x, 0, tile.z);
+      // Separate overlapping floor indicators even when several pairs meet.
+      marker.position.set(tile.x, .002 * count, tile.z);
       marker.scale.set(.6, 1, .6);
       count++;
     }

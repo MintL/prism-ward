@@ -6,7 +6,7 @@ Prism Ward is a real-time tower defense game about an alchemist defending a core
 
 ## Current furnace aiming prototype
 
-The playable foundry uses a square-grid S-bend around an open furnace shaft. Follow the road from the intake along the far gallery, back over the middle bridge, and along the near gallery to the core. The two fixed pedestal sites begin with Fire and Water. Select either crystal and drag across the yard to steer its beam continuously. On release the crystal holds its heading. Both beams can meet between tile centers. Sweeping their intersection onto a construct can trigger Steam Burst during a wave.
+The playable foundry uses a square-grid S-bend around an open furnace shaft. Follow the road from the intake along the far gallery, back over the middle bridge, and along the near gallery to the core. Five fixed pedestal sites span the yard. Fire and Water start on the hearth apron and upper gallery. Ice and Earth start in inventory. The east turn, west bridge and core approach begin empty. Select either crystal and drag across the yard to steer its beam continuously. On release the crystal holds its heading. Both beams can meet between tile centers. Sweeping their intersection onto a construct can trigger Steam Burst during a wave.
 
 Use an elevated perspective view that shows the walking surface, the depth of the shaft and both ends of each beam. The grid governs road construction and pedestal placement. The following intake, opening draft and quarter-turn guidance records the earlier design for comparison during this playtest.
 

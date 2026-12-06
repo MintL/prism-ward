@@ -15,6 +15,8 @@ function freshWard() {
     game.build(index, game.crystals[index].id);
     game.pointAt(index, 0, 0);
   }
+  game.addCrystal('ice');
+  game.addCrystal('earth');
   return game;
 }
 
@@ -49,6 +51,23 @@ let armed = null;
 const rotate = document.querySelector('#rotate');
 const lift = document.querySelector('#lift');
 const lighting = document.querySelector('#lighting');
+const fullscreen = document.querySelector('#fullscreen');
+fullscreen.hidden = !document.fullscreenEnabled;
+function syncFullscreen() {
+  const active = Boolean(document.fullscreenElement);
+  fullscreen.title = active ? 'Exit fullscreen' : 'Enter fullscreen';
+  fullscreen.setAttribute('aria-label', fullscreen.title);
+  fullscreen.setAttribute('aria-pressed', String(active));
+}
+document.addEventListener('fullscreenchange', syncFullscreen);
+fullscreen.addEventListener('click', async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    status.textContent = 'Fullscreen is unavailable in this browser window.';
+  }
+});
 const zoomIn = document.querySelector('#zoom-in');
 const zoomOut = document.querySelector('#zoom-out');
 const wave = document.querySelector('#wave');
@@ -66,8 +85,12 @@ let session;
 let ward;
 try {
   const saved = JSON.parse(localStorage.getItem(saveKey));
-  if (saved?.version === 1) {
+  if ([1, 2].includes(saved?.version)) {
     ward = Ward.restore(saved.ward, level);
+    if (saved.version === 1) {
+      ward.addCrystal('ice');
+      ward.addCrystal('earth');
+    }
     session = saved;
   }
 } catch (error) {
@@ -82,7 +105,7 @@ function saveRun() {
   if (!board) return;
   try {
     localStorage.setItem(saveKey, JSON.stringify({
-      version: 1, ward: ward.snapshot(), view: board.view,
+      version: 2, ward: ward.snapshot(), view: board.view,
       night: lighting.getAttribute('aria-pressed') === 'true',
       selected: ui.selected, armed: armed?.id, crossing: ui.crossing,
       status: status.textContent, draftStep, researchOpen: tree.open,
@@ -247,7 +270,7 @@ function updateCrossingControls() {
       button.type = 'button';
       button.className = 'site-hotspot crossing-hotspot';
       button.setAttribute('aria-controls', 'crossing-info');
-      button.setAttribute('aria-label', 'Inspect crossing at ' + key);
+      button.setAttribute('aria-label', 'Inspect ' + reactionNames[ward.crossings.get(key).reaction] + ' crossing');
       button.onclick = () => {
         ui.crossing = ui.crossing === key ? null : key;
         ui.selected = -1;

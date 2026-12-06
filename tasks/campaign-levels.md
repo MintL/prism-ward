@@ -18,7 +18,7 @@ Play the furnace S-bend at the normal game URL. Try sweeping Steam Burst ahead o
 
 ## Decisions
 
-- The current playable level replaces the intake with a grid-based S-bend around a furnace shaft. Two pre-socketed crystals allow free aiming from the first wave. The player directly controls one crystal while the other holds its heading.
+- The current playable level replaces the intake with a grid-based S-bend around a furnace shaft. Fire and Water start socketed. Ice and Earth start in inventory, with empty sites at the east turn, west bridge and core approach. The player directly controls one crystal while the other holds its heading.
 - Use Blender for the furnace scenery, including the massive north wall behind the upper gallery and the lower service works extending beneath the near road. Distance fog and denser haze below the deck fade the outer foundry. Keep the raised oblique camera and visible bridge supports under review during play.
 - The demo has four levels, five enemy types and six elements. Victories unlock levels and crystal types.
 
@@ -40,3 +40,5 @@ Play the furnace S-bend at the normal game URL. Try sweeping Steam Burst ahead o
 Each agreed brief describes a board someone can build and a player decision someone can observe. Record which briefs Andreas has accepted.
 
 The furnace aiming prototype passed simulation checks for the route, fractional headings, bounded rays and Steam Burst entry. Browser checks exercised steering, switching crystals mid-wave, holding aim, pause, reload and reset. Campaign order and balance remain open.
+
+The playfield fills the window. Verified the fullscreen toggle and access to all five sites at desktop, portrait and landscape sizes. Tested placing Ice and Earth during a wave and resolving six distinct crystal pairs at one crossing. Rebuilt the Blender yard to remove overlapping deck and masonry faces and give the pipework and machinery clearance.

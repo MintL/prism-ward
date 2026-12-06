@@ -76,17 +76,24 @@ pads={(s['x'],s['z']) for s in layout['sites']}
 for x,z in sorted(road|pads):
     box(x,-.17,z,.998,.27,.998,'slate')
     box(x,-.045,z,.978,.09,.978,['stone','pale','ash'][(x*x+z*13)%3] if (x,z) in road else 'iron')
-    for dx,dz in [(1,0),(-1,0),(0,1),(0,-1)]:
-        if (x+dx,z+dz) in road|pads: continue
-        box(x+dx*.47,.035,z+dz*.47,.07 if dx else .98,.08,.07 if dz else .98,'rim')
+    if (x,z) in pads:
+        continue
+    exposed = {(dx,dz) for dx,dz in [(1,0),(-1,0),(0,1),(0,-1)]
+               if (x+dx,z+dz) not in road|pads}
+    for dx,dz in sorted(exposed):
+        # End the transverse curb between its two returning side curbs.
+        left = .08 if dz and (-1,0) in exposed else 0
+        right = .08 if dz and (1,0) in exposed else 0
+        box(x+dx*.465+(left-right)/2,.035,z+dz*.465,
+            .07 if dx else .98-left-right,.08,.07 if dz else .98,'rim')
         if (x+z)%2==0:
             box(x+dx*.46,-.15,z+dz*.46,.15,.37,.15,'steel')
 for z in [-3.5,.5,4.5]:
     for dz in [-.84,.84]:
         box(.45,-.43,z+dz,12.9,.26,.12,'iron')
     for x in [-4.6,-1.5,1.6,4.7]:
-        box(x,-.55,z,.5,.5,1.92,'steel')
-        box(x,-2.35,z,.48,3.8,1.15,'brick2')
+        box(x,-.68,z,.5,.24,1.92,'steel')
+        box(x,-2.50,z,.48,3.40,1.15,'brick2')
         for d in [-.7,.7]:
             tube((x,-1.65,z+d),(x+1.23,-.47,z+d),.09,'iron',6)
             tube((x,-1.65,z+d),(x-1.23,-.47,z+d),.09,'iron',6)
@@ -97,21 +104,22 @@ box(0,-4.55,-4,94,.8,22,'soot')
 for z in [-1.6,2.55]:
     box(0,-3.96,z,12.6,.24,2.45,'lava')
     for i in range(34):
-        x=-6+(i%17)*.72; offset=math.sin(i*19.1)*.38+(i//17-.5)*.8
-        box(x,-3.81,z+offset,.38+(i%4)*.1,.10,.12+(i%3)*.07,['ember','brick','gold','soot'][i%4])
+        x=-6+(i%17)*.72; offset=math.sin(i*19.1)*.19+(i//17-.5)*.8
+        box(x,-3.81,z+offset,.34+(i%4)*.08,.10,.12+(i%3)*.07,['ember','brick','gold','soot'][i%4])
 for z in [-6.0,7.2]:
     box(0,-2.15,z,42,4.1,.7,'brick')
     for row in range(6):
         for i in range(32):
             box(-18+i*1.17+(row%2)*.58,-3.74+row*.61,z-.36 if z>0 else z+.36,1.14,.58,.13,['brick','brick2','soot'][(i*3+row)%5%3])
-for x in [-7.7,8.0]:
-    box(x,-2.1,0,1.4,4.2,15,'brick')
+for x in [-7.7,8.22]:
+    box(x,-2.1,.675,1.4,4.2,12.34,'brick')
 finish('Refractory shaft and clinker beds')
 
 # Intake arch in individually cut voussoirs, with grate and warm recessed fire.
 def arch(x,z,width,trim):
     r=width*.34; outer=r+.25; spring=.53
-    box(x,.62,z-.37,width,1.24,.47,'soot')
+    box(x,-.24,z,width+.20,.42,1.38,'slate')
+    box(x,.62,z-.49,width,1.24,.44,'soot')
     box(x,.46,z-.1,r*1.8,.85,.08,trim)
     for i in range(9):
         a=i*math.pi/9+.012; b=(i+1)*math.pi/9-.012
@@ -121,21 +129,21 @@ def arch(x,z,width,trim):
         box(x+side*(outer-.14),.28,z,.29,.56,.52,'slate')
     for i in [-2,-1,0,1,2]: box(x+i*r*.32,.4,z+.08,.055,.8,.075,'iron')
 arch(-6,-4.85,2.65,'ember')
-arch(7.25,3.25,2.28,'violet')
+arch(6.5,3.12,2.28,'violet')
 finish('Intake firebox and core vault')
 
 # Pressure receivers, pipe flanges and a steam main fixed to the rear gallery.
-box(0,-.17,-6.8,46,.34,4,'slate')
-for x,z in [(-2,-6.7),(4.5,-6.7),(9,-5.7),(-10,1)]:
+box(0,-.17,-7.15,46,.34,3.30,'slate')
+for x,z in [(-2,-6.7),(4.5,-6.7),(9.8,-3.2),(-10,1)]:
     box(x,.11,z,1.85,.22,1.85,'iron')
     for y,h,ra,rb,c in [(.22,.38,.53,.85,'verdigris'),(.60,.77,.85,.85,'verdigris'),(1.37,.46,.85,.48,'verdigris'),(1.83,.13,.48,.35,'copper')]:
         tube((x,y,z),(x,y+h,z),ra,c,12,rb)
     for y in [.65,1.35]: tube((x,y,z),(x,y+.10,z),.89,'copper',12)
     tube((x,1.96,z),(x,2.1,z),.31,'iron')
-for x in [-10,-8,8,10]:
+for x in [-13,-11,11.5,13.3]:
     tube((x,.02,-7.3),(x,3.75,-7.3),.53,'brick',10,.30)
     for y,r in [(.3,.55),(2.3,.44),(3.68,.37)]: tube((x,y,-7.3),(x,y+.16,-7.3),r,'iron')
-for y,z in [(.08,-5.75),(-.65,5.75),(-1.07,5.75)]:
+for y,z in [(-.54,-5.42),(-.65,5.75),(-1.07,5.75)]:
     tube((-22,y,z),(22,y,z),.17,'verdigris',12)
     for x in range(-20,21,2):
         tube((x-.055,y,z),(x+.055,y,z),.214,'copper',12)
@@ -143,48 +151,42 @@ for x in [-3.5,-3.04]: tube((x,-3.6,-5.45),(x,.16,-5.45),.039,'steel')
 for i in range(12): tube((-3.5,-3.5+i*.31,-5.45),(-3.04,-3.5+i*.31,-5.45),.035,'copper')
 # Working galleries continue beyond the framing of the camera.
 for side in [-1,1]:
-    x=side*12.7
-    box(x,-.34,.4,9.3,.57,15.2,'slate')
+    inner = 8.41 if side < 0 else 8.93
+    x=side*(inner+4.95)
+    box(x,-.34,.65,9.90,.57,12.30,'slate')
     for i in range(10):
         for j in range(8):
-            box(side*(8.4+i*.99),-.043,-6.7+j*1.93,.97,.07,1.90,
+            box(side*(inner+.495+i*.99),-.043,-4.73+j*1.53,.97,.07,1.51,
                 ['iron','slate','ash'][(i*3+j)%7%2])
     for z in [-4.3,.7,4.7]:
-        box(side*7.7,-.06,z,.94,.14,.84,'steel')
+        box(side*(inner-.71),-.06,z,.94,.14,.84,'steel')
         for dx in [-.29,.29]:
-            tube((side*7.7+dx,.01,z),(side*7.7+dx,.13,z),.055,'copper',6)
+            tube((side*(inner-.71)+dx,.01,z),(side*(inner-.71)+dx,.13,z),.055,'copper',6)
 # Low safety rails along machinery galleries; leave firing lanes open.
 for z in [-5.7,6.85]:
     for x in range(-19,20,2):
         box(x,.20,z,.085,.48,.085,'iron')
     for y in [.21,.42]: tube((-20,y,z),(20,y,z),.036,'copper',8)
-for x in [-12,11]:
-    box(x,-.18,-11,6,.45,7,'iron')
-    box(x,1.1,-11,5.6,2.2,6.4,'brick')
-    box(x,2.30,-11,5.8,.22,6.6,'slate')
-    for k in range(6):
-        box(x-2.1+k*.83,1.25,-7.77,.57,1.05,.12,'soot')
-        box(x-2.1+k*.83,1.27,-7.69,.34,.72,.035,'copper')
 # Ash and dark clinker break the luminous floor into irregular hot channels.
 for z in [-1.6,2.55]:
     for i in range(66):
         x=-6.1+(i%22)*.56+.16*math.sin(i*1.7)
         zz=z+(i//22-1)*.70+.3*math.sin(i*2.7)
         rad=.13+.14*(1+math.sin(i*1.3))
-        tube((x,-3.83,zz),(x+.035,-3.70,zz),rad,'brick' if i%4==0 else 'soot',7,rad*.74)
+        tube((x,-3.83,zz),(x+.035,-3.73+.06*math.sin(i*1.7),zz),rad,'brick' if i%4==0 else 'soot',7,rad*.74)
 # Tread marks follow the three long runs and their connectors.
 for (x,z),(ex,ez) in zip(route,route[1:]):
     dx=(ex>x)-(ex<x); dz=(ez>z)-(ez<z)
     for offset in range(2,abs(ex-x)+abs(ez-z),4):
         cx=x+dx*offset; cz=z+dz*offset
-        tip=(cx+dx*.16,.008,cz+dz*.16)
-        for side in [-1,1]:
-            tube((cx-dx*.13+side*dz*.15,.008,cz-dz*.13-side*dx*.15),tip,.030,'rim',5)
+        outline=[(-.11,-.16),(.15,0),(-.11,.16),(-.15,.10),(.01,0),(-.15,-.10)]
+        solid([[(cx+dx*f-dz*r,y,cz+dz*f+dx*r) for f,r in reversed(outline)]
+               for y in [.003,.015]],'rim')
 finish('Pressure vessels flues mains and access ladder')
 
 # The north retaining wall carries the upper furnace works beyond the yard.
 back = -9.1
-box(0,3.8,back-1.0,65,13.2,1.9,'soot')
+box(0,2.1,back-1.0,64.8,10.9,1.9,'soot')
 for bay in range(-7,8):
     x=bay*4.3
     # Deep brick bays sit between masonry piers with splayed feet.
@@ -208,10 +210,11 @@ for bay in range(-7,8):
     box(x,4.94,back+.62,2.13,.22,.52,'rim')
     for j in [-1,0,1]:
         box(x+j*1.12,8.08,back,.94,.75,.93,'slate')
-    for h in [1.55,5.65]:
-        box(x,h,back+.83,4.32,.19,1.18,'iron')
+
     for j in [-1,1]:
         box(x+j*1.58,6.0,back+1.23,.07,.61,.07,'steel')
+for h in [1.55,5.65]:
+    box(0,h,back+.83,64.5,.19,1.18,'iron')
 box(0,6.29,back+1.23,64,.074,.074,'copper')
 box(0,7.67,back,65,.32,1.3,'rim')
 finish('North furnace wall with buttresses and maintenance gallery')
@@ -233,13 +236,15 @@ for bay in range(-10,11):
         box(x,-8.4+j*.48,7.84,2.35,.43,.20,'iron' if j%2 else 'slate')
     box(x,-5.12,7.98,2.68,.22,.52,'copper')
     if bay%2==0:
-        tube((x+.86,-10.8,8.31),(x+.86,-.52,8.31),.21,'verdigris',12)
+        tube((x+.86,-10.8,9.05),(x+.86,-.52,9.05),.21,'verdigris',12)
         for h in [-9.7,-7.2,-4.7,-2.2]:
-            tube((x+.86,h,8.31),(x+.86,h+.13,8.31),.26,'copper',12)
-    box(x,-3.35,8.04,3.86,.24,1.18,'steel')
+            tube((x+.86,h,9.05),(x+.86,h+.13,9.05),.26,'copper',12)
+            box(x+.86,h+.06,8.37,.15,.09,1.32,'iron')
+
     for j in [-1,1]:
         tube((x+j*1.35,-4.12,7.57),(x+j*1.35,-3.47,8.48),.075,'iron',6)
         box(x+j*1.47,-2.98,8.52,.055,.59,.055,'copper')
+box(0,-3.35,8.04,80.85,.24,1.18,'steel')
 for h in [-2.72,-2.98]:
     tube((-40,h,8.52),(40,h,8.52),.032,'copper',8)
 for z in [12,16,24,32]:

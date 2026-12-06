@@ -208,13 +208,21 @@ function reactionsBetween(first, second) {
   if (first.ray) {
     const point = beamIntersection(first.ray, second.ray);
     const reaction = reactionPairs[[first.element, second.element].sort().join('/')];
-    return point && reaction ? [{ ...point, reaction }] : [];
+    return point && reaction ? [{ ...point, reaction, rays: [first.ray, second.ray] }] : [];
   }
   const firstDirection = directions[first.facing];
   const secondDirection = directions[second.facing];
   if (firstDirection.x * secondDirection.x + firstDirection.z * secondDirection.z !== 0) return [];
   const reaction = reactionPairs[[first.element, second.element].sort().join('/')];
   return first.cells.filter(({ x, z }) => second.coverage.has(cellKey(x, z))).map(tile => ({ ...tile, reaction }));
+}
+
+function identifyCrossing(tile, firstSite, secondSite) {
+  tile.cell = cellKey(Math.round(tile.x), Math.round(tile.z));
+  tile.key = tile.rays
+    ? `${Math.min(firstSite, secondSite)}/${Math.max(firstSite, secondSite)}/${tile.reaction}`
+    : tile.cell;
+  return tile;
 }
 
 export const inventorySize = 8;
@@ -313,7 +321,7 @@ export class Ward {
       ward.magma.set(key, remaining);
     }
     for (const [key, depth] of data.mud ?? []) {
-      requireValid(ward.crossings.get(key)?.reaction === 'mud' && integer(depth, 1, maxMudDepth));
+      requireValid(ward.hasGroundCrossing(key, 'mud') && integer(depth, 1, maxMudDepth));
       ward.mud.set(key, depth);
     }
     return ward;
@@ -331,20 +339,26 @@ export class Ward {
     this.phase = 'draft';
   }
 
+  addCrystal(element, upgrades = 0) {
+    const pickup = pickups.find(card => card.crystal === element);
+    const slot = this.inventory.indexOf(null);
+    if (!pickup || slot < 0) return false;
+    const crystal = {
+      id: this.crystals.length + 1, element: pickup.crystal, name: pickup.name, cut: null,
+      damage: pickup.damage + upgrades * upgrade.bonus, upgrades, site: null,
+    };
+    this.crystals.push(crystal);
+    this.inventory[slot] = crystal;
+    return true;
+  }
+
   chooseReward(id, targetId, cutId) {
     const card = this.offer.find(option => option.id === id);
     if (this.phase !== 'draft' || !card) return false;
     if (card.crystal || card === veiled) {
       const pickup = card === veiled ? openingPool[Math.floor(Math.random() * openingPool.length)] : card;
       const upgrades = Number(card === veiled);
-      const slot = this.inventory.indexOf(null);
-      if (slot < 0) return false;
-      const crystal = {
-        id: this.crystals.length + 1, element: pickup.crystal, name: pickup.name, cut: null,
-        damage: pickup.damage + upgrades * upgrade.bonus, upgrades, site: null,
-      };
-      this.crystals.push(crystal);
-      this.inventory[slot] = crystal;
+      if (!this.addCrystal(pickup.crystal, upgrades)) return false;
     } else {
       const target = this.crystals.find(crystal => crystal.id === targetId);
       if (!target) return false;
@@ -422,21 +436,28 @@ export class Ward {
   updateCrossings() {
     const previous = this.crossings;
     this.crossings = new Map();
-    const towers = [...this.towers.values()];
+    const towers = [...this.towers.entries()];
     for (let i = 0; i < towers.length; i++) {
+      const [firstSite, first] = towers[i];
       for (let j = 0; j < i; j++) {
-        for (const tile of reactionsBetween(towers[i], towers[j])) {
-          this.crossings.set(cellKey(Math.round(tile.x), Math.round(tile.z)), tile);
+        const [secondSite, second] = towers[j];
+        for (const tile of reactionsBetween(first, second)) {
+          identifyCrossing(tile, firstSite, secondSite);
+          this.crossings.set(tile.key, tile);
         }
       }
     }
     for (const key of this.mud.keys()) {
-      if (this.crossings.get(key)?.reaction !== 'mud') this.mud.delete(key);
+      if (!this.hasGroundCrossing(key, 'mud')) this.mud.delete(key);
     }
     for (const enemy of this.enemies) {
       const key = enemy.lastCrossing;
       if (!this.level.freeAim && previous.get(key)?.reaction !== this.crossings.get(key)?.reaction) enemy.lastCrossing = null;
     }
+  }
+
+  hasGroundCrossing(cell, reaction) {
+    return [...this.crossings.values()].some(tile => tile.cell === cell && tile.reaction === reaction);
   }
 
   previewCrossings(index, facing, element, movingFrom = null) {
@@ -445,7 +466,8 @@ export class Ward {
     for (const [site, tower] of this.towers) {
       if (site === index || site === movingFrom) continue;
       for (const tile of reactionsBetween(proposed, tower)) {
-        crossings.set(cellKey(Math.round(tile.x), Math.round(tile.z)), tile);
+        identifyCrossing(tile, index, site);
+        crossings.set(tile.key, tile);
       }
     }
     return crossings;
@@ -544,33 +566,36 @@ export class Ward {
       enemy.burning = burning;
       damageEnemy(enemy, damage);
       enemy.wetFor = waterHits ? soakDuration : Math.max(0, enemy.wetFor - dt);
-      let tile = this.crossings.get(key);
-      if (this.level.freeAim) {
-        const point = this.crossings.values().next().value;
-        tile = point && Math.hypot(enemy.x - point.x, enemy.z - point.z) <= .32 &&
-          beamContacts === 2 ? point : null;
-      }
-      const crossing = tile ? (this.level.freeAim ? tile.reaction : key) : null;
-      if (crossing && crossing !== enemy.lastCrossing) {
-        const reactionCell = cellKey(Math.round(tile.x), Math.round(tile.z));
-        switch (tile.reaction) {
-          case 'steam': bursts.push(tile); break;
-          case 'shock': enemy.health -= shockDamage; break;
-          case 'freeze': if (enemy.wetFor > 0) enemy.frozenFor = freezeDuration; break;
-          case 'magma': this.magma.set(reactionCell, magmaDuration); break;
-          case 'mud': {
-            const depth = Math.min(maxMudDepth, (this.mud.get(reactionCell) ?? 0) + 1);
-            this.mud.set(reactionCell, depth);
-            enemy.mudSpeed = 1 - depth * mudSlowPerEntry;
-            break;
+      const active = this.level.freeAim
+        ? [...this.crossings.values()].filter(tile => beamContacts >= 2 &&
+          Math.hypot(enemy.x - tile.x, enemy.z - tile.z) <= .32 &&
+          tile.rays.every(ray => touchesBeam(ray, enemy)))
+        : [this.crossings.get(key)].filter(Boolean);
+      for (const tile of active) {
+        const entered = this.level.freeAim
+          ? !(enemy.crossingPairs ?? []).includes(tile.key) && enemy.lastCrossing !== tile.reaction
+          : tile.key !== enemy.lastCrossing;
+        if (entered) {
+          const reactionCell = cellKey(Math.round(tile.x), Math.round(tile.z));
+          switch (tile.reaction) {
+            case 'steam': bursts.push(tile); break;
+            case 'shock': enemy.health -= shockDamage; break;
+            case 'freeze': if (enemy.wetFor > 0) enemy.frozenFor = freezeDuration; break;
+            case 'magma': this.magma.set(reactionCell, magmaDuration); break;
+            case 'mud': {
+              const depth = Math.min(maxMudDepth, (this.mud.get(reactionCell) ?? 0) + 1);
+              this.mud.set(reactionCell, depth);
+              enemy.mudSpeed = 1 - depth * mudSlowPerEntry;
+              break;
+            }
+            case 'heave': if (enemy.heavy) enemy.heaveFor = heaveDuration; break;
           }
-          case 'heave': if (enemy.heavy) enemy.heaveFor = heaveDuration; break;
+          if (tile.reaction !== 'steam' && (this.level.freeAim ? tile.reaction !== 'heave' || enemy.heavy : affectedByCrossing(tile, enemy))) events.push({ type: tile.reaction, x: tile.x, z: tile.z });
         }
-        if (tile.reaction !== 'steam' && (this.level.freeAim ? tile.reaction !== 'heave' || enemy.heavy : affectedByCrossing(tile, enemy))) events.push({ type: tile.reaction, x: tile.x, z: tile.z });
+        if (tile.reaction === 'mud') enemy.speedFactor = Math.min(enemy.speedFactor, enemy.mudSpeed ?? 1);
       }
-      if (tile?.reaction === 'mud') enemy.speedFactor = Math.min(enemy.speedFactor, enemy.mudSpeed ?? 1);
-
-      enemy.lastCrossing = crossing;
+      if (this.level.freeAim) enemy.crossingPairs = active.map(tile => tile.key);
+      enemy.lastCrossing = this.level.freeAim ? null : active[0]?.key ?? null;
     }
 
     for (const { x, z } of bursts) {
@@ -607,7 +632,7 @@ export class Ward {
     });
 
     for (const [key, remaining] of this.magma) {
-      if (this.crossings.get(key)?.reaction === 'magma') continue;
+      if (this.hasGroundCrossing(key, 'magma')) continue;
       if (remaining <= dt) this.magma.delete(key);
       else this.magma.set(key, remaining - dt);
     }

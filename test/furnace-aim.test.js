@@ -54,3 +54,23 @@ test('the wave walks both switchbacks before reaching the furnace core', () => {
   for (const {x,z} of level.route) assert.ok(walked.has(cellKey(x,z)));
   for (const step of walked) assert.ok(ward.roadCells.has(step));
 });
+
+test('four beams meeting on one tile resolve each distinct pair once', () => {
+  const ward = setup();
+  ward.addCrystal('ice');
+  ward.addCrystal('earth');
+  ward.build(2, 3);
+  ward.build(3, 4);
+  ward.pointAt(2, 0, 0);
+  ward.pointAt(3, 0, 0);
+  assert.equal(ward.crossings.size, 6);
+  ward.toggleWave();
+  ward.update(0);
+  ward.spawned = ward.waveSize;
+  const enemy = ward.enemies[0];
+  Object.assign(enemy, {x: 0, z: 0, health: 500, heavy: true});
+  ward.enemies = [enemy];
+  assert.deepEqual(ward.update(0).map(event => event.type).sort(),
+    ['freeze', 'heave', 'magma', 'mud', 'shock', 'steam']);
+  assert.deepEqual(Ward.restore(ward.snapshot(), level).update(0), []);
+});

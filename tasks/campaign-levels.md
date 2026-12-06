@@ -1,15 +1,20 @@
-# Design the four demo levels
+# Design paths, pedestals and encounters for the four demo levels
 
 Number: 1
 Phase: Planning
 
 ## Outcome
 
-Four agreed level briefs that can be handed to the person building the boards.
+Four gameplay briefs specifying the route, pedestal positions, waves and crystal choices for each board. Use each accepted layout for [board construction](build-campaign-levels.md) and [level decoration](decorate-campaign-boards.md).
 
 ## Next action
 
-Review the existing foundry intake with Andreas. Decide what the player should learn or accomplish there, then compare possible arcs for the other three boards.
+Explore distinct path and pedestal interactions with Andreas. Once there are several, discuss which ones fit together and how to order them across the four levels.
+
+## Layout ideas under discussion
+
+- Andreas proposed an S-bend where one beam cuts across several stretches of road. Pedestals aimed along different stretches can each create a crossing with that beam, letting the player choose which pass triggers which reaction.
+- A second candidate is a tight hairpin where a Steam Burst on the return leg could catch trailing enemies on the approach. Check road spacing against the burst radius before assigning it to a board.
 
 ## Decisions
 

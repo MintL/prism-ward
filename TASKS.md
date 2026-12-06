@@ -4,7 +4,7 @@ The campaign scope records the agreed length, progression and roster. All unfini
 
 ## Open design decisions
 
-- #1 [Design the four demo levels](tasks/campaign-levels.md)
+- #1 [Design paths, pedestals and encounters](tasks/campaign-levels.md)
 - #2 [Offer the right crystals in each level](tasks/crystal-rewards.md)
 - #3 [Next playtest](tasks/next-playtest.md)
 
@@ -23,6 +23,7 @@ The campaign scope records the agreed length, progression and roster. All unfini
 ## Campaign production and playtesting
 
 - #13 [Build the four campaign boards](tasks/build-campaign-levels.md)
+- #20 [Decorate the four campaign boards](tasks/decorate-campaign-boards.md)
 - #14 [Teach controls and campaign objectives](tasks/demo-guidance.md)
 - #15 [Review board clarity and combat feedback](tasks/board-readability.md)
 - #16 [Playtest and balance the full campaign](tasks/campaign-balance.md)

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prism Ward demo campaign · Grillme</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f6ef;color:#202e27;font:17px/1.5 "DM Sans",system-ui,sans-serif}main{max-width:950px;margin:auto;padding:40px clamp(16px,5vw,55px)}header{border-top:5px solid #296148;padding-top:20px}h1,legend,h2{font-family:"Source Serif 4",Georgia,serif}h1{font-size:clamp(36px,6vw,64px);line-height:1.04;margin:0}fieldset{min-width:0;margin:32px 0;padding:16px 0;border:0;border-bottom:1px solid #cacfc3}legend,h2{font-size:1.45rem;font-weight:bold}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}.card{cursor:pointer;background:white;border:2px solid #b9c2b9;border-radius:10px;overflow:hidden;padding-bottom:12px}.card:has(:checked){border-color:#26704d;background:#edf7ef}.card:focus-within{outline:2px solid #235f99;outline-offset:3px}.card img{width:100%;height:clamp(110px,17vw,160px);object-fit:contain;display:block;background:#f2eee3}.card span,.card small{display:block;margin:8px 12px 0}.card input{accent-color:#296148}.note{display:block;margin-top:12px;font-size:.86rem}.note input,textarea{display:block;width:100%;border:1px solid #89998e;border-radius:5px;padding:8px;font:inherit;background:white}textarea{min-height:12em}button{background:#26563f;color:white;padding:10px 18px;font:inherit;border:0;border-radius:6px;cursor:pointer}output{margin-left:10px}
+main{max-width:1400px}.card img:not([style]){max-width:180px}.cards{display:flex;align-items:stretch;overflow-x:auto;padding:3px 3px 10px}.card{flex:1 0 150px;min-width:min-content}.picture{height:auto;min-height:84px;display:grid;place-items:center;background:#f2eee3}.card img{width:auto;height:auto;max-width:none;display:block}.note textarea{min-height:3em}.recommend{color:#23543c}#codes{width:100%;margin-bottom:8px;font:inherit}
+</style><main><header><h1>Prism Ward demo campaign</h1><p>Pick a picture for each decision, or write your own answer. Copy the brief or save your answers as a file to bring back to the chat.</p></header><section><h2>Already settled</h2><ul><li>The demo has multiple levels with progression between them.</li><li>Each level starts with two drafts and an empty inventory.</li></ul></section>
+<form id="choices"><fieldset><legend>1. How long should the campaign be?</legend>
+            <div class="cards"><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHZpZXdCb3g9IjAgMCAzMDAgODIiPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHJ4PSI4IiBmaWxsPSIjMTkyNDJjIi8+PHJlY3QgeD0iMTIuMCIgeT0iMjIiIHdpZHRoPSIxMzUuMCIgaGVpZ2h0PSIzOCIgcng9IjQiIGZpbGw9IiMzMDQ2NTMiLz48dGV4dCB4PSI4MC4wIiB5PSI0NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2M2ZWZkZiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPkludGFrZTwvdGV4dD48cmVjdCB4PSIxNTIuMCIgeT0iMjIiIHdpZHRoPSIxMzUuMCIgaGVpZ2h0PSIzOCIgcng9IjQiIGZpbGw9IiMzMDQ2NTMiLz48dGV4dCB4PSIyMjAuMCIgeT0iNDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNjNmVmZGYiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj5GaW5hbCBkZWZlbnNlPC90ZXh0Pjwvc3ZnPg==" alt="Intake → Final defense"></div>
+                <span><input type="radio" name="q1" value="A">
+                <strong>A · Two levels</strong></span><small class="detail">A short intake lesson leads straight to a final defense.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHZpZXdCb3g9IjAgMCAzMDAgODIiPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHJ4PSI4IiBmaWxsPSIjMTkyNDJjIi8+PHJlY3QgeD0iMTIuMCIgeT0iMjIiIHdpZHRoPSI4OC4zMzMzMzMzMzMzMzMzMyIgaGVpZ2h0PSIzOCIgcng9IjQiIGZpbGw9IiMzMDQ2NTMiLz48dGV4dCB4PSI1Ni42NjY2NjY2NjY2NjY2NjQiIHk9IjQ1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYzZlZmRmIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+SW50YWtlPC90ZXh0PjxyZWN0IHg9IjEwNS4zMzMzMzMzMzMzMzMzMyIgeT0iMjIiIHdpZHRoPSI4OC4zMzMzMzMzMzMzMzMzMyIgaGVpZ2h0PSIzOCIgcng9IjQiIGZpbGw9IiMzMDQ2NTMiLz48dGV4dCB4PSIxNTAuMCIgeT0iNDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNjNmVmZGYiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj5Db3VudGVyPC90ZXh0PjxyZWN0IHg9IjE5OC42NjY2NjY2NjY2NjY2NiIgeT0iMjIiIHdpZHRoPSI4OC4zMzMzMzMzMzMzMzMzMyIgaGVpZ2h0PSIzOCIgcng9IjQiIGZpbGw9IiMzMDQ2NTMiLz48dGV4dCB4PSIyNDMuMzMzMzMzMzMzMzMzMzEiIHk9IjQ1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYzZlZmRmIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+RmluYWwgZGVmZW5zZTwvdGV4dD48L3N2Zz4=" alt="Intake → Counter → Final defense"></div>
+                <span><input type="radio" name="q1" value="B">
+                <strong>B · Three levels</strong></span><small class="detail">Teach the intake, practice a new counter, then combine the lessons.</small><small class="recommend"><b>Recommended</b> · A middle level gives players somewhere to practice before the finale.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHZpZXdCb3g9IjAgMCAzMDAgODIiPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHJ4PSI4IiBmaWxsPSIjMTkyNDJjIi8+PHJlY3QgeD0iMTIuMCIgeT0iMjIiIHdpZHRoPSI2NS4wIiBoZWlnaHQ9IjM4IiByeD0iNCIgZmlsbD0iIzMwNDY1MyIvPjx0ZXh0IHg9IjQ1LjAiIHk9IjQ1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYzZlZmRmIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+SW50YWtlPC90ZXh0PjxyZWN0IHg9IjgyLjAiIHk9IjIyIiB3aWR0aD0iNjUuMCIgaGVpZ2h0PSIzOCIgcng9IjQiIGZpbGw9IiMzMDQ2NTMiLz48dGV4dCB4PSIxMTUuMCIgeT0iNDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNjNmVmZGYiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj5Bcm1vcjwvdGV4dD48cmVjdCB4PSIxNTIuMCIgeT0iMjIiIHdpZHRoPSI2NS4wIiBoZWlnaHQ9IjM4IiByeD0iNCIgZmlsbD0iIzMwNDY1MyIvPjx0ZXh0IHg9IjE4NS4wIiB5PSI0NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2M2ZWZkZiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPkV4cG9zdXJlPC90ZXh0PjxyZWN0IHg9IjIyMi4wIiB5PSIyMiIgd2lkdGg9IjY1LjAiIGhlaWdodD0iMzgiIHJ4PSI0IiBmaWxsPSIjMzA0NjUzIi8+PHRleHQgeD0iMjU1LjAiIHk9IjQ1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYzZlZmRmIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+RmluYWwgZGVmZW5zZTwvdGV4dD48L3N2Zz4=" alt="Intake → Armor → Exposure → Final defense"></div>
+                <span><input type="radio" name="q1" value="C">
+                <strong>C · Four levels</strong></span><small class="detail">Give another threat and its counter a dedicated board.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iNzIiIHZpZXdCb3g9IjAgMCAxMDAgNzIiPjxyZWN0IHg9IjE0IiB5PSIxMiIgd2lkdGg9IjU3IiBoZWlnaHQ9IjQ4IiByeD0iNCIgZmlsbD0iI2ZmZmRmNCIgc3Ryb2tlPSIjNzE4YTc5IiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNMjUgNDdoMjEiIHN0cm9rZT0iIzkxYTE5OSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0ibTQ5IDQ0IDMtMTAgMjctMjUgNyA4LTI3IDI1eiIgZmlsbD0iI2UxYWU2ZCIgc3Ryb2tlPSIjMzk0YTQwIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJtNDkgNDQgMy0xMCA3IDh6IiBmaWxsPSIjNTU1ZTU0Ii8+PC9zdmc+Cg==" alt="A pencil over an empty answer card"></div>
+                <span><input type="radio" name="q1" value="D">
+                <strong>D · Neither</strong></span><small class="detail">Describe your choice in the notes.</small></label></div>
+            <label class="note">Your own answer or adjustment
+            <textarea rows="2" name="note1"></textarea></label></fieldset>
+<fieldset><legend>2. What does a victory carry forward?</legend>
+            <div class="cards"><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHZpZXdCb3g9IjAgMCAzMDAgODIiPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHJ4PSI4IiBmaWxsPSIjMTkyNDJjIi8+PHJlY3QgeD0iMTIuMCIgeT0iMjIiIHdpZHRoPSIxMzUuMCIgaGVpZ2h0PSIzOCIgcng9IjQiIGZpbGw9IiMzMDQ2NTMiLz48dGV4dCB4PSI4MC4wIiB5PSI0NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2M2ZWZkZiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPldpbjwvdGV4dD48cmVjdCB4PSIxNTIuMCIgeT0iMjIiIHdpZHRoPSIxMzUuMCIgaGVpZ2h0PSIzOCIgcng9IjQiIGZpbGw9IiMzMDQ2NTMiLz48dGV4dCB4PSIyMjAuMCIgeT0iNDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNjNmVmZGYiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj5OZXcgYm9hcmQ8L3RleHQ+PC9zdmc+" alt="Win → New board"></div>
+                <span><input type="radio" name="q2" value="A">
+                <strong>A · Access to the next level</strong></span><small class="detail">Each board defines its own draft pool when opened.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHZpZXdCb3g9IjAgMCAzMDAgODIiPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHJ4PSI4IiBmaWxsPSIjMTkyNDJjIi8+PHJlY3QgeD0iMTIuMCIgeT0iMjIiIHdpZHRoPSI4OC4zMzMzMzMzMzMzMzMzMyIgaGVpZ2h0PSIzOCIgcng9IjQiIGZpbGw9IiMzMDQ2NTMiLz48dGV4dCB4PSI1Ni42NjY2NjY2NjY2NjY2NjQiIHk9IjQ1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYzZlZmRmIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+V2luPC90ZXh0PjxyZWN0IHg9IjEwNS4zMzMzMzMzMzMzMzMzMyIgeT0iMjIiIHdpZHRoPSI4OC4zMzMzMzMzMzMzMzMzMyIgaGVpZ2h0PSIzOCIgcng9IjQiIGZpbGw9IiMzMDQ2NTMiLz48dGV4dCB4PSIxNTAuMCIgeT0iNDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNjNmVmZGYiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj5OZXcgYm9hcmQ8L3RleHQ+PHJlY3QgeD0iMTk4LjY2NjY2NjY2NjY2NjY2IiB5PSIyMiIgd2lkdGg9Ijg4LjMzMzMzMzMzMzMzMzMzIiBoZWlnaHQ9IjM4IiByeD0iNCIgZmlsbD0iIzMwNDY1MyIvPjx0ZXh0IHg9IjI0My4zMzMzMzMzMzMzMzMzMSIgeT0iNDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNjNmVmZGYiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj5XaWRlciBwb29sPC90ZXh0Pjwvc3ZnPg==" alt="Win → New board → Wider pool"></div>
+                <span><input type="radio" name="q2" value="B">
+                <strong>B · Level and crystal unlocks</strong></span><small class="detail">Later levels offer crystals learned through earlier wins.</small><small class="recommend"><b>Recommended</b> · Unlocking a new draft pool gives victories a mechanical reward while keeping fresh inventories.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHZpZXdCb3g9IjAgMCAzMDAgODIiPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHJ4PSI4IiBmaWxsPSIjMTkyNDJjIi8+PHJlY3QgeD0iMTIuMCIgeT0iMjIiIHdpZHRoPSI4OC4zMzMzMzMzMzMzMzMzMyIgaGVpZ2h0PSIzOCIgcng9IjQiIGZpbGw9IiMzMDQ2NTMiLz48dGV4dCB4PSI1Ni42NjY2NjY2NjY2NjY2NjQiIHk9IjQ1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYzZlZmRmIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+V2luPC90ZXh0PjxyZWN0IHg9IjEwNS4zMzMzMzMzMzMzMzMzMyIgeT0iMjIiIHdpZHRoPSI4OC4zMzMzMzMzMzMzMzMzMyIgaGVpZ2h0PSIzOCIgcng9IjQiIGZpbGw9IiMzMDQ2NTMiLz48dGV4dCB4PSIxNTAuMCIgeT0iNDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNjNmVmZGYiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj5SZXNlYXJjaDwvdGV4dD48cmVjdCB4PSIxOTguNjY2NjY2NjY2NjY2NjYiIHk9IjIyIiB3aWR0aD0iODguMzMzMzMzMzMzMzMzMzMiIGhlaWdodD0iMzgiIHJ4PSI0IiBmaWxsPSIjMzA0NjUzIi8+PHRleHQgeD0iMjQzLjMzMzMzMzMzMzMzMzMxIiB5PSI0NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2M2ZWZkZiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPk5ldyBib2FyZDwvdGV4dD48L3N2Zz4=" alt="Win → Research → New board"></div>
+                <span><input type="radio" name="q2" value="C">
+                <strong>C · Spendable research</strong></span><small class="detail">Add a persistent reward and playable research choices between boards.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iNzIiIHZpZXdCb3g9IjAgMCAxMDAgNzIiPjxyZWN0IHg9IjE0IiB5PSIxMiIgd2lkdGg9IjU3IiBoZWlnaHQ9IjQ4IiByeD0iNCIgZmlsbD0iI2ZmZmRmNCIgc3Ryb2tlPSIjNzE4YTc5IiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNMjUgNDdoMjEiIHN0cm9rZT0iIzkxYTE5OSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0ibTQ5IDQ0IDMtMTAgMjctMjUgNyA4LTI3IDI1eiIgZmlsbD0iI2UxYWU2ZCIgc3Ryb2tlPSIjMzk0YTQwIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJtNDkgNDQgMy0xMCA3IDh6IiBmaWxsPSIjNTU1ZTU0Ii8+PC9zdmc+Cg==" alt="A pencil over an empty answer card"></div>
+                <span><input type="radio" name="q2" value="D">
+                <strong>D · Neither</strong></span><small class="detail">Describe your choice in the notes.</small></label></div>
+            <label class="note">Your own answer or adjustment
+            <textarea rows="2" name="note2"></textarea></label></fieldset>
+<fieldset><legend>3. Which combat roster should ship?</legend>
+            <div class="cards"><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHZpZXdCb3g9IjAgMCAzMDAgODIiPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHJ4PSI4IiBmaWxsPSIjMTkyNDJjIi8+PHJlY3QgeD0iMTIuMCIgeT0iMjIiIHdpZHRoPSI4OC4zMzMzMzMzMzMzMzMzMyIgaGVpZ2h0PSIzOCIgcng9IjQiIGZpbGw9IiMzMDQ2NTMiLz48dGV4dCB4PSI1Ni42NjY2NjY2NjY2NjY2NjQiIHk9IjQ1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYzZlZmRmIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+NCBlbGVtZW50czwvdGV4dD48cmVjdCB4PSIxMDUuMzMzMzMzMzMzMzMzMzMiIHk9IjIyIiB3aWR0aD0iODguMzMzMzMzMzMzMzMzMzMiIGhlaWdodD0iMzgiIHJ4PSI0IiBmaWxsPSIjMzA0NjUzIi8+PHRleHQgeD0iMTUwLjAiIHk9IjQ1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYzZlZmRmIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+MTAgcGFpcnM8L3RleHQ+PHJlY3QgeD0iMTk4LjY2NjY2NjY2NjY2NjY2IiB5PSIyMiIgd2lkdGg9Ijg4LjMzMzMzMzMzMzMzMzMzIiBoZWlnaHQ9IjM4IiByeD0iNCIgZmlsbD0iIzMwNDY1MyIvPjx0ZXh0IHg9IjI0My4zMzMzMzMzMzMzMzMzMSIgeT0iNDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNjNmVmZGYiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj4zIGVuZW1pZXM8L3RleHQ+PC9zdmc+" alt="4 elements → 10 pairs → 3 enemies"></div>
+                <span><input type="radio" name="q3" value="A">
+                <strong>A · Foundry roster plus Splitter</strong></span><small class="detail">Use Fire, Water, Ice and Earth with Clay, Stone and Glass. Include matching pairs.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHZpZXdCb3g9IjAgMCAzMDAgODIiPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHJ4PSI4IiBmaWxsPSIjMTkyNDJjIi8+PHJlY3QgeD0iMTIuMCIgeT0iMjIiIHdpZHRoPSI4OC4zMzMzMzMzMzMzMzMzMyIgaGVpZ2h0PSIzOCIgcng9IjQiIGZpbGw9IiMzMDQ2NTMiLz48dGV4dCB4PSI1Ni42NjY2NjY2NjY2NjY2NjQiIHk9IjQ1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYzZlZmRmIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+NiBlbGVtZW50czwvdGV4dD48cmVjdCB4PSIxMDUuMzMzMzMzMzMzMzMzMzMiIHk9IjIyIiB3aWR0aD0iODguMzMzMzMzMzMzMzMzMzMiIGhlaWdodD0iMzgiIHJ4PSI0IiBmaWxsPSIjMzA0NjUzIi8+PHRleHQgeD0iMTUwLjAiIHk9IjQ1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYzZlZmRmIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+MjEgcGFpcnM8L3RleHQ+PHJlY3QgeD0iMTk4LjY2NjY2NjY2NjY2NjY2IiB5PSIyMiIgd2lkdGg9Ijg4LjMzMzMzMzMzMzMzMzMzIiBoZWlnaHQ9IjM4IiByeD0iNCIgZmlsbD0iIzMwNDY1MyIvPjx0ZXh0IHg9IjI0My4zMzMzMzMzMzMzMzMzMSIgeT0iNDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNjNmVmZGYiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj41IGVuZW1pZXM8L3RleHQ+PC9zdmc+" alt="6 elements → 21 pairs → 5 enemies"></div>
+                <span><input type="radio" name="q3" value="B">
+                <strong>B · Six elements and all enemies</strong></span><small class="detail">Add Lightning and Light to teach Grounding and Flash Reveal. Include all pairs among the six.</small><small class="recommend"><b>Recommended</b> · The two missing enemy counters can be taught without introducing every pair in a short campaign.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHZpZXdCb3g9IjAgMCAzMDAgODIiPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iODIiIHJ4PSI4IiBmaWxsPSIjMTkyNDJjIi8+PHJlY3QgeD0iMTIuMCIgeT0iMjIiIHdpZHRoPSI4OC4zMzMzMzMzMzMzMzMzMyIgaGVpZ2h0PSIzOCIgcng9IjQiIGZpbGw9IiMzMDQ2NTMiLz48dGV4dCB4PSI1Ni42NjY2NjY2NjY2NjY2NjQiIHk9IjQ1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYzZlZmRmIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+OCBlbGVtZW50czwvdGV4dD48cmVjdCB4PSIxMDUuMzMzMzMzMzMzMzMzMzMiIHk9IjIyIiB3aWR0aD0iODguMzMzMzMzMzMzMzMzMzMiIGhlaWdodD0iMzgiIHJ4PSI0IiBmaWxsPSIjMzA0NjUzIi8+PHRleHQgeD0iMTUwLjAiIHk9IjQ1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYzZlZmRmIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+MzYgcGFpcnM8L3RleHQ+PHJlY3QgeD0iMTk4LjY2NjY2NjY2NjY2NjY2IiB5PSIyMiIgd2lkdGg9Ijg4LjMzMzMzMzMzMzMzMzMzIiBoZWlnaHQ9IjM4IiByeD0iNCIgZmlsbD0iIzMwNDY1MyIvPjx0ZXh0IHg9IjI0My4zMzMzMzMzMzMzMzMzMSIgeT0iNDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNjNmVmZGYiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIj41IGVuZW1pZXM8L3RleHQ+PC9zdmc+" alt="8 elements → 36 pairs → 5 enemies"></div>
+                <span><input type="radio" name="q3" value="C">
+                <strong>C · Complete design roster</strong></span><small class="detail">Also add Wind and Nature, with every mixed and matching reaction.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iNzIiIHZpZXdCb3g9IjAgMCAxMDAgNzIiPjxyZWN0IHg9IjE0IiB5PSIxMiIgd2lkdGg9IjU3IiBoZWlnaHQ9IjQ4IiByeD0iNCIgZmlsbD0iI2ZmZmRmNCIgc3Ryb2tlPSIjNzE4YTc5IiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNMjUgNDdoMjEiIHN0cm9rZT0iIzkxYTE5OSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0ibTQ5IDQ0IDMtMTAgMjctMjUgNyA4LTI3IDI1eiIgZmlsbD0iI2UxYWU2ZCIgc3Ryb2tlPSIjMzk0YTQwIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJtNDkgNDQgMy0xMCA3IDh6IiBmaWxsPSIjNTU1ZTU0Ii8+PC9zdmc+Cg==" alt="A pencil over an empty answer card"></div>
+                <span><input type="radio" name="q3" value="D">
+                <strong>D · Neither</strong></span><small class="detail">Describe your choice in the notes.</small></label></div>
+            <label class="note">Your own answer or adjustment
+            <textarea rows="2" name="note3"></textarea></label></fieldset></form>
+<h2><label for="brief">Your decision brief</label></h2><textarea id="brief" readonly></textarea><p><input id="codes" aria-label="Compact picks" readonly><button id="copy-picks">Copy my picks</button> <button id="save">Save answers (.txt)</button> <button id="copy">Copy brief</button><output id="status" aria-live="polite"></output></p></main>
+<script>
+const form = document.querySelector('form');
+const brief = document.querySelector('#brief');
+const statusText = document.querySelector('#status');
+const storageKey = 'grillme-148b91fb501ed5436bdc';
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+  for (const input of form.elements) {
+    if (input.type === 'radio') input.checked = saved[input.name] === input.value;
+    if (input.type === 'textarea') input.value = saved[input.name] || '';
+  }
+} catch {}
+function refresh() {
+  const lines = [document.querySelector('h1').textContent];
+  const codes = [];
+  for (const group of form.querySelectorAll('fieldset')) {
+    const pick = group.querySelector(':checked');
+    const note = group.querySelector('textarea').value;
+    const card = pick?.closest('label');
+    const answer = card && card.querySelector('strong').textContent + ' — ' + card.querySelector('.detail').textContent;
+    if (pick) codes.push(pick.name.slice(1) + pick.value);
+    lines.push(group.querySelector('legend').textContent + ' — ' +
+      ([answer, note].filter(Boolean).join(' / ') || 'Open'));
+  }
+  document.querySelector('#codes').value = codes.join(' ');
+  document.querySelector('#copy-picks').disabled = !codes.length;
+  brief.value = lines.join('\n');
+  statusText.textContent = '';
+  try { localStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(new FormData(form)))); } catch {}
+}
+form.addEventListener('input', refresh);
+refresh();
+const share = document.querySelector('#share');
+if (share) {
+  const intro = document.querySelector('header p');
+  intro.textContent = 'Your picks and notes save automatically. Say “done” in chat when you’re ready.';
+  const feedback = document.createElement('output');
+  feedback.setAttribute('aria-live', 'polite');
+  intro.after(feedback);
+  share.textContent = 'Save a separate snapshot';
+  function snapshotAnswers() {
+      const questions = Array.from(form.querySelectorAll('fieldset'), group => ({
+        prompt: group.querySelector('legend').textContent.replace(/^\d+\. /, ''),
+        options: Object.fromEntries(Array.from(group.querySelectorAll('.card'), card => [
+          card.querySelector('input').value, card.querySelector('strong').textContent.slice(4)
+        ])),
+        selectedDetail: group.querySelector(':checked')?.closest('label').querySelector('.detail').textContent ?? '',
+        selected: group.querySelector(':checked')?.value ?? null,
+        note: group.querySelector('textarea').value
+      }));
+      return JSON.stringify({title: document.querySelector('h1').textContent, brief: brief.value, questions});
+  }
+
+  const draftKey = storageKey + '-autosave';
+  function readDraft() {
+    try { return JSON.parse(localStorage.getItem(draftKey)); } catch { return null; }
+  }
+  let draft = readDraft();
+  let timer;
+  let sending = false;
+  function remember() {
+    try { localStorage.setItem(draftKey, JSON.stringify(draft)); } catch {}
+  }
+  function queueEdit(event) {
+    const latest = readDraft();
+    if (!draft) {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      draft = {id: latest?.id || Array.from(bytes, b => b.toString(16).padStart(2, '0')).join(''), revision: 0};
+    }
+    draft.revision = Math.max(Date.now() * 1000, draft.revision + 1, (latest?.revision || 0) + 1);
+    draft.body = JSON.stringify({...JSON.parse(snapshotAnswers()), requestId: draft.id, draftRevision: draft.revision});
+    remember();
+    feedback.textContent = 'Saving…';
+    clearTimeout(timer);
+    timer = setTimeout(flush, event.target.type === 'radio' ? 0 : 350);
+  }
+  async function flush() {
+    if (!draft?.body || sending) return;
+    sending = true;
+    const {revision, body} = draft;
+    let delay = 0;
+    try {
+      const response = await fetch('answers', {method: 'POST', headers: {'Content-Type': 'application/json'}, body});
+      if (!response.ok) throw new Error();
+      if (revision === draft.revision) {
+        delete draft.body;
+        if ((readDraft()?.revision || 0) <= revision) remember();
+        feedback.textContent = 'Saved to database.';
+      }
+    } catch {
+      feedback.textContent = 'Waiting to save. Retrying…';
+      delay = 3000;
+    } finally {
+      sending = false;
+      if (draft?.body) {
+        clearTimeout(timer);
+        timer = setTimeout(flush, delay);
+      }
+    }
+  }
+  form.addEventListener('input', queueEdit);
+  window.addEventListener('online', flush);
+  window.addEventListener('pagehide', () => {
+    if (draft?.body) fetch('answers', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: draft.body, keepalive: true}).catch(() => {});
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+  window.addEventListener('storage', event => {
+    if (event.key !== draftKey || !event.newValue) return;
+    const incoming = JSON.parse(event.newValue);
+    if (!incoming.body || incoming.revision <= (draft?.revision || 0)) return;
+    draft = incoming;
+    JSON.parse(draft.body).questions.forEach((question, i) => {
+      const group = form.querySelectorAll('fieldset')[i];
+      for (const radio of group.querySelectorAll('[type=radio]')) radio.checked = radio.value === question.selected;
+      group.querySelector('textarea').value = question.note;
+    });
+    refresh();
+    feedback.textContent = 'Saving…';
+    flush();
+  });
+  if (draft?.body) {
+    feedback.textContent = 'Saving…';
+    flush();
+  } else if (draft) {
+    feedback.textContent = 'Saved to database.';
+  }
+  let pending;
+  share.onclick = async () => {
+    share.disabled = true;
+    try {
+      const snapshot = snapshotAnswers();
+      if (pending?.snapshot !== snapshot) {
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        pending = {snapshot, id: Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')};
+      }
+      const response = await fetch('answers', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...JSON.parse(snapshot), requestId: pending.id})});
+      if (!response.ok) throw new Error();
+      pending = null;
+      statusText.textContent = 'Answers saved to history. Say “done” in chat.';
+    } catch {
+      statusText.textContent = 'Could not share. Retry, copy the brief, or save your answers.';
+    } finally {
+      share.disabled = false;
+    }
+  };
+}
+document.querySelector('#save').onclick = () => {
+  const title = document.querySelector('h1').textContent;
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'grillme';
+  const url = URL.createObjectURL(new Blob([brief.value + '\n'], {type: 'text/plain;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = slug + '-answers.txt';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  statusText.textContent = 'Answer file prepared.';
+};
+async function copyField(field) {
+  try {
+    await navigator.clipboard.writeText(field.value);
+    statusText.textContent = 'Copied.';
+  } catch {
+    field.focus(); field.select();
+    statusText.textContent = 'Text selected. Use your device’s Copy command.';
+  }
+}
+document.querySelector('#copy').onclick = () => copyField(brief);
+document.querySelector('#copy-picks').onclick = () => copyField(document.querySelector('#codes'));
+</script></html>

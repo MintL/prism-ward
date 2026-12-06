@@ -10,13 +10,17 @@ Agree on what the next Prism Ward playtest should demonstrate.
 
 ## Next action
 
-Ask Andreas what he wants to be able to do the next time he plays.
+After the campaign scope interview, use the first two agreed levels to define the next playable handoff. Record the starting draft, first level objective, expected unlock and one observation to collect during the second level.
 
 ## Decisions
 
 - Start the planning interview with Prism Ward.
+- Andreas selected a multi-level demo with progression between levels. Use the campaign scope task for decisions shared by the whole demo.
 
 ## Open questions
 
-- What should the next play session demonstrate?
-- Which parts already feel finished, and which need work?
+- Which two level lessons should the first connected playtest demonstrate?
+
+## Verification
+
+Record a fresh-profile playthrough that reaches the second level and lets the tester use the progression earned in the first.

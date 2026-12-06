@@ -9,7 +9,7 @@ Four gameplay briefs specifying the route, pedestal positions, waves and crystal
 
 ## Next action
 
-Explore distinct path and pedestal interactions with Andreas. Once there are several, discuss which ones fit together and how to order them across the four levels.
+Andreas to review the [path and pedestal interview](interviews/campaign-levels/path-choices.html). Compare the ten candidates with the S-bend and hairpin, identify repeated decisions, and decide whether to test another rotation angle before combining interactions into levels.
 
 ## Layout ideas under discussion
 

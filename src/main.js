@@ -45,7 +45,7 @@ const banished = document.querySelector('#banished');
 const waveNumber = document.querySelector('#wave-number');
 const phase = document.querySelector('#phase');
 const status = document.querySelector('#status');
-const ui = { selected: -1, hovered: -1, previewRotation: false, previewElement: 'fire' };
+const ui = { selected: -1, hovered: -1, crossing: null };
 const readyHint = status.textContent;
 let board;
 const saveKey = 'prism-ward.run';
@@ -70,7 +70,7 @@ function saveRun() {
     localStorage.setItem(saveKey, JSON.stringify({
       version: 1, ward: ward.snapshot(), view: board.view,
       night: lighting.getAttribute('aria-pressed') === 'true',
-      selected: ui.selected, armed: armed?.id, previewElement: ui.previewElement,
+      selected: ui.selected, armed: armed?.id, crossing: ui.crossing,
       status: status.textContent, draftStep, researchOpen: tree.open,
       researchTab: tree.querySelector('[aria-selected="true"]')?.dataset.path,
     }));
@@ -200,14 +200,74 @@ const siteButtons = sites.map((_, index) => {
   return button;
 });
 
+const crossingInfo = document.querySelector('#crossing-info');
+const crossingButtons = new Map();
+const crossingDetails = {
+  steam: ['Fire × Water', 'An enemy entering the crossing releases scalding steam that damages nearby enemies.'],
+  shock: ['Fire × Ice', 'An enemy entering the crossing takes a burst of damage that bypasses armor.'],
+  freeze: ['Water × Ice', 'Water soaks an enemy as it enters, and Ice briefly freezes it in place.'],
+  magma: ['Fire × Earth', 'An enemy entering the crossing leaves a molten pool. It keeps burning enemies briefly after a beam turns away.'],
+  mud: ['Water × Earth', 'Each arrival deepens the ruts, slowing followers. The ruts last while the beams cross.'],
+  heave: ['Ice × Earth', 'Heavy enemies lift off the road and take damage when they land.'],
+};
+
+function updateCrossingControls() {
+  const selected = ward.crossings.get(ui.crossing);
+  if (!selected) ui.crossing = null;
+  crossingInfo.hidden = !selected;
+  if (selected) {
+    const [pair, effect] = crossingDetails[selected.reaction];
+    crossingInfo.querySelector('h2').textContent = pair;
+    crossingInfo.querySelector('strong').textContent = reactionNames[selected.reaction];
+    crossingInfo.querySelector('p').textContent = effect;
+  }
+  for (const [key, button] of crossingButtons) {
+    if (ward.crossings.has(key)) continue;
+    button.remove();
+    crossingButtons.delete(key);
+  }
+  for (const key of ward.crossings.keys()) {
+    let button = crossingButtons.get(key);
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'site-hotspot crossing-hotspot';
+      button.setAttribute('aria-controls', 'crossing-info');
+      button.setAttribute('aria-label', 'Inspect crossing at ' + key);
+      button.onclick = () => {
+        ui.crossing = ui.crossing === key ? null : key;
+        ui.selected = -1;
+        armed = null;
+        updateControls();
+      };
+      crossingButtons.set(key, button);
+      hotspots.append(button);
+    }
+    button.setAttribute('aria-pressed', String(ui.crossing === key));
+  }
+  layoutBoard();
+}
+
 function layoutBoard() {
   if (!board) return;
   siteButtons.forEach((button, index) => {
-    const { x, y, visible } = board.sitePosition(index);
+    const { x, y, visible } = board.boardPosition(sites[index].x, sites[index].z);
     button.hidden = !visible;
     button.style.left = `${x}px`;
     button.style.top = `${y}px`;
   });
+  for (const [key, button] of crossingButtons) {
+    const tile = ward.crossings.get(key);
+    const corners = [[-.5,-.5], [.5,-.5], [.5,.5], [-.5,.5]].map(([dx,dz]) =>
+      board.boardPosition(tile.x + dx, tile.z + dz, .15));
+    const left = Math.min(...corners.map(p => p.x)), top = Math.min(...corners.map(p => p.y));
+    button.style.left = left + 'px';
+    button.style.top = top + 'px';
+    button.style.width = Math.max(...corners.map(p => p.x)) - left + 'px';
+    button.style.height = Math.max(...corners.map(p => p.y)) - top + 'px';
+    button.style.clipPath = 'polygon(' + corners.map(p => (p.x-left) + 'px ' + (p.y-top) + 'px').join(',') + ')';
+    button.hidden = !corners.some(p => p.visible);
+  }
   zoomIn.disabled = !board.canZoomIn;
   zoomOut.disabled = !board.canZoomOut;
 }
@@ -225,7 +285,6 @@ function inspectCrystal(crystal) {
 }
 
 function updateControls() {
-  ui.movingFrom = armed?.site ?? null;
   wave.disabled = reset.disabled = lighting.disabled = !board;
   siteButtons.forEach((button, index) => {
     const tower = ward.towers.get(index);
@@ -236,18 +295,7 @@ function updateControls() {
   });
   const selected = ward.towers.get(ui.selected);
   inspectCrystal(armed ?? selected?.crystal);
-  if (selected) {
-    const current = [...ward.crossings.values()].filter(tile => selected.coverage.has(tile.x + ',' + tile.z));
-    if (current.length) {
-      const line = document.createElement('p');
-      line.textContent = current.map(tile => reactionNames[tile.reaction]).join(' · ');
-      details.append(line);
-    }
-    const proposed = ward.previewCrossings(ui.selected, (selected.facing + 1) % 4, selected.element);
-    const names = [...proposed.values()].map(tile => reactionNames[tile.reaction]);
-    rotate.title = ['Rotate clockwise (R)', ...names].join(' · ');
-    rotate.setAttribute('aria-label', rotate.title);
-  }
+  updateCrossingControls();
   rotate.disabled = !selected;
   lift.disabled = !selected || !ward.inventory.includes(null);
   buildButtons.forEach((button, index) => {
@@ -274,17 +322,16 @@ function place(index, crystal) {
   if (!ward.build(index, crystal.id)) return;
   armed = null;
   ui.selected = index;
-  const crossings = ward.previewCrossings(index, sites[index].facing, crystal.element);
-  status.textContent = [crystalLabel(crystal), sites[index].name, ...Array.from(crossings.values(), tile => reactionNames[tile.reaction])].join(' · ');
+  status.textContent = `${crystalLabel(crystal)} · ${sites[index].name}`;
   updateControls();
 }
 
 function closeSite(restoreFocus = false) {
   armed = null;
   status.textContent = readyHint;
-  const button = siteButtons[ui.selected];
+  const button = crossingButtons.get(ui.crossing) ?? siteButtons[ui.selected];
   ui.selected = -1;
-  ui.previewRotation = false;
+  ui.crossing = null;
   updateControls();
   if (restoreFocus && button && !button.hidden) button.focus({ preventScroll: true });
 }
@@ -298,11 +345,10 @@ function selectSite(index, focusAction = false) {
     closeSite(focusAction);
     return;
   }
-  ui.previewRotation = false;
+  ui.crossing = null;
   armed = null;
   ui.selected = index;
   armed = ward.towers.get(index)?.crystal ?? null;
-  ui.previewElement = armed?.element ?? ward.inventory.find(Boolean)?.element;
   status.textContent = armed ? `${crystalLabel(armed)} · Select an empty pedestal to move` : `${sites[index].name} · Choose a crystal`;
   updateControls();
   if (focusAction) {
@@ -360,12 +406,6 @@ if (board) {
   board.canvas.addEventListener('click', (event) => selectSite(board.siteAt(event.clientX, event.clientY)));
   board.canvas.addEventListener('contextmenu', (event) => rightClick(event, board.siteAt(event.clientX, event.clientY)));
   buildButtons.forEach((button, index) => {
-    const preview = () => {
-      const crystal = ward.inventory[index];
-      if (!armed && crystal?.site === null) ui.previewElement = crystal.element;
-    };
-    button.addEventListener('focus', preview);
-    button.addEventListener('pointerenter', preview);
     button.addEventListener('click', () => {
       const crystal = ward.inventory[index];
       if (ui.selected >= 0 && !ward.towers.has(ui.selected)) {
@@ -375,25 +415,17 @@ if (board) {
       } else {
         closeSite();
         armed = crystal;
-        ui.previewElement = crystal.element;
         status.textContent = `${crystalLabel(crystal)} · ${crystal.damage} damage/s · Select an empty pedestal`;
         updateControls();
       }
     });
   });
   rotate.addEventListener('click', () => turn(ui.selected));
-  rotate.addEventListener('pointerenter', (event) => {
-    if (event.pointerType === 'mouse') ui.previewRotation = true;
-  });
-  rotate.addEventListener('pointerleave', () => { ui.previewRotation = false; });
-  rotate.addEventListener('focus', () => { ui.previewRotation = rotate.matches(':focus-visible'); });
-  rotate.addEventListener('blur', () => { ui.previewRotation = false; });
   lift.addEventListener('click', () => {
     const crystal = ward.towers.get(ui.selected)?.crystal;
     if (!ward.remove(ui.selected)) return;
     closeSite();
     armed = crystal;
-    ui.previewElement = crystal.element;
     updateControls();
     buildButtons[ward.inventory.indexOf(crystal)].focus({ preventScroll: true });
     status.textContent = "Crystal returned to inventory.";
@@ -414,7 +446,7 @@ if (board) {
   });
   window.addEventListener('keydown', (event) => {
     if (tree.open || draft.open) return;
-    if (event.key === 'Escape' && (ui.selected >= 0 || armed)) {
+    if (event.key === 'Escape' && (ui.selected >= 0 || armed || ui.crossing)) {
       event.preventDefault();
       closeSite(true);
     }
@@ -444,7 +476,7 @@ if (board) {
     lighting.setAttribute('aria-pressed', String(session.night === true));
     ui.selected = Number.isInteger(session.selected) && sites[session.selected] ? session.selected : -1;
     armed = ward.crystals.find(crystal => crystal.id === session.armed) ?? null;
-    ui.previewElement = Object.hasOwn(elements, session.previewElement) ? session.previewElement : 'fire';
+    ui.crossing = ward.crossings.has(session.crossing) ? session.crossing : null;
     status.textContent = session.status ?? readyHint;
     [...tree.querySelectorAll('[role="tab"]')].find(tab => tab.dataset.path === session.researchTab)?.click();
   }
@@ -483,7 +515,7 @@ if (board) {
       if (ward.phase === 'draft') {
         armed = null;
         ui.selected = -1;
-        ui.previewRotation = false;
+        ui.crossing = null;
         updateControls();
         showDraft();
       }

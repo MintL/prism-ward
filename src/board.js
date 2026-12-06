@@ -1,7 +1,7 @@
 import { makeCrystalCut } from './crystal-cut.js';
 import { makeFoundry, makeYardFloor } from './foundry.js';
 import * as THREE from 'three';
-import { affectedByCrossing, elements, heaveDuration, beamCells, bounds, cellKey, directions, route, sites } from './ward.js';
+import { elements, heaveDuration, cellKey, route, sites } from './ward.js';
 
 const beamWidth = .5;
 const beamHeight = .44;
@@ -23,8 +23,6 @@ const selectedRing = flat('#cfffe9');
 const selectedCrystalEdge = flat('#cfffe9', { side: THREE.BackSide });
 const hoverRing = flat('#84dcbe');
 const idleRing = flat('#93a8b8');
-const previewMaterial = flat('#ec9f53', { transparent: true, opacity: 0.22, depthWrite: false });
-const waterPreview = flat('#72cddd', { transparent: true, opacity: 0.25, depthWrite: false });
 const steamColor = flat('#e0f8fc');
 // Overlapping soft lobes give each wisp a lit crown and a cooler, ragged base.
 function makeSteamTexture() {
@@ -139,10 +137,10 @@ function beamMaterial(color) {
 }
 
 const towerVisuals = {
-  ice: { crystal: stone('#a7d6ff', { emissive: '#758cc9' }), nozzle: flat('#dfedff'), beam: beamMaterial('#c4cbff'), preview: flat('#dbe3ff', { transparent: true, opacity: .33 }) },
-  earth: { crystal: stone('#cfac79', { emissive: '#75572a' }), nozzle: flat('#eac181'), beam: beamMaterial('#b9a366'), preview: flat('#d6b87b', { transparent: true, opacity: .33 }) },
-  fire: { crystal: fireCrystal, nozzle: ember, beam: beamMaterial('#ff7728'), preview: previewMaterial },
-  water: { crystal: waterCrystal, nozzle: drop, beam: beamMaterial('#35c6f3'), preview: waterPreview },
+  ice: { crystal: stone('#a7d6ff', { emissive: '#758cc9' }), nozzle: flat('#dfedff'), beam: beamMaterial('#c4cbff') },
+  earth: { crystal: stone('#cfac79', { emissive: '#75572a' }), nozzle: flat('#eac181'), beam: beamMaterial('#b9a366') },
+  fire: { crystal: fireCrystal, nozzle: ember, beam: beamMaterial('#ff7728') },
+  water: { crystal: waterCrystal, nozzle: drop, beam: beamMaterial('#35c6f3') },
 };
 
 const facetLine = new THREE.LineBasicMaterial({ color: '#fff3e4', transparent: true, opacity: .7 });
@@ -218,14 +216,14 @@ function makeSite(scene, site, cuts) {
   return { root, outline, plinth, rotor, crystal, highlight, seams, nozzle, beam, emitterLight };
 }
 
-function makeCrossingMarker(scene, preview) {
+function makeCrossingMarker(scene) {
   const marker = new THREE.Group();
   scene.add(marker);
   for (const side of [-.48, .48]) {
     block(marker, steamColor, side, .153, 0, .035, .006, .995);
     block(marker, steamColor, 0, .153, side, .925, .006, .035);
   }
-  if (!preview) block(marker, steamPlate, 0, .151, 0, 1, .004, 1);
+  block(marker, steamPlate, 0, .151, 0, 1, .004, 1);
   const center = mesh(marker, ring, steamColor, 0, .16, 0);
   center.scale.setScalar(.28);
   marker.visible = false;
@@ -274,8 +272,6 @@ function makeEnemy(scene, golem) {
       plates.push(plate);
     }
   }
-  const targetRing = mesh(root, ring, selectedRing, 0, .08, 0);
-  targetRing.scale.setScalar(.38);
   const bar = new THREE.Group();
   bar.scale.setScalar(.60);
   root.add(bar);
@@ -284,7 +280,7 @@ function makeEnemy(scene, golem) {
   const soaked = mesh(root, octahedron, drop, 0.19, 0.2, 0.09);
   soaked.scale.set(0.055, 0.11, 0.055);
   soaked.visible = false;
-  return { root, model, body, head, feet, bar, fill, soaked, plates, targetRing };
+  return { root, model, body, head, feet, bar, fill, soaked, plates };
 }
 
 export function createBoard(container, onViewChange) {
@@ -345,11 +341,7 @@ export function createBoard(container, onViewChange) {
   const cuts = Object.fromEntries(Object.entries(elements).map(([id, name]) => [id, makeCrystalCut(name, camera)]));
   const siteViews = sites.map((site) => makeSite(scene, site, cuts));
   const activeMarkers = [];
-  const previewMarkers = [];
   const groundEffects = new Map();
-  const markers = Array.from({ length: bounds.maxX - bounds.minX }, () =>
-    block(scene, previewMaterial, 0, 0.037, 0, 0.87, 0.006, 0.87),
-  );
   const enemies = new Map();
   const particles = [];
   const steamEffects = [];
@@ -397,9 +389,8 @@ export function createBoard(container, onViewChange) {
     return sites.findIndex((site) => Math.abs(hit.x - site.x) < 0.52 && Math.abs(hit.z - site.z) < 0.52);
   }
 
-  function sitePosition(index) {
-    const { x, z } = sites[index];
-    projected.set(x, 0.028, z).project(camera);
+  function boardPosition(x, z, height = .028) {
+    projected.set(x, height, z).project(camera);
     return {
       x: (projected.x + 1) * container.clientWidth / 2,
       y: (1 - projected.y) * container.clientHeight / 2,
@@ -472,38 +463,16 @@ export function createBoard(container, onViewChange) {
       view.beam.scale.set(beamWidth, beamHeight, length);
     });
 
-    const rotating = (ui.previewRotation || touch) && ward.towers.has(ui.selected);
-    const selectedEmpty = ui.selected >= 0 && !ward.towers.has(ui.selected);
-    const previewSite = rotating || selectedEmpty ? ui.selected : ui.hovered;
-    const existing = ward.towers.get(previewSite);
-    const canPreview = previewSite >= 0 && (rotating || (!existing && (ui.movingFrom != null || ward.inventory.some(crystal => crystal && crystal.element === ui.previewElement))));
-    const facing = rotating ? (existing.facing + 1) % directions.length : sites[previewSite]?.facing;
-    const element = rotating ? existing.element : ui.previewElement;
-    const preview = canPreview ? beamCells(sites[previewSite], facing) : [];
-    markers.forEach((marker, index) => {
-      const tile = preview[index];
-      marker.visible = Boolean(tile);
-      if (tile) {
-        marker.scale.set(directions[facing].x ? .96 : beamWidth, .006, directions[facing].z ? .96 : beamWidth);
-        marker.material = towerVisuals[element].preview;
-        marker.position.set(tile.x, 0.05, tile.z);
-      }
-    });
-    syncCrossingMarkers(activeMarkers, ward.crossings.values(), false);
-    const potential = canPreview ? ward.previewCrossings(previewSite, facing, element, rotating ? null : ui.movingFrom) : [];
-    const newCrossings = [];
-    for (const [key, tile] of potential) {
-      if (!ward.crossings.has(key)) newCrossings.push(tile);
-    }
-    syncCrossingMarkers(previewMarkers, newCrossings, true);
-    return rotating ? [...potential.values()] : [];
+    syncCrossingMarkers(ward.crossings.values(), ui.crossing);
   }
 
-  function syncCrossingMarkers(pool, tiles, preview) {
+  function syncCrossingMarkers(tiles, selected) {
+    const pool = activeMarkers;
     let count = 0;
     for (const tile of tiles) {
-      const marker = pool[count] ??= makeCrossingMarker(scene, preview);
+      const marker = pool[count] ??= makeCrossingMarker(scene);
       marker.children.at(-1).material = reactionColors[tile.reaction];
+      marker.children.at(-1).scale.setScalar(cellKey(tile.x, tile.z) === selected ? .45 : .28);
       marker.visible = true;
       marker.position.set(tile.x, 0, tile.z);
       count++;
@@ -543,7 +512,7 @@ export function createBoard(container, onViewChange) {
     }
   }
 
-  function syncEnemies(ward, time, targets) {
+  function syncEnemies(ward, time) {
     const active = new Set();
     for (const enemy of ward.enemies) {
       active.add(enemy);
@@ -553,7 +522,6 @@ export function createBoard(container, onViewChange) {
       const elapsed = reducedMotion ? 0 : enemy.distance * 18;
       view.root.position.set(enemy.x, 0.02, enemy.z);
       view.plates.forEach((plate, i) => { plate.visible = enemy.armor > i; });
-      view.targetRing.visible = targets.some(tile => affectedByCrossing(tile, enemy));
       const lift = (enemy.heaveFor ?? 0) / heaveDuration;
       view.model.position.y = 1.6 * lift * (1 - lift);
       view.model.rotation.y = enemy.facing;
@@ -657,7 +625,7 @@ export function createBoard(container, onViewChange) {
       applyView();
     },
     siteAt,
-    sitePosition,
+    boardPosition,
     zoomBy,
     panBy,
     get canZoomIn() { return camera.zoom < maxZoom; },
@@ -667,9 +635,9 @@ export function createBoard(container, onViewChange) {
       if (renderer.getPixelRatio() !== window.devicePixelRatio) resize();
       animateCrystal(core, time, .19 + ward.core * .082);
       core.position.y = .71 + (reducedMotion ? 0 : Math.sin(time * 2) * .05);
-      const targets = syncTowers(ward, ui, time);
+      syncTowers(ward, ui, time);
       syncGround(ward);
-      syncEnemies(ward, time, targets);
+      syncEnemies(ward, time);
       showEvents(events, dt);
       renderer.render(scene, camera);
     },

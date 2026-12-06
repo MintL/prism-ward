@@ -6,7 +6,7 @@ Prism Ward is a real-time tower defense game about an alchemist defending a core
 
 ## Camera and Board
 
-Use a fixed, high orthographic camera with a slight tilt. The player can see the tops of the tiles and enough of each model to read its shape and facing. Keep pedestals low, draw beams close to the floor, and mark active and previewed crossings on their tiles. The enemy route and crossing markers should stay visible during combat.
+Use a fixed, high orthographic camera with a slight tilt. The player can see the tops of the tiles and enough of each model to read its shape and facing. Keep pedestals low, draw beams close to the floor, and mark active crossings on their tiles. The enemy route and crossing markers should stay visible during combat.
 
 Build the first board as a foundry intake yard. Run its paved service road from the furnace intake across a recessed utility trench to the core house. Carry the surrounding masonry and pipes beyond the camera frame, and keep tall machinery clear of combat lanes. Use simple 3D shapes. A faceted crystal on a squat base reads as a tower, a broad shield shows which way its bearer faces, and a translucent shell with smaller forms inside identifies the Glass Splitter.
 
@@ -44,11 +44,11 @@ Start with Clay Constructs and Glass Splitters on a path with a straightaway and
 
 Keep the opening Fire, Water and veiled draft. Add Ice and Earth to the ordinary post-wave crystal reward pool. Both accept damage upgrades and remain uncut for this playtest. Introduce the Stone Golem among the heavy walkers after the opening wave. Its stone plates chip away under Earth, reducing the protection they give against ordinary damage.
 
-Test each crossing independently. The rotation preview marks enemies currently eligible for the proposed crossing. Thermal Shock bypasses the Golem’s armor. Water soaks a dry enemy before Flash Freeze checks it on the same step. Magma persists briefly after a beam turns away. Mud keeps its accumulated ruts between packs until the crossing breaks. Frost Heave holds a heavy enemy during the lift and deals damage on landing.
+Test each crossing independently. Select an active intersection to inspect its elements, reaction name and effect in the bottom-left corner. Thermal Shock bypasses the Golem’s armor. Water soaks a dry enemy before Flash Freeze checks it on the same step. Magma persists briefly after a beam turns away. Mud keeps its accumulated ruts between packs until the crossing breaks. Frost Heave holds a heavy enemy during the lift and deals damage on landing.
 
 ## The Eight Elements
 
-The beam shows what its crystal carries. Before a rotation, preview the new beam path and crossing tile. When the reaction starts, show the elements combining on the board.
+The beam shows what its crystal carries. Reveal the beam path and crossing tile once the player places or rotates the crystal. When the reaction starts, show the elements combining on the board.
 
 | Element | Beam effect | Visual cue |
 | --- | --- | --- |

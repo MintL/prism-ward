@@ -98,11 +98,13 @@ form.addEventListener('input', refresh);
 refresh();
 const share = document.querySelector('#share');
 if (share) {
-  document.querySelector('header p').textContent = 'Pick a picture or write your own answer. When ready, share your answers and say “done” in chat.';
-  let pending;
-  share.onclick = async () => {
-    share.disabled = true;
-    try {
+  const intro = document.querySelector('header p');
+  intro.textContent = 'Your picks and notes save automatically. Say “done” in chat when you’re ready.';
+  const feedback = document.createElement('output');
+  feedback.setAttribute('aria-live', 'polite');
+  intro.after(feedback);
+  share.textContent = 'Save a separate snapshot';
+  function snapshotAnswers() {
       const questions = Array.from(form.querySelectorAll('fieldset'), group => ({
         prompt: group.querySelector('legend').textContent.replace(/^\d+\. /, ''),
         options: Object.fromEntries(Array.from(group.querySelectorAll('.card'), card => [
@@ -111,7 +113,88 @@ if (share) {
         selected: group.querySelector(':checked')?.value ?? null,
         note: group.querySelector('[type=text]').value
       }));
-      const snapshot = JSON.stringify({title: document.querySelector('h1').textContent, brief: brief.value, questions});
+      return JSON.stringify({title: document.querySelector('h1').textContent, brief: brief.value, questions});
+  }
+
+  const draftKey = storageKey + '-autosave';
+  function readDraft() {
+    try { return JSON.parse(localStorage.getItem(draftKey)); } catch { return null; }
+  }
+  let draft = readDraft();
+  let timer;
+  let sending = false;
+  function remember() {
+    try { localStorage.setItem(draftKey, JSON.stringify(draft)); } catch {}
+  }
+  function queueEdit(event) {
+    const latest = readDraft();
+    if (!draft) {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      draft = {id: latest?.id || Array.from(bytes, b => b.toString(16).padStart(2, '0')).join(''), revision: 0};
+    }
+    draft.revision = Math.max(Date.now() * 1000, draft.revision + 1, (latest?.revision || 0) + 1);
+    draft.body = JSON.stringify({...JSON.parse(snapshotAnswers()), requestId: draft.id, draftRevision: draft.revision});
+    remember();
+    feedback.textContent = 'Saving…';
+    clearTimeout(timer);
+    timer = setTimeout(flush, event.target.type === 'radio' ? 0 : 350);
+  }
+  async function flush() {
+    if (!draft?.body || sending) return;
+    sending = true;
+    const {revision, body} = draft;
+    let delay = 0;
+    try {
+      const response = await fetch('answers', {method: 'POST', headers: {'Content-Type': 'application/json'}, body});
+      if (!response.ok) throw new Error();
+      if (revision === draft.revision) {
+        delete draft.body;
+        if ((readDraft()?.revision || 0) <= revision) remember();
+        feedback.textContent = 'Saved to database.';
+      }
+    } catch {
+      feedback.textContent = 'Waiting to save. Retrying…';
+      delay = 3000;
+    } finally {
+      sending = false;
+      if (draft?.body) {
+        clearTimeout(timer);
+        timer = setTimeout(flush, delay);
+      }
+    }
+  }
+  form.addEventListener('input', queueEdit);
+  window.addEventListener('online', flush);
+  window.addEventListener('pagehide', () => {
+    if (draft?.body) fetch('answers', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: draft.body, keepalive: true}).catch(() => {});
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+  window.addEventListener('storage', event => {
+    if (event.key !== draftKey || !event.newValue) return;
+    const incoming = JSON.parse(event.newValue);
+    if (!incoming.body || incoming.revision <= (draft?.revision || 0)) return;
+    draft = incoming;
+    JSON.parse(draft.body).questions.forEach((question, i) => {
+      const group = form.querySelectorAll('fieldset')[i];
+      for (const radio of group.querySelectorAll('[type=radio]')) radio.checked = radio.value === question.selected;
+      group.querySelector('[type=text]').value = question.note;
+    });
+    refresh();
+    feedback.textContent = 'Saving…';
+    flush();
+  });
+  if (draft?.body) {
+    feedback.textContent = 'Saving…';
+    flush();
+  } else if (draft) {
+    feedback.textContent = 'Saved to database.';
+  }
+  let pending;
+  share.onclick = async () => {
+    share.disabled = true;
+    try {
+      const snapshot = snapshotAnswers();
       if (pending?.snapshot !== snapshot) {
         const bytes = crypto.getRandomValues(new Uint8Array(16));
         pending = {snapshot, id: Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')};

@@ -30,6 +30,10 @@ def connect():
             saved_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
             request_id TEXT, brief TEXT NOT NULL, UNIQUE(source, request_id)
         );
+        CREATE TABLE IF NOT EXISTS draft_revisions (
+            submission_id INTEGER PRIMARY KEY REFERENCES submissions(id),
+            revision INTEGER NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS answers (
             submission_id INTEGER NOT NULL REFERENCES submissions(id),
             position INTEGER NOT NULL, question TEXT NOT NULL, options_json TEXT NOT NULL,
@@ -77,15 +81,37 @@ def unpack(data):
 
 def save(source, data):
     title, key, brief, rows = unpack(data)
+    revision = data.get("draftRevision")
+    if revision is not None:
+        if type(revision) is not int or not 0 < revision <= 2**53 - 1 or not key:
+            raise ValueError("Invalid draft revision")
+        key = "draft:" + key
+    elif key and key.startswith("draft:"):
+        raise ValueError("Reserved request ID")
     db = connect()
     try:
         with db:
             cursor = db.execute("""INSERT INTO submissions(source,title,request_id,brief)
                 VALUES (?,?,?,?) ON CONFLICT(source,request_id) DO NOTHING""", (source, title, key, brief))
-            if cursor.rowcount:
-                db.executemany("INSERT INTO answers VALUES (?,?,?,?,?,?)", [
-                    (cursor.lastrowid, i, prompt, json.dumps(options, ensure_ascii=False), pick, note)
-                    for i, (prompt, options, pick, note) in enumerate(rows, 1)])
+            submission_id = cursor.lastrowid
+            if not cursor.rowcount:
+                if revision is None:
+                    return
+                submission_id, previous = db.execute("""
+                    SELECT s.id, d.revision FROM submissions s JOIN draft_revisions d
+                    ON s.id=d.submission_id WHERE s.source=? AND s.request_id=?
+                """, (source, key)).fetchone()
+                if previous >= revision:
+                    return
+                db.execute("""UPDATE submissions SET title=?, brief=?,
+                    saved_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?""",
+                    (title, brief, submission_id))
+                db.execute("DELETE FROM answers WHERE submission_id=?", (submission_id,))
+            if revision is not None:
+                db.execute("INSERT OR REPLACE INTO draft_revisions VALUES (?,?)", (submission_id, revision))
+            db.executemany("INSERT INTO answers VALUES (?,?,?,?,?,?)", [
+                (submission_id, i, prompt, json.dumps(options, ensure_ascii=False), pick, note)
+                for i, (prompt, options, pick, note) in enumerate(rows, 1)])
     finally:
         db.close()
 
@@ -109,10 +135,10 @@ if __name__ == "__main__":
             sys.exit("No saved submissions.")
         db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
         if args.command == "list":
-            for row in db.execute("SELECT id,saved_at,title,source FROM submissions ORDER BY id DESC"):
+            for row in db.execute("SELECT id,saved_at,title,source FROM submissions ORDER BY saved_at DESC, id DESC"):
                 print(*row, sep=" | ")
         else:
-            row = (db.execute("SELECT brief FROM submissions ORDER BY id DESC LIMIT 1")
+            row = (db.execute("SELECT brief FROM submissions ORDER BY saved_at DESC, id DESC LIMIT 1")
                    if args.command == "latest" else db.execute("SELECT brief FROM submissions WHERE id=?", (args.argument,))).fetchone()
             print(row[0] if row else "No matching submission.")
         db.close()

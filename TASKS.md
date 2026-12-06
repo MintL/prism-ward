@@ -1,6 +1,6 @@
 # Prism Ward tasks
 
-The campaign scope is agreed. The next design task is to decide what players do in each of the four levels.
+The campaign scope records the agreed length, progression and roster. All unfinished tasks are in Planning. Start with what players should do in each of the four levels.
 
 ## Open design decisions
 

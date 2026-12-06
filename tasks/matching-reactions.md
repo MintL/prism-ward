@@ -1,6 +1,6 @@
 # Add same-element reactions
 
-Phase: Decided
+Phase: Planning
 
 ## Outcome
 
@@ -8,14 +8,14 @@ Drafting a second copy of an element creates its designed crossing bonus.
 
 ## Next action
 
-Prepare duplicate-crystal setups for each of the six elements.
+Review the six matching pairs against the planned encounters. Identify where each effect can be observed, including a temporary enemy buff for Flood to remove.
 
 ## Decisions
 
 - The demo spans multiple levels with progression between them.
 - Depends on Set the demo campaign scope, Support directional and same-element crossings.
 
-## Implementation
+## Proposed implementation
 
 - [ ] Implement Inferno, Flood, Deep Chill and Stone Spikes. Define a removable temporary buff for the Flood check and compare entry speeds for Spikes.
 - [ ] Implement Overload and Spotlight.

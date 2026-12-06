@@ -1,6 +1,6 @@
 # Load distinct wards from level definitions
 
-Phase: Ready for implementation
+Phase: Planning
 
 ## Outcome
 
@@ -8,13 +8,13 @@ The intake yard and subsequent maps can share one simulation and renderer with d
 
 ## Next action
 
-Trace the global bounds, route, sites and wave table in src/ward.js through src/board.js, src/foundry.js and src/main.js.
+Review the intake’s fixed layout and identify which parts the next board needs to vary. Use those differences to draft the level format.
 
 ## Decisions
 
 - The demo spans multiple levels with progression between them.
 
-## Implementation
+## Proposed implementation
 
 - [ ] Extract the current yard as the default level and preserve its existing entry points.
 - [ ] Derive movement paths, beam limits, crossing previews, models and hit targets from the selected level.

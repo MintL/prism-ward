@@ -1,6 +1,6 @@
 # Add Lightning’s mixed reactions
 
-Phase: Decided
+Phase: Planning
 
 ## Outcome
 
@@ -8,14 +8,14 @@ Lightning pairs reward sustained contact, wet packs, chilled enemies and well-ti
 
 ## Next action
 
-Trace entry and sustained contact for the five Lightning pairs.
+Describe a playtest setup for each Lightning crossing and identify the cues needed to see which enemies it affects.
 
 ## Decisions
 
 - The demo spans multiple levels with progression between them.
 - Depends on Set the demo campaign scope, Implement Lightning and Light beams, Support directional and same-element crossings.
 
-## Implementation
+## Proposed implementation
 
 - [ ] Implement Plasma, Chain Lightning and Shatter with their contact, soak and chill requirements.
 - [ ] Implement Grounding and Flash Reveal. Check shield suppression and the extended Wraith exposure timer.

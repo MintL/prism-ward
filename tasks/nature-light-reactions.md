@@ -1,6 +1,6 @@
 # Add Light’s mixed reactions
 
-Phase: Decided
+Phase: Planning
 
 ## Outcome
 
@@ -8,14 +8,14 @@ Light can brand a target, mark a group, focus on the lead enemy and mark followe
 
 ## Next action
 
-Trace weak-spot consumption and armor break events for the four Light pairs below. The Lightning task owns Flash Reveal.
+Describe how a player can distinguish a brand, a focused mark and marks spreading through a pack at board scale.
 
 ## Decisions
 
 - The demo spans multiple levels with progression between them.
 - Depends on Set the demo campaign scope, Implement Lightning and Light beams, Support directional and same-element crossings.
 
-## Implementation
+## Proposed implementation
 
 - [ ] Implement Searing Brand, Rainbow, Ice Lens, and Crystal Splinters.
 - [ ] Connect visuals and inspection to brands, armor breaks, lead enemies and marked groups.

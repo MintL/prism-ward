@@ -1,6 +1,6 @@
 # Expose Shieldbearers and Wraiths
 
-Phase: Ready for implementation
+Phase: Planning
 
 ## Outcome
 
@@ -8,14 +8,14 @@ The player can read enemy facing and solidity and use crossings or flanks to cre
 
 ## Next action
 
-Trace incoming beam direction and crossing entry. Exercise both behaviors in isolated encounters while campaign placement is open.
+Describe how the player will recognize a blocked hit and a Wraith becoming vulnerable. Identify what each cue needs to show at the play camera.
 
 ## Decisions
 
 - The demo spans multiple levels with progression between them.
 - Depends on Set the demo campaign scope.
 
-## Implementation
+## Proposed implementation
 
 - [ ] Make the shield follow the bearer through bends and block head-on beams. Expose side and rear hits.
 - [ ] Give Wraiths a short solid interval on any active crossing with a readable transition back.

@@ -1,6 +1,6 @@
 # Teach controls and campaign objectives
 
-Phase: Decided
+Phase: Planning
 
 ## Outcome
 
@@ -8,14 +8,14 @@ A first-time player understands drafting, placement, rotation, reactions, core l
 
 ## Next action
 
-Walk through the current HUD and identify the first moment each instruction is needed.
+Walk through the current intake as a first-time player and identify which decisions need an explanation in the demo.
 
 ## Decisions
 
 - The demo spans multiple levels with progression between them.
 - Depends on Set the demo campaign scope, Advance, replay and resume campaign levels.
 
-## Implementation
+## Proposed implementation
 
 - [ ] Introduce the two picks, placement and beam preview, then prompt a rotation and inspection on a real road crossing.
 - [ ] Show level goals, enemy cues, pause, rewards and how to continue after success or failure. Show the newly learned crystals after victory and keep preview research and reserved currency out of the playable progression flow.

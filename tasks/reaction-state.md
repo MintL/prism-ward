@@ -1,6 +1,6 @@
 # Support directional and same-element crossings
 
-Phase: Ready for implementation
+Phase: Planning
 
 ## Outcome
 
@@ -8,13 +8,13 @@ The ward can represent a crossing’s tile, both participants and their firing d
 
 ## Next action
 
-Inspect reactionsBetween, the crossing map rebuild, tile inspection and restore in src/ward.js and src/main.js.
+Compare the six existing reactions with the planned pairs and identify which need direction, stored charge or effects that survive rotation.
 
 ## Decisions
 
 - The demo spans multiple levels with progression between them.
 
-## Implementation
+## Proposed implementation
 
 - [ ] Represent unordered element pairs while retaining each source and direction. Preserve the six implemented mixed effects.
 - [ ] Define entry, continuous contact, exit and removal handling so persistent hazards and per-enemy state have explicit lifetimes.

@@ -1,6 +1,6 @@
 # Implement Lightning and Light beams
 
-Phase: Ready for implementation
+Phase: Planning
 
 ## Outcome
 
@@ -8,14 +8,14 @@ Approved advanced crystals have distinct effects, direction cues and accurate in
 
 ## Next action
 
-Trace Fire and Water contact tracking in src/ward.js and identify the entry edge for a Lightning strike.
+Sketch what the player sees when Lightning strikes and when a hit consumes a Light mark. Choose a first encounter for testing those cues.
 
 ## Decisions
 
 - The demo spans multiple levels with progression between them.
 - Depends on Set the demo campaign scope.
 
-## Implementation
+## Proposed implementation
 
 - [ ] Implement Lightning damage once per beam entry, including a fresh entry after rotation.
 - [ ] Implement Light marks consumed by the next damaging hit.

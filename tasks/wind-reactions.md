@@ -8,7 +8,7 @@ Players can aim downwind effects and distinguish them from area abrasion and rou
 
 ## Next action
 
-Choose a bend with targets both upwind and downwind for the approved pairs.
+Deferred beyond the four-level demo by the campaign scope decision. Revisit during full-game planning.
 
 ## Decisions
 

@@ -1,25 +1,24 @@
-# Add Nature and Light mixed reactions
+# Add Light’s mixed reactions
 
-Phase: Planning
+Phase: Decided
 
 ## Outcome
 
-Roots, delayed triggers and marks can travel with enemies or affect neighbouring tiles as specified.
+Light can brand a target, mark a group, focus on the lead enemy and mark followers when armor breaks.
 
 ## Next action
 
-Review eligible pairs against the level sequence and identify required target and tile state.
+Trace weak-spot consumption and armor break events for the four Light pairs below. The Lightning task owns Flash Reveal.
 
 ## Decisions
 
 - The demo spans multiple levels with progression between them.
-- Depends on Set the demo campaign scope, Implement the remaining elemental beams, Support directional and same-element crossings.
+- Depends on Set the demo campaign scope, Implement Lightning and Light beams, Support directional and same-element crossings.
 
 ## Implementation
 
-- [ ] Implement Wildfire, Germination, Frost Thorns and Bramble Wall.
-- [ ] Implement Searing Brand, Rainbow, Ice Lens, Crystal Splinters and Overgrowth.
-- [ ] Connect visuals and inspection to spread, delayed sprouts, armor breaks, marked targets and release triggers.
+- [ ] Implement Searing Brand, Rainbow, Ice Lens, and Crystal Splinters.
+- [ ] Connect visuals and inspection to brands, armor breaks, lead enemies and marked groups.
 
 ## Verification
 

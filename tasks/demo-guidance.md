@@ -1,6 +1,6 @@
 # Teach controls and campaign objectives
 
-Phase: Planning
+Phase: Decided
 
 ## Outcome
 
@@ -18,7 +18,7 @@ Walk through the current HUD and identify the first moment each instruction is n
 ## Implementation
 
 - [ ] Introduce the two picks, placement and beam preview, then prompt a rotation and inspection on a real road crossing.
-- [ ] Show level goals, enemy cues, pause, rewards and how to continue after success or failure. Resolve the preview-only skill tree and reserved currency according to campaign scope.
+- [ ] Show level goals, enemy cues, pause, rewards and how to continue after success or failure. Show the newly learned crystals after victory and keep preview research and reserved currency out of the playable progression flow.
 - [ ] Check mouse, touch and keyboard focus through dialogs and board controls at narrow widths.
 
 ## Verification

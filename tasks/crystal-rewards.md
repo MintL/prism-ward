@@ -1,6 +1,6 @@
 # Offer the right crystals in each level
 
-Phase: Planning
+Phase: Decided
 
 ## Outcome
 
@@ -8,7 +8,7 @@ Opening choices stay familiar and later rewards let players build the combinatio
 
 ## Next action
 
-Map each approved unlock to an eligible post-wave draft and identify encounters that need a guaranteed offer.
+Use the working unlock sequence in campaign-scope.md to place counter offers before each teaching encounter.
 
 ## Decisions
 
@@ -17,7 +17,7 @@ Map each approved unlock to an eligible post-wave draft and identify encounters 
 
 ## Implementation
 
-- [ ] Configure level-aware pools and veiled reveals. Preserve the two opening picks and the three post-wave choices.
+- [ ] Configure level-aware post-wave pools and verify locked crystals cannot appear in a draft. Keep Fire, Water and veiled as opening choices. Preserve the two opening picks and the three post-wave choices.
 - [ ] Exercise repeat damage upgrades and the existing Fire and Water cuts on loose, socketed and relocated crystals.
 - [ ] Handle full inventory and lack of eligible cut targets. Keep labels and saved offers consistent with the pool.
 

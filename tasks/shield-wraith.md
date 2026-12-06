@@ -1,6 +1,6 @@
 # Expose Shieldbearers and Wraiths
 
-Phase: Planning
+Phase: Ready for implementation
 
 ## Outcome
 
@@ -8,7 +8,7 @@ The player can read enemy facing and solidity and use crossings or flanks to cre
 
 ## Next action
 
-Confirm their teaching levels and trace incoming beam direction and crossing entry.
+Trace incoming beam direction and crossing entry. Use Shield Gate and Core House as working teaching levels.
 
 ## Decisions
 

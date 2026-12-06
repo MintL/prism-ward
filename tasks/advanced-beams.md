@@ -1,6 +1,6 @@
-# Implement the remaining elemental beams
+# Implement Lightning and Light beams
 
-Phase: Planning
+Phase: Ready for implementation
 
 ## Outcome
 
@@ -8,7 +8,7 @@ Approved advanced crystals have distinct effects, direction cues and accurate in
 
 ## Next action
 
-Confirm which of Lightning, Wind, Nature and Light enter the campaign and in which level.
+Trace Fire and Water contact tracking in src/ward.js and identify the entry edge for a Lightning strike.
 
 ## Decisions
 
@@ -17,8 +17,8 @@ Confirm which of Lightning, Wind, Nature and Light enter the campaign and in whi
 
 ## Implementation
 
-- [ ] Implement Lightning on entry and Wind displacement along the actual road, including its bend.
-- [ ] Implement Nature entry roots and Light marks consumed by the next damaging hit.
+- [ ] Implement Lightning damage once per beam entry, including a fresh entry after rotation.
+- [ ] Implement Light marks consumed by the next damaging hit.
 - [ ] Connect each selected element to crystals, preview, status cues, inspection and save/resume.
 
 ## Verification

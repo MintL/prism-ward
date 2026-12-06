@@ -1,6 +1,6 @@
 # Choose the next playtest milestone
 
-Phase: Planning
+Phase: Decided
 
 ## Outcome
 
@@ -10,16 +10,18 @@ Agree on what the next Prism Ward playtest should demonstrate.
 
 ## Next action
 
-After the campaign scope interview, use the first two agreed levels to define the next playable handoff. Record the starting draft, first level objective, expected unlock and one observation to collect during the second level.
+Prepare a fresh-profile playthrough from Intake Yard to Armor Yard once both are playable.
 
 ## Decisions
 
 - Start the planning interview with Prism Ward.
 - Andreas selected a multi-level demo with progression between levels. Use the campaign scope task for decisions shared by the whole demo.
 
-## Open questions
+## Implementation
 
-- Which two level lessons should the first connected playtest demonstrate?
+- [ ] Draft twice, place Fire and Water, and rotate to form Steam Burst.
+- [ ] Win the intake and observe the second level and Ice and Earth unlocks.
+- [ ] Start the second level with fresh inventory. Observe whether the player recognizes Earth abrasion on a Stone Golem.
 
 ## Verification
 

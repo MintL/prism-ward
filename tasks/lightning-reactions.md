@@ -1,6 +1,6 @@
 # Add Lightning’s mixed reactions
 
-Phase: Planning
+Phase: Decided
 
 ## Outcome
 
@@ -8,17 +8,17 @@ Lightning pairs reward sustained contact, wet packs, chilled enemies and well-ti
 
 ## Next action
 
-Select the pairs whose two crystals occur in the approved demo pool.
+Trace entry and sustained contact for the five Lightning pairs.
 
 ## Decisions
 
 - The demo spans multiple levels with progression between them.
-- Depends on Set the demo campaign scope, Implement the remaining elemental beams, Support directional and same-element crossings.
+- Depends on Set the demo campaign scope, Implement Lightning and Light beams, Support directional and same-element crossings.
 
 ## Implementation
 
 - [ ] Implement Plasma, Chain Lightning and Shatter with their contact, soak and chill requirements.
-- [ ] Implement Grounding, Thunderclap, Live Wire and Flash Reveal. Check outward pushes on both sides and prevent recursive shared damage.
+- [ ] Implement Grounding and Flash Reveal. Check shield suppression and the extended Wraith exposure timer.
 - [ ] Add tile inspection and visible target feedback for each included effect.
 
 ## Verification

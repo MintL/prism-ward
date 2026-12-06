@@ -8,7 +8,7 @@ If persistent research is selected, players can spend earned knowledge between l
 
 ## Next action
 
-Wait for the campaign scope decision. If progression uses level or crystal unlocks alone, record the deferral here and remove research from the demo release checklist.
+Deferred beyond the four-level demo by the campaign scope decision. Revisit during full-game planning.
 
 ## Decisions
 

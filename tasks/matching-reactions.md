@@ -1,6 +1,6 @@
 # Add same-element reactions
 
-Phase: Planning
+Phase: Decided
 
 ## Outcome
 
@@ -8,7 +8,7 @@ Drafting a second copy of an element creates its designed crossing bonus.
 
 ## Next action
 
-List duplicate elements obtainable in the approved campaign and a test encounter for each.
+Prepare duplicate-crystal setups for each of the six elements.
 
 ## Decisions
 
@@ -18,7 +18,7 @@ List duplicate elements obtainable in the approved campaign and a test encounter
 ## Implementation
 
 - [ ] Implement Inferno, Flood, Deep Chill and Stone Spikes. Define a removable temporary buff for the Flood check and compare entry speeds for Spikes.
-- [ ] Implement Overload, Vortex, Seed Pod and Spotlight for included elements.
+- [ ] Implement Overload and Spotlight.
 - [ ] Show stored charge, kill-fed effects, seeds and marks where relevant. Clear or retain state according to the effect.
 
 ## Verification

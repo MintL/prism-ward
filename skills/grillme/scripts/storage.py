@@ -1,5 +1,6 @@
 """Grillme's SQLite archive. Run with 'latest', 'list', or 'show ID' to read it."""
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -33,6 +34,10 @@ def connect():
         CREATE TABLE IF NOT EXISTS draft_revisions (
             submission_id INTEGER PRIMARY KEY REFERENCES submissions(id),
             revision INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS selected_details (
+            submission_id INTEGER NOT NULL REFERENCES submissions(id),
+            position INTEGER NOT NULL, detail TEXT NOT NULL, PRIMARY KEY(submission_id, position)
         );
         CREATE TABLE IF NOT EXISTS answers (
             submission_id INTEGER NOT NULL REFERENCES submissions(id),
@@ -70,9 +75,9 @@ def unpack(data):
         if not isinstance(q, dict):
             raise ValueError("Invalid question")
         prompt, options, selected, note = (q.get(k) for k in ("prompt", "options", "selected", "note"))
-        if (not isinstance(prompt, str) or not prompt.strip() or not isinstance(note, str)
-                or not isinstance(options, dict) or not 2 <= len(options) <= 4
-                or any(k not in ("A", "B", "C", "D") or not isinstance(v, str) for k, v in options.items())
+        if (not isinstance(q.get("selectedDetail", ""), str) or not isinstance(prompt, str) or not prompt.strip() or not isinstance(note, str)
+                or not isinstance(options, dict) or not 2 <= len(options) <= 26
+                or any(not re.fullmatch("[A-Z]", k) or not isinstance(v, str) for k, v in options.items())
                 or selected is not None and (not isinstance(selected, str) or selected not in options)):
             raise ValueError("Invalid answer")
         rows.append((prompt, options, selected, note))
@@ -112,15 +117,55 @@ def save(source, data):
             db.executemany("INSERT INTO answers VALUES (?,?,?,?,?,?)", [
                 (submission_id, i, prompt, json.dumps(options, ensure_ascii=False), pick, note)
                 for i, (prompt, options, pick, note) in enumerate(rows, 1)])
+            db.execute("DELETE FROM selected_details WHERE submission_id=?", (submission_id,))
+            db.executemany("INSERT INTO selected_details VALUES (?,?,?)", [
+                (submission_id, i, q["selectedDetail"]) for i, q in enumerate(data.get("questions", []), 1)
+                if q.get("selectedDetail") and q.get("selected")])
     finally:
         db.close()
 
 
+def record(db, submission_id, destination):
+    # A single read transaction captures a consistent draft even during autosave.
+    db.execute("BEGIN")
+    submission = db.execute("SELECT title,brief FROM submissions WHERE id=?", (submission_id,)).fetchone()
+    if submission is None:
+        raise ValueError("No matching submission")
+    title, brief = submission
+    details = {}
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='selected_details'").fetchone():
+        details = dict(db.execute("SELECT position,detail FROM selected_details WHERE submission_id=?", (submission_id,)))
+    blocks = []
+    for pos, prompt, options, selected, note in db.execute(
+        "SELECT position,question,options_json,selected,note FROM answers WHERE submission_id=? ORDER BY position",
+        (submission_id,),
+    ):
+        choice = f"{selected} · {json.loads(options)[selected]}" if selected else "Open"
+        lines = [f"{pos}. {prompt}", choice]
+        if pos in details:
+            lines.append(details[pos])
+        if note:
+            lines.extend(["Notes", note])
+        blocks.append("\n".join(lines))
+    transcript = "\n\n".join(blocks) if blocks else brief
+    digest = hashlib.sha256((title + "\n" + transcript).encode()).hexdigest()
+    marker = f"<!-- grillme submission {submission_id} {digest} -->"
+    fence = "`" * max(3, 1 + max((len(run) for run in re.findall(r"`+", transcript)), default=0))
+    with destination.open("a+", encoding="utf-8") as task:
+        task.seek(0)
+        existing = task.read()
+        if marker not in existing.splitlines():
+            task.write(("\n\n" if existing else "") + f"{marker}\n## {title}\n\n{fence}text\n{transcript}\n{fence}\n")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["init", "save", "list", "latest", "show"])
+    parser.add_argument("command", choices=["init", "save", "list", "latest", "show", "record"])
     parser.add_argument("argument", nargs="?")
+    parser.add_argument("task_file", nargs="?", type=Path)
     args = parser.parse_args()
+    if args.command == "record" and (not args.argument or not args.task_file):
+        parser.error("record requires a submission ID and task file")
     if args.command == "save":
         try:
             save(args.argument, json.load(sys.stdin))
@@ -134,7 +179,9 @@ if __name__ == "__main__":
         if not path.exists():
             sys.exit("No saved submissions.")
         db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
-        if args.command == "list":
+        if args.command == "record":
+            record(db, args.argument, args.task_file)
+        elif args.command == "list":
             for row in db.execute("SELECT id,saved_at,title,source FROM submissions ORDER BY saved_at DESC, id DESC"):
                 print(*row, sep=" | ")
         else:

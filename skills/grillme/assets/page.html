@@ -3,9 +3,10 @@
 <title>{{title}} · Grillme</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f8f6ef;color:#202e27;font:17px/1.5 "DM Sans",system-ui,sans-serif}main{max-width:950px;margin:auto;padding:40px clamp(16px,5vw,55px)}header{border-top:5px solid #296148;padding-top:20px}h1,legend,h2{font-family:"Source Serif 4",Georgia,serif}h1{font-size:clamp(36px,6vw,64px);line-height:1.04;margin:0}fieldset{min-width:0;margin:32px 0;padding:16px 0;border:0;border-bottom:1px solid #cacfc3}legend,h2{font-size:1.45rem;font-weight:bold}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}.card{cursor:pointer;background:white;border:2px solid #b9c2b9;border-radius:10px;overflow:hidden;padding-bottom:12px}.card:has(:checked){border-color:#26704d;background:#edf7ef}.card:focus-within{outline:2px solid #235f99;outline-offset:3px}.card img{width:100%;height:clamp(110px,17vw,160px);object-fit:contain;display:block;background:#f2eee3}.card span,.card small{display:block;margin:8px 12px 0}.card input{accent-color:#296148}.note{display:block;margin-top:12px;font-size:.86rem}.note input,textarea{display:block;width:100%;border:1px solid #89998e;border-radius:5px;padding:8px;font:inherit;background:white}textarea{min-height:12em}button{background:#26563f;color:white;padding:10px 18px;font:inherit;border:0;border-radius:6px;cursor:pointer}output{margin-left:10px}
-</style><main><header><h1>{{title}}</h1><p>Pick a picture for each decision, or write your own answer. Copy the brief or save your answers as a file to bring back to the chat.</p></header>
+main{max-width:1400px}.card img:not([style]){max-width:180px}.cards{display:flex;align-items:stretch;overflow-x:auto;padding:3px 3px 10px}.card{flex:1 0 150px;min-width:min-content}.picture{height:auto;min-height:84px;display:grid;place-items:center;background:#f2eee3}.card img{width:auto;height:auto;max-width:none;display:block}.note textarea{min-height:3em}.recommend{color:#23543c}#codes{width:100%;margin-bottom:8px;font:inherit}
+</style><main><header><h1>{{title}}</h1><p>Pick a picture for each decision, or write your own answer. Copy the brief or save your answers as a file to bring back to the chat.</p></header>{{settled}}
 <form id="choices">{{questions}}</form>
-<h2><label for="brief">Your decision brief</label></h2><textarea id="brief" readonly></textarea><p><button id="save">Save answers (.txt)</button> <button id="copy">Copy brief</button><output id="status" aria-live="polite"></output></p></main>
+<h2><label for="brief">Your decision brief</label></h2><textarea id="brief" readonly></textarea><p><input id="codes" aria-label="Compact picks" readonly><button id="copy-picks">Copy my picks</button> <button id="save">Save answers (.txt)</button> <button id="copy">Copy brief</button><output id="status" aria-live="polite"></output></p></main>
 <script>
 const form = document.querySelector('form');
 const brief = document.querySelector('#brief');
@@ -15,18 +16,23 @@ try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
   for (const input of form.elements) {
     if (input.type === 'radio') input.checked = saved[input.name] === input.value;
-    if (input.type === 'text') input.value = saved[input.name] || '';
+    if (input.type === 'textarea') input.value = saved[input.name] || '';
   }
 } catch {}
 function refresh() {
   const lines = [document.querySelector('h1').textContent];
+  const codes = [];
   for (const group of form.querySelectorAll('fieldset')) {
     const pick = group.querySelector(':checked');
-    const note = group.querySelector('[type=text]').value.trim();
-    const answer = pick?.closest('label').querySelector('strong').textContent;
+    const note = group.querySelector('textarea').value;
+    const card = pick?.closest('label');
+    const answer = card && card.querySelector('strong').textContent + ' — ' + card.querySelector('.detail').textContent;
+    if (pick) codes.push(pick.name.slice(1) + pick.value);
     lines.push(group.querySelector('legend').textContent + ' — ' +
       ([answer, note].filter(Boolean).join(' / ') || 'Open'));
   }
+  document.querySelector('#codes').value = codes.join(' ');
+  document.querySelector('#copy-picks').disabled = !codes.length;
   brief.value = lines.join('\n');
   statusText.textContent = '';
   try { localStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(new FormData(form)))); } catch {}
@@ -47,8 +53,9 @@ if (share) {
         options: Object.fromEntries(Array.from(group.querySelectorAll('.card'), card => [
           card.querySelector('input').value, card.querySelector('strong').textContent.slice(4)
         ])),
+        selectedDetail: group.querySelector(':checked')?.closest('label').querySelector('.detail').textContent ?? '',
         selected: group.querySelector(':checked')?.value ?? null,
-        note: group.querySelector('[type=text]').value
+        note: group.querySelector('textarea').value
       }));
       return JSON.stringify({title: document.querySelector('h1').textContent, brief: brief.value, questions});
   }
@@ -115,7 +122,7 @@ if (share) {
     JSON.parse(draft.body).questions.forEach((question, i) => {
       const group = form.querySelectorAll('fieldset')[i];
       for (const radio of group.querySelectorAll('[type=radio]')) radio.checked = radio.value === question.selected;
-      group.querySelector('[type=text]').value = question.note;
+      group.querySelector('textarea').value = question.note;
     });
     refresh();
     feedback.textContent = 'Saving…';
@@ -160,13 +167,15 @@ document.querySelector('#save').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   statusText.textContent = 'Answer file prepared.';
 };
-document.querySelector('#copy').onclick = async () => {
+async function copyField(field) {
   try {
-    await navigator.clipboard.writeText(brief.value);
+    await navigator.clipboard.writeText(field.value);
     statusText.textContent = 'Copied.';
   } catch {
-    brief.focus(); brief.select();
-    statusText.textContent = 'Brief selected. Use your device’s Copy command.';
+    field.focus(); field.select();
+    statusText.textContent = 'Text selected. Use your device’s Copy command.';
   }
-};
+}
+document.querySelector('#copy').onclick = () => copyField(brief);
+document.querySelector('#copy-picks').onclick = () => copyField(document.querySelector('#codes'));
 </script></html>

@@ -1,8 +1,9 @@
 """Serve one local interview and store explicitly shared answers."""
 import argparse
 import json
-import os
+from storage import connect, database_path, save
 import secrets
+import sqlite3
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -10,7 +11,7 @@ from pathlib import Path
 def serve(page, directory):
     directory.mkdir(parents=True, exist_ok=True)
     token = secrets.token_urlsafe(24)
-    answer_file = directory / f"{page.stem}-{token[:8]}-answers.txt"
+    connect().close()
     html = page.read_bytes()
 
     class Interview(BaseHTTPRequestHandler):
@@ -38,22 +39,20 @@ def serve(page, directory):
                 size = int(self.headers.get("Content-Length", "0"))
                 if not 0 < size <= 1024 * 1024:
                     raise ValueError()
-                answer = json.loads(self.rfile.read(size))["brief"]
-                if not isinstance(answer, str) or not answer.strip():
-                    raise ValueError()
-            except (ValueError, KeyError, TypeError):
+                save(str(page.resolve()), json.loads(self.rfile.read(size)))
+            except ValueError:
                 self.send_error(400)
                 return
-            tmp = answer_file.with_suffix(".tmp")
-            tmp.write_text(answer + "\n", encoding="utf-8")
-            os.replace(tmp, answer_file)
+            except (OSError, sqlite3.Error):
+                self.send_error(500)
+                return
             self.send_response(204)
             self.end_headers()
 
     with HTTPServer(("127.0.0.1", 0), Interview) as server:
         host = f"127.0.0.1:{server.server_port}"
         print(f"http://{host}/{token}/", flush=True)
-        print(f"Shared answers: {answer_file.resolve()}", flush=True)
+        print(f"Shared answers: {database_path()}", flush=True)
         server.serve_forever()
 
 

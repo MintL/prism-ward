@@ -99,12 +99,27 @@ refresh();
 const share = document.querySelector('#share');
 if (share) {
   document.querySelector('header p').textContent = 'Pick a picture or write your own answer. When ready, share your answers and say “done” in chat.';
+  let pending;
   share.onclick = async () => {
     share.disabled = true;
     try {
-      const response = await fetch('answers', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({brief: brief.value})});
+      const questions = Array.from(form.querySelectorAll('fieldset'), group => ({
+        prompt: group.querySelector('legend').textContent.replace(/^\d+\. /, ''),
+        options: Object.fromEntries(Array.from(group.querySelectorAll('.card'), card => [
+          card.querySelector('input').value, card.querySelector('strong').textContent.slice(4)
+        ])),
+        selected: group.querySelector(':checked')?.value ?? null,
+        note: group.querySelector('[type=text]').value
+      }));
+      const snapshot = JSON.stringify({title: document.querySelector('h1').textContent, brief: brief.value, questions});
+      if (pending?.snapshot !== snapshot) {
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        pending = {snapshot, id: Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')};
+      }
+      const response = await fetch('answers', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...JSON.parse(snapshot), requestId: pending.id})});
       if (!response.ok) throw new Error();
-      statusText.textContent = 'Answers shared. Say “done” in chat.';
+      pending = null;
+      statusText.textContent = 'Answers saved to history. Say “done” in chat.';
     } catch {
       statusText.textContent = 'Could not share. Retry, copy the brief, or save your answers.';
     } finally {

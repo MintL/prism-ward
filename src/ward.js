@@ -1,3 +1,4 @@
+import { aimedBeam, touchesBeam, beamIntersection } from './free-beam.js';
 export const bounds = { minX: -5, maxX: 5, minZ: -3, maxZ: 3 };
 export const route = [{ x: -4, z: 1 }, { x: 2, z: 1 }, { x: 2, z: -3 }];
 export const directions = [
@@ -94,20 +95,24 @@ function shuffled(items) {
 }
 
 export const cellKey = (x, z) => `${x},${z}`;
-export const roadCells = new Set();
-for (let i = 1; i < route.length; i++) {
-  let { x, z } = route[i - 1];
-  const end = route[i];
-  roadCells.add(cellKey(x, z));
-  while (x !== end.x || z !== end.z) {
-    x += Math.sign(end.x - x);
-    z += Math.sign(end.z - z);
+function traceRoad(route) {
+  const roadCells = new Set();
+  for (let i = 1; i < route.length; i++) {
+    let { x, z } = route[i - 1];
+    const end = route[i];
     roadCells.add(cellKey(x, z));
+    while (x !== end.x || z !== end.z) {
+      x += Math.sign(end.x - x);
+      z += Math.sign(end.z - z);
+      roadCells.add(cellKey(x, z));
+    }
   }
+  return roadCells;
 }
+export const roadCells = traceRoad(route);
 
 // The yard is static, so all constructs can share a shortest-path field.
-function pathsToCore() {
+function pathsToCore(route, roadCells) {
   const end = route.at(-1);
   const next = new Map([[cellKey(end.x, end.z), null]]);
   const queue = [end];
@@ -122,9 +127,9 @@ function pathsToCore() {
   }
   return next;
 }
-const nextCell = pathsToCore();
+const intakeLevel = { route, sites, bounds };
 
-function walkingPath(offset, groupDrift, entryDepth) {
+function walkingPath(route, nextCell, offset, groupDrift, entryDepth) {
   const points = [];
   let previous = route[0];
   for (let cell = previous; cell; cell = nextCell.get(cellKey(cell.x, cell.z))) {
@@ -192,13 +197,19 @@ export function beamCells(site, facing) {
   return cells;
 }
 
-function makeTower(index, facing, element) {
+function makeTower(index, facing, element, level) {
+  if (level.freeAim) return { element, facing, ray: aimedBeam(level.sites[index], facing, level.bounds) };
   const cells = beamCells(sites[index], facing);
   return { element, facing, cells, coverage: new Set(cells.map(({ x, z }) => cellKey(x, z))) };
 }
 
 function reactionsBetween(first, second) {
   if (!first || !second || first.element === second.element) return [];
+  if (first.ray) {
+    const point = beamIntersection(first.ray, second.ray);
+    const reaction = reactionPairs[[first.element, second.element].sort().join('/')];
+    return point && reaction ? [{ ...point, reaction }] : [];
+  }
   const firstDirection = directions[first.facing];
   const secondDirection = directions[second.facing];
   if (firstDirection.x * secondDirection.x + firstDirection.z * secondDirection.z !== 0) return [];
@@ -219,7 +230,10 @@ export class Ward {
   enemies = [];
   phase = 'draft';
   waveIndex = 0;
-  constructor() {
+  constructor(level = intakeLevel) {
+    this.level = level;
+    this.roadCells = traceRoad(level.route);
+    this.nextCell = pathsToCore(level.route, this.roadCells);
     this.dealDraft();
   }
 
@@ -242,8 +256,8 @@ export class Ward {
     };
   }
 
-  static restore(data) {
-    const ward = new Ward();
+  static restore(data, level = intakeLevel) {
+    const ward = new Ward(level);
     const integer = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
     function requireValid(condition) {
       if (!condition) throw new Error('Invalid ward save');
@@ -271,7 +285,8 @@ export class Ward {
         requireValid(integer(position, 0, inventorySize - 1) && !ward.inventory[position]);
         ward.inventory[position] = crystal;
       } else {
-        requireValid(integer(site, 0, sites.length - 1) && !ward.towers.has(site) && integer(position, 0, 3));
+        const validFacing = level.freeAim ? Number.isFinite(position) && position >= 0 && position < 4 : integer(position, 0, 3);
+        requireValid(integer(site, 0, level.sites.length - 1) && !ward.towers.has(site) && validFacing);
         ward.aim(site, position, crystal);
       }
     }
@@ -292,7 +307,9 @@ export class Ward {
       return enemy;
     });
     for (const [key, remaining] of data.magma ?? []) {
-      requireValid(roadCells.has(key) && Number.isFinite(remaining) && remaining > 0);
+      const [x, z] = key.split(',').map(Number);
+      const inside = x >= level.bounds.minX && x <= level.bounds.maxX && z >= level.bounds.minZ && z <= level.bounds.maxZ;
+      requireValid((level.freeAim ? inside : ward.roadCells.has(key)) && Number.isFinite(remaining) && remaining > 0);
       ward.magma.set(key, remaining);
     }
     for (const [key, depth] of data.mud ?? []) {
@@ -363,16 +380,26 @@ export class Ward {
 
   build(index, crystalId) {
     const crystal = this.crystals.find(item => item.id === crystalId);
-    if (!sites[index] || !crystal || this.towers.has(index)) return false;
+    if (!this.level.sites[index] || !crystal || this.towers.has(index)) return false;
     if (crystal.site !== null) this.towers.delete(crystal.site);
     else this.inventory[this.inventory.indexOf(crystal)] = null;
     crystal.site = index;
-    this.aim(index, sites[index].facing, crystal);
+    this.aim(index, this.level.sites[index].facing, crystal);
     return true;
   }
 
   aim(index, facing, crystal) {
-    this.towers.set(index, { ...makeTower(index, facing, crystal.element), crystal });
+    this.towers.set(index, { ...makeTower(index, facing, crystal.element, this.level), crystal });
+    this.updateCrossings();
+  }
+
+  pointAt(index, x, z) {
+    const tower = this.towers.get(index);
+    if (!tower?.ray) return;
+    const dx = x - tower.ray.x, dz = z - tower.ray.z;
+    if (Math.hypot(dx, dz) < .05) return;
+    tower.facing = (Math.atan2(dx, -dz) * 2 / Math.PI + 4) % 4;
+    tower.ray = aimedBeam(this.level.sites[index], tower.facing, this.level.bounds);
     this.updateCrossings();
   }
 
@@ -399,7 +426,7 @@ export class Ward {
     for (let i = 0; i < towers.length; i++) {
       for (let j = 0; j < i; j++) {
         for (const tile of reactionsBetween(towers[i], towers[j])) {
-          this.crossings.set(cellKey(tile.x, tile.z), tile);
+          this.crossings.set(cellKey(Math.round(tile.x), Math.round(tile.z)), tile);
         }
       }
     }
@@ -408,17 +435,17 @@ export class Ward {
     }
     for (const enemy of this.enemies) {
       const key = enemy.lastCrossing;
-      if (previous.get(key)?.reaction !== this.crossings.get(key)?.reaction) enemy.lastCrossing = null;
+      if (!this.level.freeAim && previous.get(key)?.reaction !== this.crossings.get(key)?.reaction) enemy.lastCrossing = null;
     }
   }
 
   previewCrossings(index, facing, element, movingFrom = null) {
-    const proposed = makeTower(index, facing, element);
+    const proposed = makeTower(index, facing, element, this.level);
     const crossings = new Map();
     for (const [site, tower] of this.towers) {
       if (site === index || site === movingFrom) continue;
       for (const tile of reactionsBetween(proposed, tower)) {
-        crossings.set(cellKey(tile.x, tile.z), tile);
+        crossings.set(cellKey(Math.round(tile.x), Math.round(tile.z)), tile);
       }
     }
     return crossings;
@@ -447,13 +474,13 @@ export class Ward {
     if (this.spawned < waveSize && this.spawnIn <= 0) {
       const offsets = [-(.28 + Math.random() * .10), (Math.random() - .5) * .06, .28 + Math.random() * .10];
       const count = Math.min(waveSize - this.spawned, 1 + Math.floor(Math.random() * offsets.length));
-      const groupDrift = Array.from(roadCells, () => (Math.random() - .5) * .26);
+      const groupDrift = Array.from(this.roadCells, () => (Math.random() - .5) * .26);
       for (let i = 0; i < count; i++) {
         const [offset] = offsets.splice(Math.floor(Math.random() * offsets.length), 1);
         // Random lane selection determines who leads. Spread each group across
         // the depth of the intake cell, leaving a margin at both ends.
         const entryDepth = count === 1 ? 0 : .37 - .74 * i / (count - 1) + (Math.random() - .5) * .10;
-        const path = walkingPath(offset, groupDrift, entryDepth);
+        const path = walkingPath(this.level.route, this.nextCell, offset, groupDrift, entryDepth);
         const heavy = this.spawned >= waveSize / 2;
         const half = waveSize / 2;
         const [min, max] = heavy ? wave.heavy : wave.light;
@@ -475,14 +502,15 @@ export class Ward {
       enemy.overheated = false;
       let damage = 0;
       const lingering = enemy.embers ??= new Map();
-      let waterHits = 0;
+      let waterHits = 0, beamContacts = 0;
       enemy.chilled = false;
       enemy.speedFactor = 1;
       for (const tower of this.towers.values()) {
-        if (!tower.coverage.has(key)) {
+        if (!(tower.ray ? touchesBeam(tower.ray, enemy) : tower.coverage.has(key))) {
           tower.heat?.delete(enemy);
           continue;
         }
+        beamContacts++;
         damage += tower.crystal.damage * dt;
         if (tower.element === 'water') waterHits++;
         if (tower.element === 'fire') burning = true;
@@ -504,7 +532,8 @@ export class Ward {
         if (cut?.speed) enemy.speedFactor = Math.min(enemy.speedFactor, cut.speed);
       }
       for (const [crystal, remaining] of lingering) {
-        const touching = this.towers.get(crystal.site)?.coverage.has(key);
+        const source = this.towers.get(crystal.site);
+        const touching = source?.ray ? touchesBeam(source.ray, enemy) : source?.coverage.has(key);
         if (!touching) {
           damage += crystal.damage * Math.min(dt, remaining);
           burning = true;
@@ -515,23 +544,29 @@ export class Ward {
       enemy.burning = burning;
       damageEnemy(enemy, damage);
       enemy.wetFor = waterHits ? soakDuration : Math.max(0, enemy.wetFor - dt);
-      const crossing = this.crossings.has(key) ? key : null;
-      const tile = this.crossings.get(key);
+      let tile = this.crossings.get(key);
+      if (this.level.freeAim) {
+        const point = this.crossings.values().next().value;
+        tile = point && Math.hypot(enemy.x - point.x, enemy.z - point.z) <= .32 &&
+          beamContacts === 2 ? point : null;
+      }
+      const crossing = tile ? (this.level.freeAim ? tile.reaction : key) : null;
       if (crossing && crossing !== enemy.lastCrossing) {
+        const reactionCell = cellKey(Math.round(tile.x), Math.round(tile.z));
         switch (tile.reaction) {
           case 'steam': bursts.push(tile); break;
           case 'shock': enemy.health -= shockDamage; break;
           case 'freeze': if (enemy.wetFor > 0) enemy.frozenFor = freezeDuration; break;
-          case 'magma': this.magma.set(key, magmaDuration); break;
+          case 'magma': this.magma.set(reactionCell, magmaDuration); break;
           case 'mud': {
-            const depth = Math.min(maxMudDepth, (this.mud.get(key) ?? 0) + 1);
-            this.mud.set(key, depth);
+            const depth = Math.min(maxMudDepth, (this.mud.get(reactionCell) ?? 0) + 1);
+            this.mud.set(reactionCell, depth);
             enemy.mudSpeed = 1 - depth * mudSlowPerEntry;
             break;
           }
           case 'heave': if (enemy.heavy) enemy.heaveFor = heaveDuration; break;
         }
-        if (tile.reaction !== 'steam' && affectedByCrossing(tile, enemy)) events.push({ type: tile.reaction, x: tile.x, z: tile.z });
+        if (tile.reaction !== 'steam' && (this.level.freeAim ? tile.reaction !== 'heave' || enemy.heavy : affectedByCrossing(tile, enemy))) events.push({ type: tile.reaction, x: tile.x, z: tile.z });
       }
       if (tile?.reaction === 'mud') enemy.speedFactor = Math.min(enemy.speedFactor, enemy.mudSpeed ?? 1);
 

@@ -9,7 +9,7 @@ Four gameplay briefs specifying the route, pedestal positions, waves and crystal
 
 ## Next action
 
-Andreas to review the [path and pedestal interview](interviews/campaign-levels/path-choices.html). Compare the ten candidates with the S-bend and hairpin, identify repeated decisions, and decide whether to test another rotation angle before combining interactions into levels.
+Play the furnace S-bend at the normal game URL. Try sweeping Steam Burst ahead of a pack, switch crystals, and judge whether the far road and crossing stay readable from the oblique camera. Use the [earlier layout interview](interviews/campaign-levels/path-choices.html) when comparing other boards.
 
 ## Layout ideas under discussion
 
@@ -18,7 +18,8 @@ Andreas to review the [path and pedestal interview](interviews/campaign-levels/p
 
 ## Decisions
 
-- The design document specifies the foundry intake as the first board. Its current three-wave implementation is a prototype.
+- The current playable level replaces the intake with a grid-based S-bend around a furnace shaft. Two pre-socketed crystals allow free aiming from the first wave. The player directly controls one crystal while the other holds its heading.
+- Use Blender for the furnace scenery, including the massive north wall behind the upper gallery and the lower service works extending beneath the near road. Distance fog and denser haze below the deck fade the outer foundry. Keep the raised oblique camera and visible bridge supports under review during play.
 - The demo has four levels, five enemy types and six elements. Victories unlock levels and crystal types.
 
 ## Open questions
@@ -37,3 +38,5 @@ Andreas to review the [path and pedestal interview](interviews/campaign-levels/p
 ## Verification
 
 Each agreed brief describes a board someone can build and a player decision someone can observe. Record which briefs Andreas has accepted.
+
+The furnace aiming prototype passed simulation checks for the route, fractional headings, bounded rays and Steam Burst entry. Browser checks exercised steering, switching crystals mid-wave, holding aim, pause, reload and reset. Campaign order and balance remain open.

@@ -1,0 +1,257 @@
+"""Rebuild the furnace yard GLB in a background Blender session."""
+from pathlib import Path
+import json
+import math
+import bpy
+from mathutils import Vector
+
+root = Path(__file__).resolve().parents[1]
+layout = json.loads((root / "src/furnace-level.json").read_text())
+bpy.ops.wm.read_factory_settings(use_empty=True)
+palette = {
+    "slate":"30383f", "iron":"252b30", "steel":"657078", "copper":"9a664b",
+    "verdigris":"467472", "brick":"654439", "brick2":"825545", "soot":"2c2426",
+    "stone":"a49c88", "pale":"b5ab94", "ash":"918b7d", "rim":"827968",
+    "ember":"ff7024", "gold":"ffba54", "lava":"ae3218", "violet":"52435e"
+}
+materials = []
+for name, color in palette.items():
+    rgb = [int(color[n:n+2],16)/255 for n in (0,2,4)]
+    linear = tuple(((v+.055)/1.055)**2.4 if v>.04045 else v/12.92 for v in rgb) + (1,)
+    mat = bpy.data.materials.new(name)
+    mat.diffuse_color = linear
+    mat.use_nodes = True
+    shader = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    shader.inputs['Base Color'].default_value = linear
+    shader.inputs['Roughness'].default_value = .77
+    if name in ('ember','gold','lava'):
+        shader.inputs['Emission Color'].default_value = linear
+        shader.inputs['Emission Strength'].default_value = 1.8
+    materials.append(mat)
+verts, faces, colors = [], [], []
+def solid(rings, color):
+    base=len(verts); count=len(rings[0])
+    for ring in rings:
+        verts.extend((x,-z,y) for x,y,z in ring)
+    local=[list(reversed(range(count)))]
+    for j in range(len(rings)-1):
+        for i in range(count):
+            k=(i+1)%count
+            local.append([j*count+i,j*count+k,(j+1)*count+k,(j+1)*count+i])
+    local.append(list(range((len(rings)-1)*count,len(rings)*count)))
+    faces.extend([base+i for i in f] for f in local)
+    colors.extend([list(palette).index(color)]*len(local))
+
+def box(x,y,z,w,h,d,c,bevel=.025):
+    b=min(w/5,d/5,bevel); a=w/2; e=d/2
+    outline=[(-a+b,e),(a-b,e),(a,e-b),(a,-e+b),(a-b,-e),(-a+b,-e),(-a,-e+b),(-a,e-b)]
+    solid([[(x+i,Y,z+k) for i,k in outline] for Y in [y-h/2,y+h/2]],c)
+
+def tube(start,end,radius,c,n=10,r2=None):
+    a,b=Vector(start),Vector(end); axis=(b-a).normalized()
+    u=axis.cross(Vector((1,0,0)) if abs(axis.x)<.8 else Vector((0,1,0))).normalized()
+    v=axis.cross(u)
+    rings=[]
+    for p,r in [(a,radius),(b,radius if r2 is None else r2)]:
+        rings.append([tuple(p+r*(math.cos(i*math.tau/n)*u+math.sin(i*math.tau/n)*v)) for i in range(n)])
+    solid(rings,c)
+
+def finish(name):
+    mesh=bpy.data.meshes.new(name)
+    mesh.from_pydata(verts,[],faces); mesh.update()
+    obj=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(obj)
+    for m in materials: mesh.materials.append(m)
+    for polygon,col in zip(mesh.polygons,colors): polygon.material_index=col
+    verts.clear(); faces.clear(); colors.clear()
+
+# Continuous two-cell deck around two open furnace bays.
+route=[(p['x'],p['z']) for p in layout['route']]
+road=set()
+for (x,z),(ex,ez) in zip(route,route[1:]):
+    while True:
+        road.update((x+i,z+j) for i in (0,1) for j in (0,1))
+        if (x,z)==(ex,ez): break
+        x+=(ex>x)-(ex<x); z+=(ez>z)-(ez<z)
+pads={(s['x'],s['z']) for s in layout['sites']}
+for x,z in sorted(road|pads):
+    box(x,-.17,z,.998,.27,.998,'slate')
+    box(x,-.045,z,.978,.09,.978,['stone','pale','ash'][(x*x+z*13)%3] if (x,z) in road else 'iron')
+    for dx,dz in [(1,0),(-1,0),(0,1),(0,-1)]:
+        if (x+dx,z+dz) in road|pads: continue
+        box(x+dx*.47,.035,z+dz*.47,.07 if dx else .98,.08,.07 if dz else .98,'rim')
+        if (x+z)%2==0:
+            box(x+dx*.46,-.15,z+dz*.46,.15,.37,.15,'steel')
+for z in [-3.5,.5,4.5]:
+    for dz in [-.84,.84]:
+        box(.45,-.43,z+dz,12.9,.26,.12,'iron')
+    for x in [-4.6,-1.5,1.6,4.7]:
+        box(x,-.55,z,.5,.5,1.92,'steel')
+        box(x,-2.35,z,.48,3.8,1.15,'brick2')
+        for d in [-.7,.7]:
+            tube((x,-1.65,z+d),(x+1.23,-.47,z+d),.09,'iron',6)
+            tube((x,-1.65,z+d),(x-1.23,-.47,z+d),.09,'iron',6)
+finish('Cut stone causeway and iron bridge trestles')
+
+# Refractory-lined hearth, clinker islands and bands of radiant heat below the deck.
+box(0,-4.55,-4,94,.8,22,'soot')
+for z in [-1.6,2.55]:
+    box(0,-3.96,z,12.6,.24,2.45,'lava')
+    for i in range(34):
+        x=-6+(i%17)*.72; offset=math.sin(i*19.1)*.38+(i//17-.5)*.8
+        box(x,-3.81,z+offset,.38+(i%4)*.1,.10,.12+(i%3)*.07,['ember','brick','gold','soot'][i%4])
+for z in [-6.0,7.2]:
+    box(0,-2.15,z,42,4.1,.7,'brick')
+    for row in range(6):
+        for i in range(32):
+            box(-18+i*1.17+(row%2)*.58,-3.74+row*.61,z-.36 if z>0 else z+.36,1.14,.58,.13,['brick','brick2','soot'][(i*3+row)%5%3])
+for x in [-7.7,8.0]:
+    box(x,-2.1,0,1.4,4.2,15,'brick')
+finish('Refractory shaft and clinker beds')
+
+# Intake arch in individually cut voussoirs, with grate and warm recessed fire.
+def arch(x,z,width,trim):
+    r=width*.34; outer=r+.25; spring=.53
+    box(x,.62,z-.37,width,1.24,.47,'soot')
+    box(x,.46,z-.1,r*1.8,.85,.08,trim)
+    for i in range(9):
+        a=i*math.pi/9+.012; b=(i+1)*math.pi/9-.012
+        profile=[(r,a),(outer,a),(outer,b),(r,b)]
+        solid([[(x+rr*math.cos(t),spring+rr*math.sin(t),zz) for rr,t in profile] for zz in [z-.18,z+.27]],'rim' if i%2 else 'ash')
+    for side in [-1,1]:
+        box(x+side*(outer-.14),.28,z,.29,.56,.52,'slate')
+    for i in [-2,-1,0,1,2]: box(x+i*r*.32,.4,z+.08,.055,.8,.075,'iron')
+arch(-6,-4.85,2.65,'ember')
+arch(7.25,3.25,2.28,'violet')
+finish('Intake firebox and core vault')
+
+# Pressure receivers, pipe flanges and a steam main fixed to the rear gallery.
+box(0,-.17,-6.8,46,.34,4,'slate')
+for x,z in [(-2,-6.7),(4.5,-6.7),(9,-5.7),(-10,1)]:
+    box(x,.11,z,1.85,.22,1.85,'iron')
+    for y,h,ra,rb,c in [(.22,.38,.53,.85,'verdigris'),(.60,.77,.85,.85,'verdigris'),(1.37,.46,.85,.48,'verdigris'),(1.83,.13,.48,.35,'copper')]:
+        tube((x,y,z),(x,y+h,z),ra,c,12,rb)
+    for y in [.65,1.35]: tube((x,y,z),(x,y+.10,z),.89,'copper',12)
+    tube((x,1.96,z),(x,2.1,z),.31,'iron')
+for x in [-10,-8,8,10]:
+    tube((x,.02,-7.3),(x,3.75,-7.3),.53,'brick',10,.30)
+    for y,r in [(.3,.55),(2.3,.44),(3.68,.37)]: tube((x,y,-7.3),(x,y+.16,-7.3),r,'iron')
+for y,z in [(.08,-5.75),(-.65,5.75),(-1.07,5.75)]:
+    tube((-22,y,z),(22,y,z),.17,'verdigris',12)
+    for x in range(-20,21,2):
+        tube((x-.055,y,z),(x+.055,y,z),.214,'copper',12)
+for x in [-3.5,-3.04]: tube((x,-3.6,-5.45),(x,.16,-5.45),.039,'steel')
+for i in range(12): tube((-3.5,-3.5+i*.31,-5.45),(-3.04,-3.5+i*.31,-5.45),.035,'copper')
+# Working galleries continue beyond the framing of the camera.
+for side in [-1,1]:
+    x=side*12.7
+    box(x,-.34,.4,9.3,.57,15.2,'slate')
+    for i in range(10):
+        for j in range(8):
+            box(side*(8.4+i*.99),-.043,-6.7+j*1.93,.97,.07,1.90,
+                ['iron','slate','ash'][(i*3+j)%7%2])
+    for z in [-4.3,.7,4.7]:
+        box(side*7.7,-.06,z,.94,.14,.84,'steel')
+        for dx in [-.29,.29]:
+            tube((side*7.7+dx,.01,z),(side*7.7+dx,.13,z),.055,'copper',6)
+# Low safety rails along machinery galleries; leave firing lanes open.
+for z in [-5.7,6.85]:
+    for x in range(-19,20,2):
+        box(x,.20,z,.085,.48,.085,'iron')
+    for y in [.21,.42]: tube((-20,y,z),(20,y,z),.036,'copper',8)
+for x in [-12,11]:
+    box(x,-.18,-11,6,.45,7,'iron')
+    box(x,1.1,-11,5.6,2.2,6.4,'brick')
+    box(x,2.30,-11,5.8,.22,6.6,'slate')
+    for k in range(6):
+        box(x-2.1+k*.83,1.25,-7.77,.57,1.05,.12,'soot')
+        box(x-2.1+k*.83,1.27,-7.69,.34,.72,.035,'copper')
+# Ash and dark clinker break the luminous floor into irregular hot channels.
+for z in [-1.6,2.55]:
+    for i in range(66):
+        x=-6.1+(i%22)*.56+.16*math.sin(i*1.7)
+        zz=z+(i//22-1)*.70+.3*math.sin(i*2.7)
+        rad=.13+.14*(1+math.sin(i*1.3))
+        tube((x,-3.83,zz),(x+.035,-3.70,zz),rad,'brick' if i%4==0 else 'soot',7,rad*.74)
+# Tread marks follow the three long runs and their connectors.
+for (x,z),(ex,ez) in zip(route,route[1:]):
+    dx=(ex>x)-(ex<x); dz=(ez>z)-(ez<z)
+    for offset in range(2,abs(ex-x)+abs(ez-z),4):
+        cx=x+dx*offset; cz=z+dz*offset
+        tip=(cx+dx*.16,.008,cz+dz*.16)
+        for side in [-1,1]:
+            tube((cx-dx*.13+side*dz*.15,.008,cz-dz*.13-side*dx*.15),tip,.030,'rim',5)
+finish('Pressure vessels flues mains and access ladder')
+
+# The north retaining wall carries the upper furnace works beyond the yard.
+back = -9.1
+box(0,3.8,back-1.0,65,13.2,1.9,'soot')
+for bay in range(-7,8):
+    x=bay*4.3
+    # Deep brick bays sit between masonry piers with splayed feet.
+    box(x,3.7,back,4.27,8.0,.62,'brick')
+    for row in range(10):
+        for j in range(4):
+            w=1.02
+            bx=x+(j-1.5)*1.05
+            box(bx,1.30+row*.58,back+.35,w,.55,.13,
+                ['brick','brick2','brick','soot'][(bay*7+row*3+j*j)%4])
+    box(x-2.12,2.85,back+.51,.72,7.8,1.09,'slate',.10)
+    box(x-2.12,.72,back+.76,.96,2.65,1.46,'iron',.16)
+    for h in [1.95,4.65,6.45]:
+        box(x-2.12,h,back+.57,.82,.16,1.22,'rim')
+    # A ribbed recess breaks the brick face. Only the deep slit catches furnace light.
+    box(x,3.72,back+.44,1.88,2.25,.25,'slate')
+    box(x,3.77,back+.60,1.58,1.90,.12,'soot')
+    for j in [-1,0,1]:
+        box(x+j*.40,3.76,back+.68,.13,1.52,.07,'copper')
+    box(x,2.65,back+.63,2.08,.16,.55,'steel')
+    box(x,4.94,back+.62,2.13,.22,.52,'rim')
+    for j in [-1,0,1]:
+        box(x+j*1.12,8.08,back,.94,.75,.93,'slate')
+    for h in [1.55,5.65]:
+        box(x,h,back+.83,4.32,.19,1.18,'iron')
+    for j in [-1,1]:
+        box(x+j*1.58,6.0,back+1.23,.07,.61,.07,'steel')
+box(0,6.29,back+1.23,64,.074,.074,'copper')
+box(0,7.67,back,65,.32,1.3,'rim')
+finish('North furnace wall with buttresses and maintenance gallery')
+
+# The near gallery rests on the lower works. Continue the facade sideways
+# and the service floor towards the camera, well beyond its widest view.
+box(0,-11.8,25,130,1.3,64,'slate')
+box(0,-6.8,6.65,98,10.0,1.7,'brick')
+for bay in range(-10,11):
+    x=bay*3.85
+    box(x,-7.0,7.53,3.8,8.35,.20,'brick2')
+    box(x,-6.9,7.68,2.95,6.4,.22,'soot')
+    box(x-1.82,-5.7,7.78,.51,11.3,.83,'slate',.08)
+    box(x-1.82,-10.07,8.00,.91,2.15,1.30,'iron',.13)
+    for h in [-2.7,-6.15,-9.6]:
+        box(x-1.82,h,7.87,.67,.23,1.00,'rim')
+    # Ribbed fire doors on the lower loading floor.
+    for j in range(7):
+        box(x,-8.4+j*.48,7.84,2.35,.43,.20,'iron' if j%2 else 'slate')
+    box(x,-5.12,7.98,2.68,.22,.52,'copper')
+    if bay%2==0:
+        tube((x+.86,-10.8,8.31),(x+.86,-.52,8.31),.21,'verdigris',12)
+        for h in [-9.7,-7.2,-4.7,-2.2]:
+            tube((x+.86,h,8.31),(x+.86,h+.13,8.31),.26,'copper',12)
+    box(x,-3.35,8.04,3.86,.24,1.18,'steel')
+    for j in [-1,1]:
+        tube((x+j*1.35,-4.12,7.57),(x+j*1.35,-3.47,8.48),.075,'iron',6)
+        box(x+j*1.47,-2.98,8.52,.055,.59,.055,'copper')
+for h in [-2.72,-2.98]:
+    tube((-40,h,8.52),(40,h,8.52),.032,'copper',8)
+for z in [12,16,24,32]:
+    box(0,-10.93,z,96,.38,3.7,'iron')
+    for x in range(-40,41,4):
+        box(x,-10.71,z,3.96,.14,3.62,'slate')
+        box(x,-10.61,z+1.36,3.98,.09,.10,'steel')
+for x in [-17,-10,9,17]:
+    for z in [14,27]:
+        box(x,-9.63,z,3.2,2.38,4.35,'brick')
+        box(x,-8.36,z,3.45,.30,4.60,'iron')
+        tube((x,-8.15,z),(x,-6.9,z),.64,'verdigris',10,.48)
+finish('Lower works retaining facade pipe drops and freight galleries')
+
+bpy.ops.export_scene.gltf(filepath=str(root/'src/assets/furnace-yard.glb'), export_format='GLB', export_yup=True)

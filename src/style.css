@@ -134,3 +134,8 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
 #crossing-info p{color:#d2dde6;font-size:12px;line-height:1.4}
 .crossing-hotspot{padding:0;transform:none;border-radius:0}
 .crossing-hotspot:focus-visible{background:#d6ffed55}
+
+.brand small{font:500 .54em 'Avenir Next',sans-serif;color:var(--muted);margin-left:.5em;letter-spacing:0}
+.game{grid-template-rows:auto minmax(0,1fr) auto}
+#shelf{grid-area:3/1}
+#viewport canvas{cursor:crosshair}

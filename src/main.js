@@ -3,7 +3,20 @@ import { renderResearch } from './research.js';
 import { gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
-import { Ward, coreCapacity, cuts, directions, elements, inventorySize, reactionNames, sites, waveCount } from './ward.js';
+import { Ward, coreCapacity, cuts, elements, inventorySize, reactionNames, waveCount } from './ward.js';
+
+import level from './furnace-level.json';
+const { sites } = level;
+
+function freshWard() {
+  const game = new Ward(level);
+  for (const [index, element] of ['fire', 'water'].entries()) {
+    game.chooseReward(element);
+    game.build(index, game.crystals[index].id);
+    game.pointAt(index, 0, 0);
+  }
+  return game;
+}
 
 function revealGame() {
   document.documentElement.removeAttribute('data-loading');
@@ -46,21 +59,22 @@ const waveNumber = document.querySelector('#wave-number');
 const phase = document.querySelector('#phase');
 const status = document.querySelector('#status');
 const ui = { selected: -1, hovered: -1, crossing: null };
-const readyHint = status.textContent;
+const readyHint = 'Select a crystal, then press and drag across the yard to aim.';
 let board;
-const saveKey = 'prism-ward.run';
+const saveKey = 'prism-ward.furnace-run';
 let session;
 let ward;
 try {
   const saved = JSON.parse(localStorage.getItem(saveKey));
   if (saved?.version === 1) {
-    ward = Ward.restore(saved.ward);
+    ward = Ward.restore(saved.ward, level);
     session = saved;
   }
 } catch (error) {
   console.warn('Could not load the saved ward.', error);
 }
-ward ??= new Ward();
+ward ??= freshWard();
+ui.selected = 0;
 let draftStep = null;
 let storageWarningShown = false;
 
@@ -281,7 +295,7 @@ function inspectCrystal(crystal) {
     <div class="crystal-identity">${gem(specimenFor(crystal.element))}<strong>${elements[crystal.element]} #${crystal.id}</strong></div>
     ${crystal.cut ? `<p>${crystal.cut.name}</p>` : ''}
     <dl><div><dt>Beam DPS</dt><dd>${crystal.damage}</dd></div><div><dt>Upgrades</dt><dd>${crystal.upgrades}</dd></div></dl>
-    <p>${beamEffects[crystal.element]}</p>`;
+    <p>${crystal.site === null ? beamEffects[crystal.element] : 'Drag across the yard to aim. Release to hold.'}</p>`;
 }
 
 function updateControls() {
@@ -290,7 +304,7 @@ function updateControls() {
     const tower = ward.towers.get(index);
     button.disabled = !board;
     button.setAttribute('aria-pressed', String(ui.selected === index));
-    const description = tower ? `${crystalLabel(tower.crystal)}, ${tower.crystal.damage} damage/s, facing ${directions[tower.facing].label}` : 'Empty pedestal';
+    const description = tower ? `${crystalLabel(tower.crystal)}, ${tower.crystal.damage} damage/s, bearing ${Math.round(tower.facing * 90)}°` : 'Empty pedestal';
     button.setAttribute('aria-label', `${sites[index].name}, ${description}`);
   });
   const selected = ward.towers.get(ui.selected);
@@ -349,7 +363,7 @@ function selectSite(index, focusAction = false) {
   armed = null;
   ui.selected = index;
   armed = ward.towers.get(index)?.crystal ?? null;
-  status.textContent = armed ? `${crystalLabel(armed)} · Select an empty pedestal to move` : `${sites[index].name} · Choose a crystal`;
+  status.textContent = armed ? `${crystalLabel(armed)} · Drag across the road to aim` : `${sites[index].name} · Choose a crystal`;
   updateControls();
   if (focusAction) {
     const action = ward.towers.has(index) ? rotate : buildButtons[ward.inventory.findIndex(Boolean)];
@@ -361,7 +375,7 @@ function turn(index) {
   if (!ward.towers.has(index)) return;
   ward.rotate(index);
   const facing = ward.towers.get(index).facing;
-  status.textContent = `${sites[index].name} now faces ${directions[facing].label.toLowerCase()}.`;
+  status.textContent = `${sites[index].name} now faces ${Math.round(facing * 90)}°.`;
   updateControls();
 }
 
@@ -382,7 +396,7 @@ function updateScore() {
 }
 
 try {
-  board = createBoard(viewport, layoutBoard);
+  board = await createBoard(viewport, layoutBoard);
 } catch (error) {
   console.error(error);
   document.querySelector('#board-error').hidden = false;
@@ -392,6 +406,43 @@ try {
 
 if (board) {
   layoutBoard();
+  let aimPointer = null;
+  let aimedClick = false;
+  function steer(event) {
+    const point = board.aimPoint(event.clientX, event.clientY);
+    if (!point) return;
+    ward.pointAt(ui.selected, point.x, point.z);
+    updateCrossingControls();
+  }
+  arena.addEventListener('pointerdown', event => {
+    aimedClick = false;
+    if (event.button !== 0 || !event.isPrimary || !ward.towers.has(ui.selected)) return;
+    if (event.target !== board.canvas && !event.target.matches('.crossing-hotspot')) return;
+    if (board.siteAt(event.clientX, event.clientY) >= 0) return;
+    aimPointer = event.pointerId;
+    aimedClick = true;
+    board.canvas.setPointerCapture(aimPointer);
+    event.stopImmediatePropagation();
+    steer(event);
+  }, true);
+  arena.addEventListener('pointermove', event => {
+    if (event.pointerId === aimPointer) steer(event);
+  });
+  function releaseAim(event) {
+    if (event.pointerId !== aimPointer) return;
+    aimPointer = null;
+    updateControls();
+    saveRun();
+  }
+  arena.addEventListener('pointerup', releaseAim);
+  arena.addEventListener('pointercancel', releaseAim);
+  arena.addEventListener('lostpointercapture', releaseAim);
+  arena.addEventListener('click', event => {
+    if (aimedClick && event.detail !== 0) {
+      aimedClick = false;
+      event.stopImmediatePropagation();
+    }
+  }, true);
   bindCameraInput(arena, board, () => {
     ui.hovered = -1;
     closeSite();
@@ -462,12 +513,12 @@ if (board) {
   });
   function restartLevel() {
     closeSite();
-    ward = new Ward();
+    ward = freshWard();
+    ui.selected = 0;
     ui.hovered = -1;
     status.textContent = readyHint;
     updateControls();
     updateScore();
-    showDraft();
   }
   reset.addEventListener('click', restartLevel);
   if (session) {

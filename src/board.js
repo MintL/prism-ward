@@ -1,10 +1,13 @@
 import { makeCrystalCut } from './crystal-cut.js';
-import { makeFoundry, makeYardFloor } from './foundry.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import yardURL from './assets/furnace-yard.glb?url';
+import level from './furnace-level.json';
 import * as THREE from 'three';
-import { elements, heaveDuration, cellKey, route, sites } from './ward.js';
+import { elements, heaveDuration, cellKey } from './ward.js';
 
+const { route, sites } = level;
 const beamWidth = .5;
-const beamHeight = .44;
+const beamHeight = .14;
 const emitterHeight = .225;
 const emitterReach = .39;
 const barWidth = .86;
@@ -226,6 +229,11 @@ function makeCrossingMarker(scene) {
   block(marker, steamPlate, 0, .151, 0, 1, .004, 1);
   const center = mesh(marker, ring, steamColor, 0, .16, 0);
   center.scale.setScalar(.28);
+  marker.userData.center = center;
+  const halo = mesh(marker, ring, flat('#293039'), 0, .338, 0);
+  halo.scale.setScalar(.52);
+  const lip = mesh(marker, ring, flat('#fff1bd'), 0, .341, 0);
+  lip.scale.setScalar(.465);
   marker.visible = false;
   return marker;
 }
@@ -283,7 +291,7 @@ function makeEnemy(scene, golem) {
   return { root, model, body, head, feet, bar, fill, soaked, plates };
 }
 
-export function createBoard(container, onViewChange) {
+export async function createBoard(container, onViewChange) {
   const touch = window.matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.shadowMap.enabled = true;
@@ -293,9 +301,13 @@ export function createBoard(container, onViewChange) {
   container.append(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 75);
-  camera.position.set(.9, 14, 11.8);
-  camera.lookAt(-.15, 0, -.35);
+  scene.background = new THREE.Color('#30383d');
+  scene.fog = new THREE.Fog('#555359', 24, 50);
+  const target = new THREE.Vector3(0, .35, -.65);
+  const camera = new THREE.PerspectiveCamera(36, 1, .1, 160);
+  const sightline = new THREE.Vector3(1.7, 13, 16).normalize();
+  camera.position.copy(target).addScaledVector(sightline, 22);
+  camera.lookAt(target);
   const home = camera.position.clone();
   const cameraRight = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
   const cameraUp = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
@@ -303,16 +315,7 @@ export function createBoard(container, onViewChange) {
   // so a vertical drag moves the board by the same number of screen pixels.
   const panForward = new THREE.Vector3(cameraRight.z, 0, -cameraRight.x);
   panForward.divideScalar(panForward.dot(cameraUp));
-  // Fit the raised foundry platform and its machinery, excluding the backdrop.
-  camera.updateMatrixWorld();
-  const yardFrame = new THREE.Box3(
-    new THREE.Vector3(-7.5, -1.35, -5.5),
-    new THREE.Vector3(7.5, 3.2, 4.5),
-  ).applyMatrix4(camera.matrixWorldInverse);
-  const frameCenter = yardFrame.getCenter(new THREE.Vector3());
-  const frameSize = yardFrame.getSize(new THREE.Vector3());
-  home.addScaledVector(cameraRight, frameCenter.x).addScaledVector(panForward, frameCenter.y);
-  let pixelsPerTile;
+  let halfWidth, halfHeight;
   const minZoom = 0.5;
   const maxZoom = 1.5;
   let panX = 0;
@@ -327,6 +330,8 @@ export function createBoard(container, onViewChange) {
   scene.add(ambient, keyLight);
 
   function setNightLighting(night) {
+    scene.fog.color.set(night ? '#232a38' : '#59565a');
+    scene.background.copy(scene.fog.color);
     ambient.color.set(night ? '#bbcfff' : '#eff7ff');
     ambient.groundColor.set(night ? '#413744' : '#cbb89c');
     ambient.intensity = night ? .72 : 1.85;
@@ -335,8 +340,31 @@ export function createBoard(container, onViewChange) {
     renderer.toneMappingExposure = night ? 1.0 : 1.15;
   }
   setNightLighting(false);
-  makeFoundry(scene);
-  const fitYardFloor = makeYardFloor(scene);
+  const yard = (await new GLTFLoader().loadAsync(yardURL)).scene;
+  const yardMaterials = new Set();
+  yard.traverse(object => {
+    if (!object.isMesh) return;
+    object.castShadow = object.receiveShadow = true;
+    yardMaterials.add(object.material);
+  });
+  // Below the furnace deck, suspended ash collects in the service galleries.
+  for (const material of yardMaterials) {
+    material.onBeforeCompile = shader => {
+      shader.vertexShader = shader.vertexShader.replace('#include <fog_vertex>', `
+        #include <fog_vertex>
+        #ifdef USE_FOG
+          float depthBelowDeck = max(0.0, -(modelMatrix * vec4(transformed, 1.0)).y - 2.0);
+          vFogDepth += 2.6 * depthBelowDeck;
+        #endif
+      `);
+    };
+  }
+  scene.add(yard);
+  for (const z of [-1.6, 2.55]) {
+    const hearth = new THREE.PointLight('#ff7833', 26, 9);
+    hearth.position.set(.7, -2.4, z);
+    scene.add(hearth);
+  }
   const core = makeCore(scene);
   const cuts = Object.fromEntries(Object.entries(elements).map(([id, name]) => [id, makeCrystalCut(name, camera)]));
   const siteViews = sites.map((site) => makeSite(scene, site, cuts));
@@ -355,7 +383,7 @@ export function createBoard(container, onViewChange) {
 
   function applyView() {
     camera.position.copy(home).addScaledVector(cameraRight, panX).addScaledVector(panForward, panY);
-    fitYardFloor(camera);
+
     camera.updateMatrixWorld();
     camera.updateProjectionMatrix();
     onViewChange();
@@ -364,22 +392,36 @@ export function createBoard(container, onViewChange) {
   function resize() {
     const { width, height } = container.getBoundingClientRect();
     if (!width || !height) return;
-    // Fit on the first layout only. Subsequent resizes preserve the tile scale.
-    pixelsPerTile ??= 0.96 * Math.min(width / frameSize.x, height / frameSize.y);
-    camera.right = width / (2 * pixelsPerTile);
-    camera.left = -camera.right;
-    camera.top = height / (2 * pixelsPerTile);
-    camera.bottom = -camera.top;
+    camera.aspect = width / height;
+    const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    let distance = 0;
+    for (const x of [-7.8, 8.3]) for (const z of [-5.6, 6.7]) for (const y of [-.35, 1.2]) {
+      const corner = new THREE.Vector3(x, y, z).sub(target);
+      distance = Math.max(distance, corner.dot(sightline) + Math.max(
+        Math.abs(corner.dot(cameraRight)) / (tangent * camera.aspect),
+        Math.abs(corner.dot(cameraUp)) / tangent));
+    }
+    distance *= 1.055;
+    home.copy(target).addScaledVector(sightline, distance);
+    // Anchor the clear zone to the road when portrait framing pulls the camera back.
+    scene.fog.near = distance + 2.0;
+    scene.fog.far = distance + 29.0;
+    halfHeight = tangent * distance;
+    halfWidth = halfHeight * camera.aspect;
     renderer.setDrawingBufferSize(width, height, window.devicePixelRatio);
     applyView();
   }
   new ResizeObserver(resize).observe(container);
   resize();
 
-  function siteAt(clientX, clientY) {
+  function pointerRay(clientX, clientY) {
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.set((clientX - rect.left) / rect.width * 2 - 1, 1 - (clientY - rect.top) / rect.height * 2);
     raycaster.setFromCamera(pointer, camera);
+  }
+
+  function siteAt(clientX, clientY) {
+    pointerRay(clientX, clientY);
     const tower = siteViews.findIndex(({ plinth, crystal }) => {
       const targets = crystal.visible ? [plinth, crystal] : [plinth];
       return raycaster.intersectObjects(targets, false).length > 0;
@@ -406,15 +448,15 @@ export function createBoard(container, onViewChange) {
       const normalizedX = (clientX - rect.left) / rect.width * 2 - 1;
       const normalizedY = 1 - (clientY - rect.top) / rect.height * 2;
       const change = 1 / camera.zoom - 1 / nextZoom;
-      panX += normalizedX * camera.right * change;
-      panY += normalizedY * camera.top * change;
+      panX += normalizedX * halfWidth * change;
+      panY += normalizedY * halfHeight * change;
     }
     camera.zoom = nextZoom;
     applyView();
   }
 
   function panBy(dx, dy) {
-    const worldPerPixel = 2 * camera.top / (container.clientHeight * camera.zoom);
+    const worldPerPixel = 2 * halfHeight / (container.clientHeight * camera.zoom);
     panX -= dx * worldPerPixel;
     panY += dy * worldPerPixel;
     applyView();
@@ -435,7 +477,7 @@ export function createBoard(container, onViewChange) {
       view.outline.material = index === ui.selected ? selectedRing : index === ui.hovered ? hoverRing : idleRing;
       view.highlight.visible = Boolean(tower) && index === ui.selected;
       view.outline.scale.setScalar(view.highlight.visible ? .56 : .495);
-      view.beam.visible = Boolean(tower?.cells.length);
+      view.beam.visible = Boolean(tower);
       if (!tower) return;
 
       const visual = towerVisuals[tower.element];
@@ -456,8 +498,7 @@ export function createBoard(container, onViewChange) {
       view.emitterLight.intensity = 2.1 + .6 * pulse;
       const angle = -tower.facing * Math.PI / 2;
       view.rotor.rotation.y = angle;
-      if (!tower.cells.length) return;
-      const length = tower.cells.length + .5 - emitterReach;
+      const length = tower.ray.length - emitterReach;
       view.beam.material.uniforms.beamLength.value = length;
       view.beam.position.z = -emitterReach - length / 2;
       view.beam.scale.set(beamWidth, beamHeight, length);
@@ -471,10 +512,11 @@ export function createBoard(container, onViewChange) {
     let count = 0;
     for (const tile of tiles) {
       const marker = pool[count] ??= makeCrossingMarker(scene);
-      marker.children.at(-1).material = reactionColors[tile.reaction];
-      marker.children.at(-1).scale.setScalar(cellKey(tile.x, tile.z) === selected ? .45 : .28);
+      marker.userData.center.material = reactionColors[tile.reaction];
+      marker.userData.center.scale.setScalar(cellKey(Math.round(tile.x), Math.round(tile.z)) === selected ? .45 : .28);
       marker.visible = true;
       marker.position.set(tile.x, 0, tile.z);
+      marker.scale.set(.6, 1, .6);
       count++;
     }
     for (let i = count; i < pool.length; i++) pool[i].visible = false;
@@ -625,6 +667,10 @@ export function createBoard(container, onViewChange) {
       applyView();
     },
     siteAt,
+    aimPoint(x, y) {
+      pointerRay(x, y);
+      return raycaster.ray.intersectPlane(ground, hit);
+    },
     boardPosition,
     zoomBy,
     panBy,

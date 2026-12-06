@@ -4,6 +4,12 @@ Core Concept, Enemies, and Elemental Reactions
 
 Prism Ward is a real-time tower defense game about an alchemist defending a core with a ward drawn in light. The game takes place on a flat tactical grid in a full-scale alchemical foundry. Enemies follow set paths and drain the core’s energy if they reach it. The player places crystals in engraved stone pedestals and rotates them during waves.
 
+## Current furnace aiming prototype
+
+The playable foundry uses a square-grid S-bend around an open furnace shaft. Follow the road from the intake along the far gallery, back over the middle bridge, and along the near gallery to the core. The two fixed pedestal sites begin with Fire and Water. Select either crystal and drag across the yard to steer its beam continuously. On release the crystal holds its heading. Both beams can meet between tile centers. Sweeping their intersection onto a construct can trigger Steam Burst during a wave.
+
+Use an elevated perspective view that shows the walking surface, the depth of the shaft and both ends of each beam. The grid governs road construction and pedestal placement. The following intake, opening draft and quarter-turn guidance records the earlier design for comparison during this playtest.
+
 ## Camera and Board
 
 Use a fixed, high orthographic camera with a slight tilt. The player can see the tops of the tiles and enough of each model to read its shape and facing. Keep pedestals low, draw beams close to the floor, and mark active crossings on their tiles. The enemy route and crossing markers should stay visible during combat.

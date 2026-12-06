@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}} · Grillme</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f6ef;color:#202e27;font:17px/1.5 "DM Sans",system-ui,sans-serif}main{max-width:950px;margin:auto;padding:40px clamp(16px,5vw,55px)}header{border-top:5px solid #296148;padding-top:20px}h1,legend,h2{font-family:"Source Serif 4",Georgia,serif}h1{font-size:clamp(36px,6vw,64px);line-height:1.04;margin:0}fieldset{min-width:0;margin:32px 0;padding:16px 0;border:0;border-bottom:1px solid #cacfc3}legend,h2{font-size:1.45rem;font-weight:bold}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}.card{cursor:pointer;background:white;border:2px solid #b9c2b9;border-radius:10px;overflow:hidden;padding-bottom:12px}.card:has(:checked){border-color:#26704d;background:#edf7ef}.card:focus-within{outline:2px solid #235f99;outline-offset:3px}.card img{width:100%;height:clamp(110px,17vw,160px);object-fit:contain;display:block;background:#f2eee3}.card span,.card small{display:block;margin:8px 12px 0}.card input{accent-color:#296148}.note{display:block;margin-top:12px;font-size:.86rem}.note input,textarea{display:block;width:100%;border:1px solid #89998e;border-radius:5px;padding:8px;font:inherit;background:white}textarea{min-height:12em}button{background:#26563f;color:white;padding:10px 18px;font:inherit;border:0;border-radius:6px;cursor:pointer}output{margin-left:10px}
+</style><main><header><h1>{{title}}</h1><p>Pick a picture for each decision, or write your own answer. Copy the brief or save your answers as a file to bring back to the chat.</p></header>
+<form id="choices">{{questions}}</form>
+<h2><label for="brief">Your decision brief</label></h2><textarea id="brief" readonly></textarea><p><button id="save">Save answers (.txt)</button> <button id="copy">Copy brief</button><output id="status" aria-live="polite"></output></p></main>
+<script>
+const form = document.querySelector('form');
+const brief = document.querySelector('#brief');
+const statusText = document.querySelector('#status');
+const storageKey = 'grillme-{{key}}';
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+  for (const input of form.elements) {
+    if (input.type === 'radio') input.checked = saved[input.name] === input.value;
+    if (input.type === 'text') input.value = saved[input.name] || '';
+  }
+} catch {}
+function refresh() {
+  const lines = [document.querySelector('h1').textContent];
+  for (const group of form.querySelectorAll('fieldset')) {
+    const pick = group.querySelector(':checked');
+    const note = group.querySelector('[type=text]').value.trim();
+    const answer = pick?.closest('label').querySelector('strong').textContent;
+    lines.push(group.querySelector('legend').textContent + ' — ' +
+      ([answer, note].filter(Boolean).join(' / ') || 'Open'));
+  }
+  brief.value = lines.join('\n');
+  statusText.textContent = '';
+  try { localStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(new FormData(form)))); } catch {}
+}
+form.addEventListener('input', refresh);
+refresh();
+const share = document.querySelector('#share');
+if (share) {
+  document.querySelector('header p').textContent = 'Pick a picture or write your own answer. When ready, share your answers and say “done” in chat.';
+  share.onclick = async () => {
+    share.disabled = true;
+    try {
+      const response = await fetch('answers', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({brief: brief.value})});
+      if (!response.ok) throw new Error();
+      statusText.textContent = 'Answers shared. Say “done” in chat.';
+    } catch {
+      statusText.textContent = 'Could not share. Retry, copy the brief, or save your answers.';
+    } finally {
+      share.disabled = false;
+    }
+  };
+}
+document.querySelector('#save').onclick = () => {
+  const title = document.querySelector('h1').textContent;
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'grillme';
+  const url = URL.createObjectURL(new Blob([brief.value + '\n'], {type: 'text/plain;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = slug + '-answers.txt';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  statusText.textContent = 'Answer file prepared.';
+};
+document.querySelector('#copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(brief.value);
+    statusText.textContent = 'Copied.';
+  } catch {
+    brief.focus(); brief.select();
+    statusText.textContent = 'Brief selected. Use your device’s Copy command.';
+  }
+};
+</script></html>

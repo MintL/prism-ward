@@ -1,4 +1,4 @@
-# Implement Lightning and Light beams
+# #6 Implement Lightning and Light beams
 
 Phase: Planning
 

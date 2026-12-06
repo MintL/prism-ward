@@ -1,4 +1,4 @@
-# Expose Shieldbearers and Wraiths
+# #8 Expose Shieldbearers and Wraiths
 
 Phase: Planning
 

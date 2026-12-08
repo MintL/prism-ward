@@ -30,12 +30,6 @@ export function bindCameraInput(arena, board, closeMenu) {
     const point = position(event);
     pointers.set(event.pointerId, point);
     if (pointers.size === 2) {
-      const other = [...pointers].find(([id]) => id !== event.pointerId)[1];
-      const oldDistance = Math.hypot(previous.x - other.x, previous.y - other.y);
-      const newDistance = Math.hypot(point.x - other.x, point.y - other.y);
-      if (oldDistance > 0) {
-        board.zoomBy(newDistance / oldDistance, (previous.x + other.x) / 2, (previous.y + other.y) / 2);
-      }
       board.panBy((point.x - previous.x) / 2, (point.y - previous.y) / 2);
       return;
     }
@@ -57,15 +51,6 @@ export function bindCameraInput(arena, board, closeMenu) {
     event.preventDefault();
     event.stopPropagation();
   }, { capture: true });
-
-  arena.addEventListener('wheel', (event) => {
-    if (!isBoard(event.target) || event.deltaY === 0) return;
-    event.preventDefault();
-    if (event.deltaY < 0 ? !board.canZoomIn : !board.canZoomOut) return;
-    closeMenu();
-    const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? arena.clientHeight : 1;
-    board.zoomBy(Math.exp(-event.deltaY * scale * 0.002), event.clientX, event.clientY);
-  }, { passive: false });
 
   arena.addEventListener('keydown', (event) => {
     if (event.target !== arena) return;

@@ -326,12 +326,10 @@ export async function createBoard(container, onViewChange) {
   // so a vertical drag moves the board by the same number of screen pixels.
   const panForward = new THREE.Vector3(cameraRight.z, 0, -cameraRight.x);
   panForward.divideScalar(panForward.dot(cameraUp));
-  let halfWidth, halfHeight;
-  const minZoom = 0.5;
+  let halfHeight;
   const maxZoom = 3;
   const openingTarget = new THREE.Vector3(-.25, .35, -3.4);
-  const openingOffset = openingTarget.clone().sub(target);
-  let openingZoom = 1;
+  const openingOffset = new THREE.Vector3();
   let atOpening = true;
   let panX = 0;
   let panY = 0;
@@ -408,7 +406,6 @@ export async function createBoard(container, onViewChange) {
     atOpening = true;
     panX = openingOffset.dot(cameraRight);
     panY = openingOffset.dot(cameraUp);
-    camera.zoom = openingZoom;
     applyView();
   }
 
@@ -434,18 +431,21 @@ export async function createBoard(container, onViewChange) {
     scene.fog.near = distance + 2.0;
     scene.fog.far = distance + 29.0;
     halfHeight = tangent * distance;
-    halfWidth = halfHeight * camera.aspect;
-    // Fit the intake arch and the road turning east onto the middle bridge.
-    // The projected width sets the limit on portrait screens.
-    openingZoom = maxZoom;
-    for (const x of [-7.3, 6.4]) for (const z of [-5.3, .65]) for (const y of [0, 1.35]) {
+    // On phones, frame the first encounter; the rest of the gallery is a pan away.
+    const phone = Math.min(width, height) <= 540 && Math.max(width, height) <= 1000;
+    openingTarget.set(phone ? -3.6 : -.25, .35, phone ? -3.8 : -3.4);
+    openingOffset.copy(openingTarget).sub(target);
+    const openingX = phone ? [-7.3, .1] : [-7.3, 6.4];
+    const openingZ = phone ? [-5.3, -1.6] : [-5.3, .65];
+    let openingZoom = maxZoom;
+    for (const x of openingX) for (const z of openingZ) for (const y of [0, 1.35]) {
       const corner = new THREE.Vector3(x, y, z).sub(openingTarget);
       const depth = distance - corner.dot(sightline);
       openingZoom = Math.min(openingZoom,
         depth * tangent * camera.aspect / Math.abs(corner.dot(cameraRight)),
         depth * tangent * verticalFit / Math.abs(corner.dot(cameraUp)));
     }
-    openingZoom *= .97;
+    camera.zoom = openingZoom * .97;
     renderer.setDrawingBufferSize(width, height, window.devicePixelRatio);
     if (atOpening) showIntake();
     else applyView();
@@ -479,22 +479,6 @@ export async function createBoard(container, onViewChange) {
       y: (1 - projected.y) * container.clientHeight / 2,
       visible: Math.abs(projected.x) <= 1 && Math.abs(projected.y) <= 1,
     };
-  }
-
-  function zoomBy(factor, clientX, clientY) {
-    const nextZoom = THREE.MathUtils.clamp(camera.zoom * factor, minZoom, maxZoom);
-    if (nextZoom === camera.zoom) return;
-    atOpening = false;
-    if (clientX !== undefined && clientY !== undefined) {
-      const rect = container.getBoundingClientRect();
-      const normalizedX = (clientX - rect.left) / rect.width * 2 - 1;
-      const normalizedY = 1 - (clientY - rect.top) / rect.height * 2;
-      const change = 1 / camera.zoom - 1 / nextZoom;
-      panX += normalizedX * halfWidth * change;
-      panY += normalizedY * halfHeight * change;
-    }
-    camera.zoom = nextZoom;
-    applyView();
   }
 
   function panBy(dx, dy) {
@@ -719,7 +703,6 @@ export async function createBoard(container, onViewChange) {
       atOpening = false;
       panX = view.panX;
       panY = view.panY;
-      camera.zoom = THREE.MathUtils.clamp(view.zoom, minZoom, maxZoom);
       applyView();
     },
     siteAt,
@@ -728,10 +711,7 @@ export async function createBoard(container, onViewChange) {
       return raycaster.ray.intersectPlane(ground, hit);
     },
     boardPosition,
-    zoomBy,
     panBy,
-    get canZoomIn() { return camera.zoom < maxZoom; },
-    get canZoomOut() { return camera.zoom > minZoom; },
     draw(ward, ui, events, dt, time) {
       // Moving the window between displays can change density without a layout resize.
       if (renderer.getPixelRatio() !== window.devicePixelRatio) resize();

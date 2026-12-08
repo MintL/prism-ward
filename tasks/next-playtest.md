@@ -15,7 +15,7 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 - Initially tested 4.5 tiles from the center of the pedestal in every direction. Clip at the yard boundary, taper the visible tip and use the same endpoint for beam contact and crossings.
 - Add an intake ledge, east bridge socket, bridge overlook and near gallery socket. Append them after the original five so existing saves keep their pedestal assignments.
 - Start Fire on the intake ledge and Water on the upper gallery with Steam on the road. Ice and Earth remain available to try a second defense.
-- Open the camera on the intake road and first bend. Let the player pan downstream or zoom out. Try this framing on the existing furnace before deciding how much longer a future level should be.
+- Open the camera on the intake road and first bend. Use a closer intake-and-crossing view on phones. Fix zoom for each screen size and let the player pan downstream. Try this framing on the existing furnace before deciding how much longer a future level should be.
 - Reduce furnace enemy health to one quarter of the earlier values. Keep beam damage and armor rules intact. Existing runs retain each enemy’s remaining health percentage.
 - Extend reach to six tiles and restore the broad elemental beam in Ready. On contact, send brighter pulses down its full length.
 
@@ -43,3 +43,4 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - Verified the selected Fire crystal changes from Ready to Firing on contact and back to Ready in Chromium. The thin guide and crossing marker stay visible between packs.
 - Simulated seeds 1 through 20 at 30 updates per second. Left the starting Fire/Water pair fixed, installed Earth on West bridge and Ice on East bridge with their default headings. With the old health values this cleared wave one 11/20 times and wave two 0/20 with Earth upgrades. With the new health values it won all three waves 20/20 with Fire upgrades and averaged 3.3 core energy remaining. The unassisted starting pair alone cleared wave one 16/20 times after tuning (previously 0/20). All 29 tests and the build passed.
 - Checked the six-tile version in Chromium during the opening wave. Captured the full-width Ready beam and bright Firing pulse, with the crossing marker visible in both states. All 29 tests and the production build passed.
+- Verified fixed zoom in Chromium on portrait and landscape phone sizes and at desktop size. Wheel and two-finger pinch left the game zoom fixed, touch dragging panned, restart returned to the intake and both zoom buttons were absent. All 29 tests and the build passed.

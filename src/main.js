@@ -69,8 +69,6 @@ fullscreen.addEventListener('click', async () => {
     status.textContent = 'Fullscreen is unavailable in this browser window.';
   }
 });
-const zoomIn = document.querySelector('#zoom-in');
-const zoomOut = document.querySelector('#zoom-out');
 const wave = document.querySelector('#wave');
 const reset = document.querySelector('#reset');
 const core = document.querySelector('#core');
@@ -309,8 +307,6 @@ function layoutBoard() {
     button.style.clipPath = 'polygon(' + corners.map(p => (p.x-left) + 'px ' + (p.y-top) + 'px').join(',') + ')';
     button.hidden = !corners.some(p => p.visible);
   }
-  zoomIn.disabled = !board.canZoomIn;
-  zoomOut.disabled = !board.canZoomOut;
 }
 
 let beamStatusLabel = null;
@@ -441,7 +437,6 @@ try {
 } catch (error) {
   console.error(error);
   document.querySelector('#board-error').hidden = false;
-  zoomIn.disabled = zoomOut.disabled = true;
   status.textContent = 'Open the prototype in a browser with WebGL 2 support.';
 }
 
@@ -555,14 +550,6 @@ if (board) {
     const night = lighting.getAttribute('aria-pressed') !== 'true';
     board.setNightLighting(night);
     lighting.setAttribute('aria-pressed', String(night));
-  });
-  zoomIn.addEventListener('click', () => {
-    closeSite();
-    board.zoomBy(Math.SQRT2);
-  });
-  zoomOut.addEventListener('click', () => {
-    closeSite();
-    board.zoomBy(1 / Math.SQRT2);
   });
   window.addEventListener('keydown', (event) => {
     if (tree.open || draft.open) return;

@@ -71,6 +71,7 @@ fullscreen.addEventListener('click', async () => {
 });
 const wave = document.querySelector('#wave');
 const reset = document.querySelector('#reset');
+const restartWave = document.querySelector('#restart-wave');
 const core = document.querySelector('#core');
 const banished = document.querySelector('#banished');
 const waveNumber = document.querySelector('#wave-number');
@@ -84,6 +85,7 @@ const readyHint = window.matchMedia('(pointer: coarse)').matches
 let board;
 const saveKey = 'prism-ward.furnace-run';
 let session;
+let waveStart = null;
 let ward;
 try {
   const saved = JSON.parse(localStorage.getItem(saveKey));
@@ -94,6 +96,14 @@ try {
       ward.addCrystal('earth');
     }
     session = saved;
+    if (saved.waveStart?.phase === 'ready' && saved.waveStart.waveIndex === ward.waveIndex) {
+      waveStart = Ward.restore(saved.waveStart, level).snapshot();
+    } else if (['running', 'paused', 'lost', 'won'].includes(ward.phase)) {
+      // Older saves record the living and banished counts but no wave-start checkpoint.
+      const breaches = ward.spawned - ward.banished - ward.enemies.length;
+      waveStart = { ...ward.snapshot(), phase: 'ready', core: Math.min(coreCapacity, ward.core + breaches),
+        enemies: [], spawned: 0, banished: 0, spawnIn: 0, magma: [], mud: [] };
+    }
   }
 } catch (error) {
   console.warn('Could not load the saved ward.', error);
@@ -107,7 +117,7 @@ function saveRun() {
   if (!board) return;
   try {
     localStorage.setItem(saveKey, JSON.stringify({
-      version: 2, ward: ward.snapshot(), view: board.view,
+      version: 2, ward: ward.snapshot(), waveStart, view: board.view,
       night: lighting.getAttribute('aria-pressed') === 'true',
       selected: ui.selected, armed: armed?.id, crossing: ui.crossing,
       status: status.textContent, draftStep, researchOpen: tree.open,
@@ -219,7 +229,7 @@ const phaseLabels = {
   running: ['Active', 'Pause wave'],
   paused: ['Paused', 'Resume wave'],
   won: ['Defended', 'Play again'],
-  lost: ['Lost', 'Retry run'],
+  lost: ['Lost', 'Retry wave'],
 };
 
 const siteButtons = sites.map((_, index) => {
@@ -423,6 +433,7 @@ function rightClick(event, index) {
 }
 
 function updateScore() {
+  restartWave.hidden = !waveStart || !['running', 'paused', 'won'].includes(ward.phase);
   core.textContent = `${ward.core}/${coreCapacity}`;
   banished.textContent = `${ward.banished}/${ward.waveSize}`;
   const [state, action] = phaseLabels[ward.phase];
@@ -562,12 +573,27 @@ if (board) {
   });
 
   wave.addEventListener('click', () => {
-    if (ward.phase === 'won' || ward.phase === 'lost') return restartLevel();
+    if (ward.phase === 'lost') return retryWave();
+    if (ward.phase === 'won') return restartLevel();
+    if (ward.phase === 'ready') waveStart = ward.snapshot();
     ward.toggleWave();
     status.textContent = ward.phase === 'paused' ? 'Wave paused.' : 'The constructs are approaching the core.';
     updateScore();
   });
+  function retryWave() {
+    if (!waveStart) return;
+    const crystals = ward.snapshot().crystals;
+    ward = Ward.restore({ ...waveStart, crystals }, level);
+    waveStart = null;
+    closeSite();
+    ui.hovered = -1;
+    updateScore();
+    status.textContent = 'Wave reset. Adjust your crystals, then start the wave.';
+    wave.focus({ preventScroll: true });
+  }
+  restartWave.addEventListener('click', retryWave);
   function restartLevel() {
+    waveStart = null;
     closeSite();
     ward = freshWard();
     board.showIntake();

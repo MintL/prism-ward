@@ -148,3 +148,4 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
 #viewport canvas{cursor:crosshair}
 
 .view-controls button[hidden]{display:none}
+.view-controls #restart-wave{width:auto;padding-inline:8px;font-size:12px;white-space:nowrap}

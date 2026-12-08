@@ -305,7 +305,7 @@ export async function createBoard(container, onViewChange) {
   scene.fog = new THREE.Fog('#555359', 24, 50);
   const target = new THREE.Vector3(0, .35, -.65);
   const camera = new THREE.PerspectiveCamera(36, 1, .5, 160);
-  const sightline = new THREE.Vector3(1.7, 13, 16).normalize();
+  const sightline = new THREE.Vector3(1.7, 10, 16).normalize();
   camera.position.copy(target).addScaledVector(sightline, 22);
   camera.lookAt(target);
   const home = camera.position.clone();
@@ -405,7 +405,7 @@ export async function createBoard(container, onViewChange) {
         Math.abs(corner.dot(cameraRight)) / (tangent * camera.aspect),
         Math.abs(corner.dot(cameraUp)) / (tangent * verticalFit)));
     }
-    distance *= 1.055;
+    distance *= 0.99;
     home.copy(target).addScaledVector(sightline, distance);
     // Anchor the clear zone to the road when portrait framing pulls the camera back.
     scene.fog.near = distance + 2.0;

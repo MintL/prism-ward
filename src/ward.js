@@ -198,7 +198,7 @@ export function beamCells(site, facing) {
 }
 
 function makeTower(index, facing, element, level) {
-  if (level.freeAim) return { element, facing, ray: aimedBeam(level.sites[index], facing, level.bounds) };
+  if (level.freeAim) return { element, facing, ray: aimedBeam(level.sites[index], facing, level) };
   const cells = beamCells(sites[index], facing);
   return { element, facing, cells, coverage: new Set(cells.map(({ x, z }) => cellKey(x, z))) };
 }
@@ -321,7 +321,10 @@ export class Ward {
       ward.magma.set(key, remaining);
     }
     for (const [key, depth] of data.mud ?? []) {
-      requireValid(ward.hasGroundCrossing(key, 'mud') && integer(depth, 1, maxMudDepth));
+      requireValid(integer(depth, 1, maxMudDepth));
+      // Older furnace saves can contain ruts beyond the new beam tips.
+      if (level.freeAim && !ward.hasGroundCrossing(key, 'mud')) continue;
+      requireValid(ward.hasGroundCrossing(key, 'mud'));
       ward.mud.set(key, depth);
     }
     return ward;
@@ -413,7 +416,7 @@ export class Ward {
     const dx = x - tower.ray.x, dz = z - tower.ray.z;
     if (Math.hypot(dx, dz) < .05) return;
     tower.facing = (Math.atan2(dx, -dz) * 2 / Math.PI + 4) % 4;
-    tower.ray = aimedBeam(this.level.sites[index], tower.facing, this.level.bounds);
+    tower.ray = aimedBeam(this.level.sites[index], tower.facing, this.level);
     this.updateCrossings();
   }
 

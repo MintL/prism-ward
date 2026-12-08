@@ -1,5 +1,6 @@
 {
   "freeAim": true,
+  "beamRange": 4.5,
   "bounds": { "minX": -8, "maxX": 8, "minZ": -6, "maxZ": 7 },
   "route": [{"x":-6,"z":-4},{"x":5,"z":-4},{"x":5,"z":0},{"x":-5,"z":0},{"x":-5,"z":4},{"x":6,"z":4}],
   "sites": [
@@ -7,6 +8,10 @@
     {"name":"Upper gallery","x":-2,"z":-5,"facing":2},
     {"name":"East turn","x":7,"z":-2,"facing":3},
     {"name":"West bridge","x":-6,"z":0,"facing":1},
-    {"name":"Core approach","x":4,"z":3,"facing":2}
+    {"name":"Core approach","x":4,"z":3,"facing":2},
+    {"name":"Intake ledge","x":-4,"z":-2,"facing":0},
+    {"name":"East bridge","x":2,"z":-1,"facing":2},
+    {"name":"Bridge overlook","x":0,"z":2,"facing":0},
+    {"name":"Near gallery","x":-1,"z":6,"facing":0}
   ]
 }

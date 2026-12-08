@@ -4,24 +4,31 @@ import level from '../src/furnace-level.json' with { type: 'json' };
 import { Ward, cellKey } from '../src/ward.js';
 import { aimedBeam, beamIntersection, touchesBeam } from '../src/free-beam.js';
 
-function setup() {
-  const ward = new Ward(level);
+function setup(layout = level, startingSites = [5, 1], target = [-2.5, -3.5]) {
+  const ward = new Ward(layout);
   for (const [site, element] of ['fire', 'water'].entries()) {
     ward.chooseReward(element);
-    ward.build(site, site + 1);
-    ward.pointAt(site, 0, 0);
+    ward.build(startingSites[site], site + 1);
+    ward.pointAt(startingSites[site], ...target);
   }
   return ward;
 }
 
 test('free aim clips at the yard boundary and rejects parallel or backwards intersections', () => {
-  const east = aimedBeam({ x: 0, z: 0 }, 1, level.bounds);
-  assert.equal(east.length, 8.5);
+  const east = aimedBeam({ x: 0, z: 0 }, 1, level);
+  assert.equal(east.length, level.beamRange);
+  assert.equal(aimedBeam({ x: 7, z: 0 }, 1, level).length, 1.5);
+  assert.equal(aimedBeam({ x: 0, z: 0 }, .5, level).length, east.length);
+  assert.ok(touchesBeam(east, { x: east.length, z: 0 }));
+  assert.ok(!touchesBeam(east, { x: east.length + .01, z: 0 }));
+  for (const [x, reachable] of [[east.length, true], [east.length + .01, false]]) {
+    assert.equal(Boolean(beamIntersection(east, aimedBeam({ x, z: 1 }, 0, level))), reachable);
+  }
   assert.ok(touchesBeam(east, { x: 1.5, z: .20 }));
   assert.ok(!touchesBeam(east, { x: 9, z: 0 }));
   assert.ok(!touchesBeam(east, { x: 1.5, z: .26 }));
   for (const [x, facing] of [[2, 1], [-2, 0]]) {
-    assert.equal(beamIntersection(east, aimedBeam({ x, z: 2 }, facing, level.bounds)), null);
+    assert.equal(beamIntersection(east, aimedBeam({ x, z: 2 }, facing, level)), null);
   }
 });
 
@@ -32,17 +39,17 @@ test('sweeping Fire onto a stationary enemy bursts once, including across a save
   ward.update(0);
   ward.spawned = ward.waveSize;
   const enemy = ward.enemies[0];
-  Object.assign(enemy, { x: -.20, z: -.50, health: 500 });
+  Object.assign(enemy, { x: -2.65, z: -3.05, health: 500 });
   ward.enemies = [enemy];
   assert.equal(ward.update(0).length, 0);
-  ward.pointAt(0, enemy.x, enemy.z);
+  ward.pointAt(5, enemy.x, enemy.z);
   assert.deepEqual(ward.update(0).map(e => e.type), ['steam']);
   assert.equal(ward.towers.get(1).ray, water);
   const resumed = Ward.restore(JSON.parse(JSON.stringify(ward.snapshot())), level);
   assert.equal(resumed.update(0).length, 0);
-  resumed.pointAt(0, -6, 6);
+  resumed.pointAt(5, -6, 6);
   resumed.update(0);
-  resumed.pointAt(0, enemy.x, enemy.z);
+  resumed.pointAt(5, enemy.x, enemy.z);
   assert.equal(resumed.update(0)[0].type, 'steam');
 });
 
@@ -56,7 +63,10 @@ test('the wave walks both switchbacks before reaching the furnace core', () => {
 });
 
 test('four beams meeting on one tile resolve each distinct pair once', () => {
-  const ward = setup();
+  const layout = { ...level, sites: [
+    { x: -2, z: 0 }, { x: 0, z: -2 }, { x: 2, z: 2 }, { x: -2, z: 2 },
+  ].map(site => ({ ...site, facing: 0 })) };
+  const ward = setup(layout, [0, 1], [0, 0]);
   ward.addCrystal('ice');
   ward.addCrystal('earth');
   ward.build(2, 3);
@@ -72,5 +82,5 @@ test('four beams meeting on one tile resolve each distinct pair once', () => {
   ward.enemies = [enemy];
   assert.deepEqual(ward.update(0).map(event => event.type).sort(),
     ['freeze', 'heave', 'magma', 'mud', 'shock', 'steam']);
-  assert.deepEqual(Ward.restore(ward.snapshot(), level).update(0), []);
+  assert.deepEqual(Ward.restore(ward.snapshot(), layout).update(0), []);
 });

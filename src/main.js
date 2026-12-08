@@ -12,8 +12,9 @@ function freshWard() {
   const game = new Ward(level);
   for (const [index, element] of ['fire', 'water'].entries()) {
     game.chooseReward(element);
-    game.build(index, game.crystals[index].id);
-    game.pointAt(index, 0, 0);
+    const site = sites.findIndex(site => site.name === (element === 'fire' ? 'Intake ledge' : 'Upper gallery'));
+    game.build(site, game.crystals[index].id);
+    game.pointAt(site, -2.5, -3.5);
   }
   game.addCrystal('ice');
   game.addCrystal('earth');

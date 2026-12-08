@@ -1,12 +1,12 @@
 # Prism Ward tasks
 
-The campaign scope records the agreed length, progression and roster. All unfinished tasks are in Planning. Start with what players should do in each of the four levels.
+The campaign scope records the agreed length, progression and roster. The current furnace playtest focuses on local beam coverage and pedestal placement.
 
 ## Open design decisions
 
 - #1 [Design paths, pedestals and encounters](tasks/campaign-levels.md)
 - #2 [Offer the right crystals in each level](tasks/crystal-rewards.md)
-- #3 [Next playtest](tasks/next-playtest.md)
+- #3 [Test local beam coverage in the furnace yard](tasks/next-playtest.md)
 
 ## Game systems and combat
 

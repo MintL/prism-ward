@@ -1,10 +1,10 @@
 // Facing uses clockwise quarter-turns from north, including fractional turns.
-export function aimedBeam(site, facing, bounds) {
+export function aimedBeam(site, facing, { bounds, beamRange }) {
   const angle = facing * Math.PI / 2;
   const dx = Math.sin(angle), dz = -Math.cos(angle);
   const reach = (origin, direction, min, max) => Math.abs(direction) < 1e-10
     ? Infinity : ((direction > 0 ? max + .5 : min - .5) - origin) / direction;
-  const length = Math.min(reach(site.x, dx, bounds.minX, bounds.maxX), reach(site.z, dz, bounds.minZ, bounds.maxZ));
+  const length = Math.min(beamRange, reach(site.x, dx, bounds.minX, bounds.maxX), reach(site.z, dz, bounds.minZ, bounds.maxZ));
   return { x: site.x, z: site.z, dx, dz, length };
 }
 

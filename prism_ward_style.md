@@ -21,7 +21,7 @@ Use a dark outer contour where the object meets the floor or another mass. On a 
 | Metal | Nickel `#79919c` | Narrow collars and exposed edges. Use a darker, matte blue-grey for broad iron plates. |
 | Energy | Fire `#ff973c`, Water `#67cce6`, core violet `#d8b8ff` | Crystals and their emitted light. A working firebox can borrow ember orange inside its opening. |
 
-Use smooth vertex shading on every model, including crystals, constructs and foundry props. Define crystal cuts with the silhouette and ridge lines. Oxidized copper and fired brick can identify the foundry while staying muted beside an active crystal. Build the light source into the object. In the furnace study, dark clinker breaks up the glowing coal bed. A weak amber light catches the inner arch and grate, then falls away across the outer iron. Leave enough shadow in a recess to see how deep it is. The crystal spins and its beam carries the moving pulse.
+Use smooth vertex shading on every model, including crystals, constructs and foundry props. Bevel masonry and castings and weight the normals toward their broad faces so highlights stay at the edges. Give pipes continuous highlights around the barrel and a narrow turn at each rim. Keep crystal faces broad and polish the narrow strip along each ridge. Oxidized copper and fired brick can identify the foundry while staying muted beside an active crystal. Build the light source into the object. In the furnace study, dark clinker breaks up the glowing coal bed. A weak amber light catches the inner arch and grate, then falls away across the outer iron. Leave enough shadow in a recess to see how deep it is. The crystal spins and its beam carries the moving pulse.
 
 ## Applying it in the yard
 

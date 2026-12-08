@@ -1,4 +1,6 @@
-import { smoothGeometry } from './smooth-geometry.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { turnedCollar } from './smooth-geometry.js';
 import * as THREE from 'three';
 import { route, roadCells, cellKey } from './ward.js';
 
@@ -39,9 +41,9 @@ export function makeYardFloor(scene) {
 export function makeFoundry(scene) {
   const iron = '#384055', steel = '#697485', copper = '#3e706d';
   const soot = '#222735', brick = '#80574d', rail = '#a09683';
-  const cube = smoothGeometry(new THREE.BoxGeometry());
-  const drum = new THREE.CylinderGeometry(.5, .5, 1, 24);
-  const vessel = new THREE.CylinderGeometry(.5, .5, 1, 8);
+  const cube = new RoundedBoxGeometry(1, 1, 1, 1, .035);
+  const drum = turnedCollar(.5, .5, 1, .025, 24);
+  const vessel = turnedCollar(.5, .5, 1, .035, 16);
   const material = new THREE.MeshStandardMaterial({ roughness: .82, metalness: .14 });
   const hot = new THREE.MeshBasicMaterial();
   const batches = new Map();
@@ -98,9 +100,9 @@ export function makeFoundry(scene) {
   function casting(profile, depth) {
     const shape = new THREE.Shape(profile.map(([x, y]) => new THREE.Vector2(x, y)));
     const geometry = new THREE.ExtrudeGeometry(shape, {
-      depth, bevelThickness: .018, bevelSize: .018, bevelSegments: 1,
+      depth, bevelThickness: .018, bevelSize: .018, bevelSegments: 2,
     });
-    return smoothGeometry(geometry.translate(0, 0, -depth / 2));
+    return toCreasedNormals(geometry.translate(0, 0, -depth / 2), Math.PI / 3);
   }
 
   slab('#262b32', fx, .08, fz, 2.92, .16, .95);
@@ -138,7 +140,7 @@ export function makeFoundry(scene) {
   // pieces of black clinker, deeper inside the hearth.
   slab('#342126', fx, .50, fz - .36, 1.32, .94, .16);
   slab('#9a3822', fx, .19, fz + .05, 1.18, .07, .72, 0, 0, 0, hot);
-  const coal = smoothGeometry(new THREE.IcosahedronGeometry(1, 0));
+  const coal = new THREE.IcosahedronGeometry(1, 1);
   const emberColors = ['#9e3020', '#ed5525', '#ffc066', '#5a2523'];
   for (let row = 0; row < 3; row++) {
     for (let col = 0; col < 5; col++) {

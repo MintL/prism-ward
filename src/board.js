@@ -1,4 +1,5 @@
-import { smoothGeometry } from './smooth-geometry.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { polishedCut, turnedCollar } from './smooth-geometry.js';
 import { makeCrystalCut } from './crystal-cut.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import yardURL from './assets/furnace-yard.glb?url';
@@ -15,8 +16,8 @@ const barWidth = .86;
 const stone = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, ...options });
 const flat = (color, options = {}) => new THREE.MeshBasicMaterial({ color, ...options });
 const white = new THREE.Color(0xffffff);
-const box = smoothGeometry(new THREE.BoxGeometry(1, 1, 1));
-const octahedron = smoothGeometry(new THREE.OctahedronGeometry(1));
+const box = new RoundedBoxGeometry(1, 1, 1, 2, .065);
+const octahedron = polishedCut(new THREE.OctahedronGeometry(1));
 const ring = new THREE.RingGeometry(0.91, 1, 32).rotateX(-Math.PI / 2);
 const nickel = stone('#79919c', { metalness: 0.47 });
 const darkStone = stone('#2b3443');
@@ -83,13 +84,14 @@ function block(parent, material, x, y, z, width, height, depth, shadow = false) 
   return object;
 }
 
-const baseGeometry = new THREE.CylinderGeometry(0.36, 0.43, 0.19, 8);
-const collarGeometry = new THREE.CylinderGeometry(0.26, 0.33, 0.095, 8);
-const socketGeometry = new THREE.CylinderGeometry(0.27, 0.29, 0.075, 8);
-const shoulderGeometry = smoothGeometry(new THREE.DodecahedronGeometry(1));
-const torsoGeometry = smoothGeometry(new THREE.BoxGeometry(0.28, 0.3, 0.22));
-const headGeometry = smoothGeometry(new THREE.BoxGeometry(0.18, 0.16, 0.17));
-const footGeometry = smoothGeometry(new THREE.BoxGeometry(0.09, 0.13, 0.14));
+const baseGeometry = turnedCollar(.36, .43, .19, .025, 12);
+const collarGeometry = turnedCollar(.26, .33, .095, .014, 16);
+const socketGeometry = turnedCollar(.27, .29, .075, .012, 16);
+const shoulderGeometry = new THREE.DodecahedronGeometry(1, 1);
+const armorGeometry = new RoundedBoxGeometry(1.7, 1.6, 1.4, 2, .24);
+const torsoGeometry = new RoundedBoxGeometry(0.28, 0.3, 0.22, 2, .032);
+const headGeometry = new RoundedBoxGeometry(0.18, 0.16, 0.17, 2, .021);
+const footGeometry = new RoundedBoxGeometry(0.09, 0.13, 0.14, 2, .016);
 const enemyBand = stone('#493e33');
 const eyes = flat('#ffdbcc');
 const barTrack = flat('#291f30');
@@ -285,7 +287,7 @@ function makeEnemy(scene, golem) {
     for (const [x, y, z, width, height, depth] of [
       [0, .39, .13, .22, .16, .08], [-.21, .46, 0, .13, .16, .16], [.21, .46, 0, .13, .16, .16],
     ]) {
-      const plate = mesh(model, shoulderGeometry, armorStone, x, y, z);
+      const plate = mesh(model, armorGeometry, armorStone, x, y, z);
       plate.scale.set(width, height, depth);
       addOutline(plate, 1.07);
       plates.push(plate);

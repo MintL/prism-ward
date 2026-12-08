@@ -24,6 +24,9 @@ for name, color in palette.items():
     shader = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
     shader.inputs['Base Color'].default_value = linear
     shader.inputs['Roughness'].default_value = .77
+    if name in ('steel', 'iron', 'copper', 'verdigris'):
+        shader.inputs['Metallic'].default_value = .38 if name == 'steel' else .23
+        shader.inputs['Roughness'].default_value = .43 if name in ('copper', 'steel') else .61
     if name in ('ember','gold','lava'):
         shader.inputs['Emission Color'].default_value = linear
         shader.inputs['Emission Strength'].default_value = 1.8
@@ -64,6 +67,16 @@ def finish(name):
     obj=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(obj)
     for m in materials: mesh.materials.append(m)
     for polygon,col in zip(mesh.polygons,colors): polygon.material_index=col
+    # Restrict the bevel to rims and corners. Shallow turns around a pipe
+    # keep their continuous cylindrical highlight.
+    bevel = obj.modifiers.new('Cast and dressed edges', 'BEVEL')
+    bevel.width = .025
+    bevel.segments = 1
+    bevel.angle_limit = math.radians(38)
+    bevel.face_strength_mode = 'FSTR_AFFECTED'
+    normals = obj.modifiers.new('Surface normals', 'WEIGHTED_NORMAL')
+    normals.mode = 'FACE_AREA_WITH_ANGLE'
+    normals.use_face_influence = True
     verts.clear(); faces.clear(); colors.clear()
 
 # Continuous two-cell deck around two open furnace bays.
@@ -125,7 +138,8 @@ def arch(x,z,width,trim):
     box(x,.46,z-.1,r*1.8,.85,.08,trim)
     for i in range(9):
         a=i*math.pi/9+.012; b=(i+1)*math.pi/9-.012
-        profile=[(r,a),(outer,a),(outer,b),(r,b)]
+        crown = outer + (.12 if i == 4 else 0)
+        profile=[(r,a),(crown,a),(crown,b),(r,b)]
         solid([[(x+rr*math.cos(t),spring+rr*math.sin(t),zz) for rr,t in profile] for zz in [z-.18,z+.27]],'rim' if i%2 else 'ash')
     for side in [-1,1]:
         box(x+side*(outer-.14),.28,z,.29,.56,.52,'slate')
@@ -139,9 +153,17 @@ box(0,-.17,-7.15,46,.34,3.30,'slate')
 for x,z in [(-2,-6.7),(4.5,-6.7),(9.8,-3.2),(-10,1)]:
     box(x,.11,z,1.85,.22,1.85,'iron')
     for y,h,ra,rb,c in [(.22,.38,.53,.85,'verdigris'),(.60,.77,.85,.85,'verdigris'),(1.37,.46,.85,.48,'verdigris'),(1.83,.13,.48,.35,'copper')]:
-        tube((x,y,z),(x,y+h,z),ra,c,12,rb)
-    for y in [.65,1.35]: tube((x,y,z),(x,y+.10,z),.89,'copper',12)
-    tube((x,1.96,z),(x,2.1,z),.31,'iron')
+        tube((x,y,z),(x,y+h,z),ra,c,24,rb)
+    for y in [.65,1.35]: tube((x,y,z),(x,y+.10,z),.89,'copper',24)
+    tube((x,1.96,z),(x,2.1,z),.31,'iron',20)
+    # A bridge clamp spans the access lid. Six nuts secure the flange below.
+    box(x,2.16,z,.76,.10,.13,'steel')
+    for dx in [-.31,.31]:
+        box(x+dx,2.06,z,.11,.14,.17,'iron')
+    for i in range(6):
+        angle = math.tau*i/6
+        bx, bz = x+.83*math.cos(angle), z+.83*math.sin(angle)
+        tube((bx,1.45,bz),(bx,1.51,bz),.058,'steel',6)
 for x in [-13,-11,11.5,13.3]:
     tube((x,.02,-7.3),(x,3.75,-7.3),.53,'brick',10,.30)
     for y,r in [(.3,.55),(2.3,.44),(3.68,.37)]: tube((x,y,-7.3),(x,y+.16,-7.3),r,'iron')
@@ -261,4 +283,4 @@ for x in [-17,-10,9,17]:
         tube((x,-8.15,z),(x,-6.9,z),.64,'verdigris',10,.48)
 finish('Lower works retaining facade pipe drops and freight galleries')
 
-bpy.ops.export_scene.gltf(filepath=str(root/'src/assets/furnace-yard.glb'), export_format='GLB', export_yup=True)
+bpy.ops.export_scene.gltf(filepath=str(root/'src/assets/furnace-yard.glb'), export_format='GLB', export_yup=True, export_apply=True)

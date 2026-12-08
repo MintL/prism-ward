@@ -1,4 +1,4 @@
-import { smoothGeometry } from './smooth-geometry.js';
+import { polishedCut } from './smooth-geometry.js';
 import * as THREE from 'three';
 import { specimens } from './hud-art.js';
 
@@ -68,5 +68,5 @@ export function makeCrystalCut(name, camera) {
     const i = points.findIndex(point => point[0] === x && point[1] === y);
     return front[i].clone().addScaledVector(forward, .002);
   });
-  return { body: smoothGeometry(body), seams: new THREE.BufferGeometry().setFromPoints(seams), color };
+  return { body: polishedCut(body), seams: new THREE.BufferGeometry().setFromPoints(seams), color };
 }

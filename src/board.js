@@ -111,7 +111,7 @@ function beamMaterial(color) {
     transparent: true, depthWrite: false,
     uniforms: {
       tint: { value: new THREE.Color(color) }, beamLength: { value: 1 },
-      phase: { value: 0 },
+      phase: { value: 0 }, firing: { value: 0 },
     },
     vertexShader: `
       uniform float beamLength;
@@ -127,7 +127,7 @@ function beamMaterial(color) {
       }`,
     fragmentShader: `
       uniform vec3 tint;
-      uniform float beamLength, phase;
+      uniform float beamLength, phase, firing;
       varying vec3 localPos;
       varying vec3 face;
       void main() {
@@ -138,7 +138,10 @@ function beamMaterial(color) {
         float edge = smoothstep(.32, .50, abs(localPos.x));
         vec3 light = tint * facet * intensity * (1. + .55 * edge);
         light += (tint + vec3(.55)) * exp(-6. * distanceFromMouth);
-        gl_FragColor = vec4(light, .64 + .10 * edge);
+        float crest = smoothstep(.05, .95, wave);
+        float core = 1. - smoothstep(.05, .43, abs(localPos.x));
+        light += firing * (tint * (2.2 + 3. * crest) + vec3(core * (.65 + 2.4 * crest)));
+        gl_FragColor = vec4(light, .64 + .10 * edge + .22 * firing);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -218,14 +221,13 @@ function makeSite(scene, site, cuts) {
   crystal.visible = rotor.visible = false;
 
   const beam = mesh(rotor, beamGeometry, towerVisuals.fire.beam.clone(), 0, emitterHeight, 0);
-  const guide = mesh(rotor, beamGeometry, flat('#ffffff', { transparent: true, opacity: .58, depthWrite: false }), 0, emitterHeight, 0);
   const impact = mesh(rotor, octahedron, flat('#ffffff'), 0, emitterHeight, 0);
   impact.scale.setScalar(.095);
   const emitterLight = new THREE.PointLight(0xffffff, 0, 2.4);
   emitterLight.position.set(0, .55, -.44);
   rotor.add(emitterLight);
   beam.visible = false;
-  return { root, outline, plinth, rotor, crystal, highlight, seams, nozzle, guide, impact, beam, emitterLight };
+  return { root, outline, plinth, rotor, crystal, highlight, seams, nozzle, impact, beam, emitterLight };
 }
 
 function makeCrossingMarker(scene) {
@@ -519,7 +521,8 @@ export async function createBoard(container, onViewChange) {
       view.highlight.visible = Boolean(tower) && index === ui.selected;
       view.outline.scale.setScalar(view.highlight.visible ? .56 : .495);
       const reach = ward.firingReach(index);
-      view.beam.visible = view.impact.visible = reach > 0;
+      view.beam.visible = Boolean(tower);
+      view.impact.visible = reach > 0;
       view.emitterLight.visible = Boolean(tower);
       if (!tower) return;
 
@@ -532,23 +535,19 @@ export async function createBoard(container, onViewChange) {
         view.crystal.material.color.set(cut.color);
         view.nozzle.material = visual.nozzle;
         view.beam.material.uniforms.tint.value.copy(visual.beam.uniforms.tint.value);
-        view.guide.material.color.copy(visual.beam.uniforms.tint.value);
-        view.impact.material.color.copy(view.guide.material.color).lerp(white, .65);
-        view.emitterLight.color.copy(view.guide.material.color);
+        view.impact.material.color.copy(visual.beam.uniforms.tint.value).lerp(white, .65);
+        view.emitterLight.color.copy(visual.beam.uniforms.tint.value);
         view.element = tower.element;
       }
 
       const pulse = animateCrystal(view.crystal, time + index * .57, visual.crystal.emissiveIntensity);
-      view.beam.material.uniforms.phase.value = reducedMotion ? 0 : time * .48 + index * .2;
-      view.emitterLight.intensity = reach ? 2.1 + .6 * pulse : .3;
+      view.beam.material.uniforms.phase.value = reducedMotion ? 0 : time * (reach ? 1.8 : .48) + index * .2;
+      view.beam.material.uniforms.firing.value = reach ? 1 : 0;
+      view.emitterLight.intensity = (reach ? 3.8 : 2.1) + .6 * pulse;
       const angle = -tower.facing * Math.PI / 2;
       view.rotor.rotation.y = angle;
-      const guideLength = tower.ray.length - emitterReach;
-      view.guide.position.z = -emitterReach - guideLength / 2;
-      view.guide.scale.set(.075, .035, guideLength);
-      if (!reach) return;
       view.impact.position.z = -reach;
-      const length = Math.max(.001, reach - emitterReach);
+      const length = tower.ray.length - emitterReach;
       view.beam.material.uniforms.beamLength.value = length;
       view.beam.position.z = -emitterReach - length / 2;
       view.beam.scale.set(beamWidth, beamHeight, length);

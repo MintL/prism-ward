@@ -15,6 +15,7 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 - Start at 4.5 tiles from the center of the pedestal in every direction. Clip at the yard boundary, taper the visible tip and use the same endpoint for beam contact and crossings.
 - Add an intake ledge, east bridge socket, bridge overlook and near gallery socket. Append them after the original five so existing saves keep their pedestal assignments.
 - Start Fire on the intake ledge and Water on the upper gallery with Steam on the road. Ice and Earth remain available to try a second defense.
+- Open the camera on the intake road and first bend. Let the player pan downstream or zoom out. Try this framing on the existing furnace before deciding how much longer a future level should be.
 
 ## Next action
 
@@ -36,3 +37,4 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - All 28 simulation tests passed, including range at and beyond the tip, boundary clipping, swept crossings and save restoration. The production build passed.
 - A Chromium playtest found nine pedestal controls and the opening Steam crossing. Selected the east bridge socket, installed Ice and started the wave. Desktop (1100 × 740) and phone (390 × 844) captures showed the route, short beam tips and crossing marker during combat.
 - Player observation and wave-balance tuning remain open.
+- Camera playtest passed in Chromium. At 1100 × 740 the opening uses 1.40× the previous default zoom. Verified drag, zoom out, restoring a custom view on reload, and resetting to the intake. At 390 × 844 the opening fits the length of the intake road across the narrow screen, leaving much of the compact yard visible below it.

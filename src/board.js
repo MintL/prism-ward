@@ -321,7 +321,11 @@ export async function createBoard(container, onViewChange) {
   panForward.divideScalar(panForward.dot(cameraUp));
   let halfWidth, halfHeight;
   const minZoom = 0.5;
-  const maxZoom = 1.5;
+  const maxZoom = 3;
+  const openingTarget = new THREE.Vector3(-.25, .35, -3.4);
+  const openingOffset = openingTarget.clone().sub(target);
+  let openingZoom = 1;
+  let atOpening = true;
   let panX = 0;
   let panY = 0;
   const ambient = new THREE.HemisphereLight();
@@ -393,6 +397,14 @@ export async function createBoard(container, onViewChange) {
     onViewChange();
   }
 
+  function showIntake() {
+    atOpening = true;
+    panX = openingOffset.dot(cameraRight);
+    panY = openingOffset.dot(cameraUp);
+    camera.zoom = openingZoom;
+    applyView();
+  }
+
   function resize() {
     const { width, height } = container.getBoundingClientRect();
     if (!width || !height) return;
@@ -416,8 +428,20 @@ export async function createBoard(container, onViewChange) {
     scene.fog.far = distance + 29.0;
     halfHeight = tangent * distance;
     halfWidth = halfHeight * camera.aspect;
+    // Fit the intake arch and the road turning east onto the middle bridge.
+    // The projected width sets the limit on portrait screens.
+    openingZoom = maxZoom;
+    for (const x of [-7.3, 6.4]) for (const z of [-5.3, .65]) for (const y of [0, 1.35]) {
+      const corner = new THREE.Vector3(x, y, z).sub(openingTarget);
+      const depth = distance - corner.dot(sightline);
+      openingZoom = Math.min(openingZoom,
+        depth * tangent * camera.aspect / Math.abs(corner.dot(cameraRight)),
+        depth * tangent * verticalFit / Math.abs(corner.dot(cameraUp)));
+    }
+    openingZoom *= .97;
     renderer.setDrawingBufferSize(width, height, window.devicePixelRatio);
-    applyView();
+    if (atOpening) showIntake();
+    else applyView();
   }
   const observer = new ResizeObserver(resize);
   observer.observe(container);
@@ -453,6 +477,7 @@ export async function createBoard(container, onViewChange) {
   function zoomBy(factor, clientX, clientY) {
     const nextZoom = THREE.MathUtils.clamp(camera.zoom * factor, minZoom, maxZoom);
     if (nextZoom === camera.zoom) return;
+    atOpening = false;
     if (clientX !== undefined && clientY !== undefined) {
       const rect = container.getBoundingClientRect();
       const normalizedX = (clientX - rect.left) / rect.width * 2 - 1;
@@ -466,6 +491,7 @@ export async function createBoard(container, onViewChange) {
   }
 
   function panBy(dx, dy) {
+    atOpening = false;
     const worldPerPixel = 2 * halfHeight / (container.clientHeight * camera.zoom);
     panX -= dx * worldPerPixel;
     panY += dy * worldPerPixel;
@@ -670,9 +696,15 @@ export async function createBoard(container, onViewChange) {
   return {
     canvas: renderer.domElement,
     setNightLighting,
-    get view() { return { panX, panY, zoom: camera.zoom }; },
+    showIntake,
+    get view() { return { panX, panY, zoom: camera.zoom, atOpening }; },
     restoreView(view) {
       if (!view || ![view.panX, view.panY, view.zoom].every(Number.isFinite)) return;
+      if (view.atOpening || (view.atOpening === undefined && view.panX === 0 && view.panY === 0 && view.zoom === 1)) {
+        showIntake();
+        return;
+      }
+      atOpening = false;
       panX = view.panX;
       panY = view.panY;
       camera.zoom = THREE.MathUtils.clamp(view.zoom, minZoom, maxZoom);

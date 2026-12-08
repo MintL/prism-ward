@@ -572,7 +572,8 @@ if (board) {
   function restartLevel() {
     closeSite();
     ward = freshWard();
-    ui.selected = 0;
+    board.showIntake();
+    ui.selected = -1;
     ui.hovered = -1;
     status.textContent = readyHint;
     updateControls();

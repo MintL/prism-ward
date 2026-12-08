@@ -16,6 +16,7 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 - Add an intake ledge, east bridge socket, bridge overlook and near gallery socket. Append them after the original five so existing saves keep their pedestal assignments.
 - Start Fire on the intake ledge and Water on the upper gallery with Steam on the road. Ice and Earth remain available to try a second defense.
 - Open the camera on the intake road and first bend. Let the player pan downstream or zoom out. Try this framing on the existing furnace before deciding how much longer a future level should be.
+- Reduce furnace enemy health to one quarter of the earlier values. Keep beam damage and armor rules intact. Existing runs retain each enemy’s remaining health percentage.
 
 ## Next action
 
@@ -39,3 +40,4 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - Player observation and wave-balance tuning remain open.
 - Camera playtest passed in Chromium. At 1100 × 740 the opening uses 1.40× the previous default zoom. Verified drag, zoom out, restoring a custom view on reload, and resetting to the intake. At 390 × 844 the opening fits the length of the intake road across the narrow screen, leaving much of the compact yard visible below it.
 - Verified the selected Fire crystal changes from Ready to Firing on contact and back to Ready in Chromium. The thin guide and crossing marker stay visible between packs.
+- Simulated seeds 1 through 20 at 30 updates per second. Left the starting Fire/Water pair fixed, installed Earth on West bridge and Ice on East bridge with their default headings. With the old health values this cleared wave one 11/20 times and wave two 0/20 with Earth upgrades. With the new health values it won all three waves 20/20 with Fire upgrades and averaged 3.3 core energy remaining. The unassisted starting pair alone cleared wave one 16/20 times after tuning (previously 0/20). All 29 tests and the build passed.

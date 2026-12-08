@@ -84,3 +84,17 @@ test('four beams meeting on one tile resolve each distinct pair once', () => {
     ['freeze', 'heave', 'magma', 'mud', 'shock', 'steam']);
   assert.deepEqual(Ward.restore(ward.snapshot(), layout).update(0), []);
 });
+
+test('older furnace saves preserve damage taken when construct health changes', () => {
+  const ward = setup();
+  ward.toggleWave();
+  ward.update(0);
+  const old = ward.snapshot();
+  delete old.enemyHealthScale;
+  Object.assign(old.enemies[0], { health: 60, maxHealth: 80 });
+  const resumed = Ward.restore(old, level);
+  assert.equal(resumed.enemies[0].maxHealth, 20);
+  assert.equal(resumed.enemies[0].health, 15);
+  const again = Ward.restore(resumed.snapshot(), level);
+  assert.equal(again.enemies[0].health, 15);
+});

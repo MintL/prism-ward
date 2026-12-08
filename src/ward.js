@@ -247,6 +247,7 @@ export class Ward {
 
   snapshot() {
     return {
+      enemyHealthScale: this.level.enemyHealthScale ?? 1,
       phase: this.phase, waveIndex: this.waveIndex, openingPicks: this.openingPicks,
       core: this.core, banished: this.banished, spawned: this.spawned, spawnIn: this.spawnIn,
       magma: [...this.magma], mud: [...this.mud],
@@ -298,10 +299,19 @@ export class Ward {
         ward.aim(site, position, crystal);
       }
     }
+    const previousScale = data.enemyHealthScale ?? 1;
+    requireValid(Number.isFinite(previousScale) && previousScale > 0);
+    const healthRatio = (level.enemyHealthScale ?? 1) / previousScale;
     ward.enemies = data.enemies.map(({ embers, heat, ...enemy }) => {
       requireValid(Array.isArray(enemy.path) && integer(enemy.waypoint, 0, enemy.path.length));
       requireValid(enemy.path.every(point => Number.isFinite(point.x) && Number.isFinite(point.z)));
       requireValid(['x', 'z', 'health', 'distance', 'maxHealth', 'facing', 'wetFor'].every(key => Number.isFinite(enemy[key])));
+      if (healthRatio !== 1) {
+        requireValid(enemy.maxHealth > 0);
+        const maxHealth = Math.max(1, Math.round(enemy.maxHealth * healthRatio));
+        enemy.health = enemy.health / enemy.maxHealth * maxHealth;
+        enemy.maxHealth = maxHealth;
+      }
       enemy.embers = new Map(embers.map(([id, remaining]) => {
         const crystal = ward.crystals.find(item => item.id === id);
         requireValid(crystal && Number.isFinite(remaining));
@@ -513,7 +523,8 @@ export class Ward {
         const heavy = this.spawned >= waveSize / 2;
         const half = waveSize / 2;
         const [min, max] = heavy ? wave.heavy : wave.light;
-        const health = Math.round(min + (max - min) * (this.spawned % half) / (half - 1));
+        const baseHealth = min + (max - min) * (this.spawned % half) / (half - 1);
+        const health = Math.max(1, Math.round(baseHealth * (this.level.enemyHealthScale ?? 1)));
         const golem = this.waveIndex > 0 && heavy && this.spawned % 3 === 0;
         this.enemies.push({
           ...path[0], path, waypoint: 1, facing: 0, health, maxHealth: health, distance: 0,

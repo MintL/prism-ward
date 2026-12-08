@@ -1,6 +1,7 @@
 {
   "freeAim": true,
   "beamRange": 4.5,
+  "enemyHealthScale": 0.25,
   "bounds": { "minX": -8, "maxX": 8, "minZ": -6, "maxZ": 7 },
   "route": [{"x":-6,"z":-4},{"x":5,"z":-4},{"x":5,"z":0},{"x":-5,"z":0},{"x":-5,"z":4},{"x":6,"z":4}],
   "sites": [

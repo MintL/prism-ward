@@ -1,3 +1,4 @@
+import { smoothGeometry } from './smooth-geometry.js';
 import * as THREE from 'three';
 import { specimens } from './hud-art.js';
 
@@ -63,10 +64,9 @@ export function makeCrystalCut(name, camera) {
   }
   const body = new THREE.BufferGeometry();
   body.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  body.computeVertexNormals();
   const seams = readPoints(facets).map(([x, y]) => {
     const i = points.findIndex(point => point[0] === x && point[1] === y);
     return front[i].clone().addScaledVector(forward, .002);
   });
-  return { body, seams: new THREE.BufferGeometry().setFromPoints(seams), color };
+  return { body: smoothGeometry(body), seams: new THREE.BufferGeometry().setFromPoints(seams), color };
 }

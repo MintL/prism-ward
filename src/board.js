@@ -1,3 +1,4 @@
+import { smoothGeometry } from './smooth-geometry.js';
 import { makeCrystalCut } from './crystal-cut.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import yardURL from './assets/furnace-yard.glb?url';
@@ -14,8 +15,8 @@ const barWidth = .86;
 const stone = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, ...options });
 const flat = (color, options = {}) => new THREE.MeshBasicMaterial({ color, ...options });
 const white = new THREE.Color(0xffffff);
-const box = new THREE.BoxGeometry(1, 1, 1);
-const octahedron = new THREE.OctahedronGeometry(1);
+const box = smoothGeometry(new THREE.BoxGeometry(1, 1, 1));
+const octahedron = smoothGeometry(new THREE.OctahedronGeometry(1));
 const ring = new THREE.RingGeometry(0.91, 1, 32).rotateX(-Math.PI / 2);
 const nickel = stone('#79919c', { metalness: 0.47 });
 const darkStone = stone('#2b3443');
@@ -85,10 +86,10 @@ function block(parent, material, x, y, z, width, height, depth, shadow = false) 
 const baseGeometry = new THREE.CylinderGeometry(0.36, 0.43, 0.19, 8);
 const collarGeometry = new THREE.CylinderGeometry(0.26, 0.33, 0.095, 8);
 const socketGeometry = new THREE.CylinderGeometry(0.27, 0.29, 0.075, 8);
-const shoulderGeometry = new THREE.DodecahedronGeometry(1);
-const torsoGeometry = new THREE.BoxGeometry(0.28, 0.3, 0.22);
-const headGeometry = new THREE.BoxGeometry(0.18, 0.16, 0.17);
-const footGeometry = new THREE.BoxGeometry(0.09, 0.13, 0.14);
+const shoulderGeometry = smoothGeometry(new THREE.DodecahedronGeometry(1));
+const torsoGeometry = smoothGeometry(new THREE.BoxGeometry(0.28, 0.3, 0.22));
+const headGeometry = smoothGeometry(new THREE.BoxGeometry(0.18, 0.16, 0.17));
+const footGeometry = smoothGeometry(new THREE.BoxGeometry(0.09, 0.13, 0.14));
 const enemyBand = stone('#493e33');
 const eyes = flat('#ffdbcc');
 const barTrack = flat('#291f30');
@@ -248,7 +249,7 @@ function makeCrossingMarker(scene) {
 
 const reactionColors = { steam: steamColor, freeze: flat('#cdefff'), heave: flat('#a4bad2'),
   shock: flat('#ffdebb'), magma: flat('#ff813b'), mud: flat('#bd9464') };
-const armorStone = stone('#84948f', { flatShading: true });
+const armorStone = stone('#84948f');
 const frozenStone = stone('#afdfff', { emissive: '#5381a4', emissiveIntensity: .65 });
 const exposedStone = stone('#585860');
 const rutStone = stone('#73583f');

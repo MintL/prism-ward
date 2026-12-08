@@ -58,7 +58,9 @@ def tube(start,end,radius,c,n=10,r2=None):
 
 def finish(name):
     mesh=bpy.data.meshes.new(name)
-    mesh.from_pydata(verts,[],faces); mesh.update()
+    mesh.from_pydata(verts,[],faces)
+    mesh.shade_smooth()
+    mesh.update()
     obj=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(obj)
     for m in materials: mesh.materials.append(m)
     for polygon,col in zip(mesh.polygons,colors): polygon.material_index=col

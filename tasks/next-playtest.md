@@ -38,3 +38,4 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - A Chromium playtest found nine pedestal controls and the opening Steam crossing. Selected the east bridge socket, installed Ice and started the wave. Desktop (1100 × 740) and phone (390 × 844) captures showed the route, short beam tips and crossing marker during combat.
 - Player observation and wave-balance tuning remain open.
 - Camera playtest passed in Chromium. At 1100 × 740 the opening uses 1.40× the previous default zoom. Verified drag, zoom out, restoring a custom view on reload, and resetting to the intake. At 390 × 844 the opening fits the length of the intake road across the narrow screen, leaving much of the compact yard visible below it.
+- Verified the selected Fire crystal changes from Ready to Firing on contact and back to Ready in Chromium. The thin guide and crossing marker stay visible between packs.

@@ -313,7 +313,16 @@ function layoutBoard() {
   zoomOut.disabled = !board.canZoomOut;
 }
 
+let beamStatusLabel = null;
+
+function updateBeamStatus(crystal) {
+  if (!beamStatusLabel) return;
+  const state = ward.firingReach(crystal?.site) ? 'Firing' : 'Ready';
+  if (beamStatusLabel.textContent !== state) beamStatusLabel.textContent = state;
+}
+
 function inspectCrystal(crystal) {
+  beamStatusLabel = null;
   if (!crystal) {
     details.textContent = 'Select a crystal in the inventory or on a pedestal.';
     return;
@@ -321,10 +330,12 @@ function inspectCrystal(crystal) {
   let hint = beamEffects[crystal.element];
   if (crystal.site !== null) hint = mouseAiming ? 'Aiming · Move the mouse, then click to lock.' : readyHint;
   details.innerHTML = `
-    <div class="crystal-identity">${gem(specimenFor(crystal.element))}<strong>${elements[crystal.element]} #${crystal.id}</strong></div>
+    <div class="crystal-identity">${gem(specimenFor(crystal.element))}<strong>${elements[crystal.element]} #${crystal.id}</strong>${crystal.site === null ? '' : '<small data-beam-status></small>'}</div>
     ${crystal.cut ? `<p>${crystal.cut.name}</p>` : ''}
     <dl><div><dt>Beam DPS</dt><dd>${crystal.damage}</dd></div><div><dt>Upgrades</dt><dd>${crystal.upgrades}</dd></div></dl>
     <p>${hint}</p>`;
+  beamStatusLabel = details.querySelector('[data-beam-status]');
+  updateBeamStatus(crystal);
 }
 
 function updateControls() {
@@ -635,6 +646,7 @@ if (board) {
       saveRun();
       lastCheckpoint = now;
     }
+    updateBeamStatus(armed ?? ward.towers.get(ui.selected)?.crystal);
     board.draw(ward, ui, events, dt, elapsed);
     requestAnimationFrame(frame);
   }

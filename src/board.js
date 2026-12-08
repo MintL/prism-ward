@@ -13,6 +13,7 @@ const emitterReach = .39;
 const barWidth = .86;
 const stone = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, ...options });
 const flat = (color, options = {}) => new THREE.MeshBasicMaterial({ color, ...options });
+const white = new THREE.Color(0xffffff);
 const box = new THREE.BoxGeometry(1, 1, 1);
 const octahedron = new THREE.OctahedronGeometry(1);
 const ring = new THREE.RingGeometry(0.91, 1, 32).rotateX(-Math.PI / 2);
@@ -216,11 +217,14 @@ function makeSite(scene, site, cuts) {
   crystal.visible = rotor.visible = false;
 
   const beam = mesh(rotor, beamGeometry, towerVisuals.fire.beam.clone(), 0, emitterHeight, 0);
+  const guide = mesh(rotor, beamGeometry, flat('#ffffff', { transparent: true, opacity: .58, depthWrite: false }), 0, emitterHeight, 0);
+  const impact = mesh(rotor, octahedron, flat('#ffffff'), 0, emitterHeight, 0);
+  impact.scale.setScalar(.095);
   const emitterLight = new THREE.PointLight(0xffffff, 0, 2.4);
   emitterLight.position.set(0, .55, -.44);
   rotor.add(emitterLight);
   beam.visible = false;
-  return { root, outline, plinth, rotor, crystal, highlight, seams, nozzle, beam, emitterLight };
+  return { root, outline, plinth, rotor, crystal, highlight, seams, nozzle, guide, impact, beam, emitterLight };
 }
 
 function makeCrossingMarker(scene) {
@@ -513,7 +517,8 @@ export async function createBoard(container, onViewChange) {
       view.outline.material = index === ui.selected ? selectedRing : index === ui.hovered ? hoverRing : idleRing;
       view.highlight.visible = Boolean(tower) && index === ui.selected;
       view.outline.scale.setScalar(view.highlight.visible ? .56 : .495);
-      view.beam.visible = Boolean(tower);
+      const reach = ward.firingReach(index);
+      view.beam.visible = view.impact.visible = reach > 0;
       view.emitterLight.visible = Boolean(tower);
       if (!tower) return;
 
@@ -526,16 +531,23 @@ export async function createBoard(container, onViewChange) {
         view.crystal.material.color.set(cut.color);
         view.nozzle.material = visual.nozzle;
         view.beam.material.uniforms.tint.value.copy(visual.beam.uniforms.tint.value);
-        view.emitterLight.color.copy(visual.beam.uniforms.tint.value);
+        view.guide.material.color.copy(visual.beam.uniforms.tint.value);
+        view.impact.material.color.copy(view.guide.material.color).lerp(white, .65);
+        view.emitterLight.color.copy(view.guide.material.color);
         view.element = tower.element;
       }
 
       const pulse = animateCrystal(view.crystal, time + index * .57, visual.crystal.emissiveIntensity);
       view.beam.material.uniforms.phase.value = reducedMotion ? 0 : time * .48 + index * .2;
-      view.emitterLight.intensity = 2.1 + .6 * pulse;
+      view.emitterLight.intensity = reach ? 2.1 + .6 * pulse : .3;
       const angle = -tower.facing * Math.PI / 2;
       view.rotor.rotation.y = angle;
-      const length = tower.ray.length - emitterReach;
+      const guideLength = tower.ray.length - emitterReach;
+      view.guide.position.z = -emitterReach - guideLength / 2;
+      view.guide.scale.set(.075, .035, guideLength);
+      if (!reach) return;
+      view.impact.position.z = -reach;
+      const length = Math.max(.001, reach - emitterReach);
       view.beam.material.uniforms.beamLength.value = length;
       view.beam.position.z = -emitterReach - length / 2;
       view.beam.scale.set(beamWidth, beamHeight, length);

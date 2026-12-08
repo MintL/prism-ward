@@ -1,4 +1,4 @@
-import { aimedBeam, touchesBeam, beamIntersection } from './free-beam.js';
+import { aimedBeam, contactDistance, touchesBeam, beamIntersection } from './free-beam.js';
 export const bounds = { minX: -5, maxX: 5, minZ: -3, maxZ: 3 };
 export const route = [{ x: -4, z: 1 }, { x: 2, z: 1 }, { x: 2, z: -3 }];
 export const directions = [
@@ -476,6 +476,10 @@ export class Ward {
     return crossings;
   }
 
+  firingReach(site) {
+    return this.phase === 'running' ? this.towers.get(site)?.contactReach ?? 0 : 0;
+  }
+
   toggleWave() {
     if (this.phase === 'running') {
       this.phase = 'paused';
@@ -520,6 +524,7 @@ export class Ward {
       this.spawnIn += count * wave.interval;
     }
 
+    for (const tower of this.towers.values()) tower.contactReach = 0;
     const bursts = [];
     for (const enemy of this.enemies) {
       const key = cellKey(Math.round(enemy.x), Math.round(enemy.z));
@@ -531,10 +536,12 @@ export class Ward {
       enemy.chilled = false;
       enemy.speedFactor = 1;
       for (const tower of this.towers.values()) {
-        if (!(tower.ray ? touchesBeam(tower.ray, enemy) : tower.coverage.has(key))) {
+        const reach = tower.ray ? contactDistance(tower.ray, enemy) : Number(tower.coverage.has(key));
+        if (!reach) {
           tower.heat?.delete(enemy);
           continue;
         }
+        tower.contactReach = Math.max(tower.contactReach, reach);
         beamContacts++;
         damage += tower.crystal.damage * dt;
         if (tower.element === 'water') waterHits++;

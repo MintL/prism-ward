@@ -8,10 +8,14 @@ export function aimedBeam(site, facing, { bounds, beamRange }) {
   return { x: site.x, z: site.z, dx, dz, length };
 }
 
-export function touchesBeam(ray, point) {
+export function contactDistance(ray, point) {
   const x = point.x - ray.x, z = point.z - ray.z;
   const along = x * ray.dx + z * ray.dz;
-  return along >= .39 && along <= ray.length && Math.abs(x * ray.dz - z * ray.dx) <= .25;
+  return along >= .39 && along <= ray.length && Math.abs(x * ray.dz - z * ray.dx) <= .25 ? along : 0;
+}
+
+export function touchesBeam(ray, point) {
+  return contactDistance(ray, point) > 0;
 }
 
 export function beamIntersection(a, b) {

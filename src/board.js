@@ -239,7 +239,54 @@ const rangeEdge = new THREE.RingGeometry(.96, 1, 64).rotateX(-Math.PI / 2);
 const rangeInk = new THREE.RingGeometry(.92, 1, 64).rotateX(-Math.PI / 2);
 const darkRim = flat('#292133', { transparent: true, opacity: .8, depthWrite: false });
 
-function makeCrossingMarker(scene, reaction) {
+// A single batch of camera-facing wisps per vent. Stagger lifetimes and
+// distribute their sources by area so the outer ring also appears to boil.
+function makeSimmer(texture) {
+  const count = 64;
+  const geometry = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1));
+  const seeds = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) {
+    const radius = steamRadius * .88 * Math.sqrt((i + .5) / count);
+    const angle = i * 2.4;
+    seeds.set([radius * Math.cos(angle), radius * Math.sin(angle), (i * .413) % 1, (i * .723) % 1], i * 4);
+  }
+  geometry.setAttribute('source', new THREE.InstancedBufferAttribute(seeds, 4));
+  geometry.instanceCount = count;
+  const material = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { mist: { value: texture }, time: { value: 0 } },
+    vertexShader: `
+      attribute vec4 source;
+      uniform float time;
+      varying vec2 texCoord;
+      varying float opacity;
+      void main() {
+        float age = fract(time * (.65 + source.w * .85) + source.z);
+        vec3 center = vec3(source.x, .13 + age * (.24 + .38 * source.w), source.y);
+        center.xz += .09 * age * vec2(sin(time * 3. + source.x * 7.), cos(time * 4. + source.y * 7.));
+        vec4 view = modelViewMatrix * vec4(center, 1.);
+        float size = (.27 + .48 * age) * (.8 + .5 * source.w);
+        view.xy += position.xy * size;
+        gl_Position = projectionMatrix * view;
+        texCoord = uv;
+        opacity = .52 * smoothstep(0., .18, age) * (1. - smoothstep(.3, 1., age));
+      }`,
+    fragmentShader: `
+      uniform sampler2D mist;
+      varying vec2 texCoord;
+      varying float opacity;
+      void main() {
+        vec4 puff = texture2D(mist, texCoord);
+        gl_FragColor = vec4(puff.rgb, puff.a * opacity);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const simmer = new THREE.Mesh(geometry, material);
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), steamRadius + .6);
+  return simmer;
+}
+
+function makeCrossingMarker(scene, reaction, steamTexture) {
   const marker = new THREE.Group();
   scene.add(marker);
   const color = reactionColors[reaction];
@@ -255,6 +302,8 @@ function makeCrossingMarker(scene, reaction) {
     mesh(marker, rangeDisk, darkStone, 0, .085, 0).scale.setScalar(.46);
   }
   if (reaction === 'steam') {
+    marker.userData.simmer = makeSimmer(steamTexture);
+    marker.add(marker.userData.simmer);
     mesh(marker, rangeDisk, darkStone, 0, .085, 0).scale.setScalar(steamTriggerRadius);
     mesh(marker, ring, color, 0, .10, 0).scale.setScalar(steamTriggerRadius);
     for (const offset of [-.6, -.3, 0, .3, .6]) {
@@ -575,15 +624,17 @@ export async function createBoard(container, onViewChange) {
       view.beam.scale.set(beamWidth, beamHeight, length);
     });
 
-    syncCrossingMarkers(ward.crossings.values(), ui.crossing);
+    syncCrossingMarkers(ward.crossings.values(), ui.crossing, time);
   }
 
-  function syncCrossingMarkers(tiles, selected) {
+  function syncCrossingMarkers(tiles, selected, time) {
     const counts = new Map();
     for (const tile of tiles) {
       const index = counts.get(tile.reaction) ?? 0;
       const pool = activeMarkers[tile.reaction] ??= [];
-      const marker = pool[index] ??= makeCrossingMarker(scene, tile.reaction);
+      const marker = pool[index] ??= makeCrossingMarker(scene, tile.reaction, steamTexture);
+      const simmer = marker.userData.simmer;
+      if (simmer) simmer.material.uniforms.time.value = reducedMotion ? 0 : time + index * .37;
       marker.visible = true;
       marker.position.set(tile.x, .002 * index, tile.z);
       marker.userData.wash.opacity = tile.key === selected ? .4 : .18;

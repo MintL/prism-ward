@@ -58,7 +58,7 @@ The enemies are escaped constructs and spirits from the alchemist’s workshop. 
 | Enemy | Behavior and visual cue | What it asks of the player |
 | --- | --- | --- |
 | Clay Construct | A plain clay body and a steady walk. | Aim down a straightaway and learn how much damage sustained beam coverage can do. |
-| Stone Golem | A heavy walker with stone armor plates that visibly chip away under Earth. | Choose where to strip its armor and where to deal damage to the exposed golem. |
+| Stone Golem | A heavy walker with stone plates. A yellow bar above its health shows remaining armor from spawn until the last plate breaks. | Choose where to strip its armor and where to deal damage to the exposed golem. |
 | Shieldbearer | A broad shield turns with the bearer and blocks beams coming from the front. | Aim at its side or rear as it rounds a bend, or use Grounding to drop the shield briefly. |
 | Glass Splitter | Smaller creatures move visibly inside a glass shell. They scatter along the path when it breaks. | Choose where to break the shell so the fragments emerge near a crossing that can catch them. |
 | Wraith | A translucent spirit that becomes solid for a short time when it enters any active beam crossing. | Use the crossing to expose it, then aim ordinary beams along the next stretch of path. Flash Reveal extends the time it stays solid. |

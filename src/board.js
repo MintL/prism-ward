@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import yardURL from './assets/furnace-yard.glb?url';
 import level from './furnace-level.json';
 import * as THREE from 'three';
-import { elements, reactionRadius, steamRadius } from './ward.js';
+import { elements, golemArmor, reactionRadius, steamRadius } from './ward.js';
 
 const { route, sites } = level;
 const beamWidth = .5;
@@ -96,6 +96,7 @@ const eyes = flat('#ffdbcc');
 const barTrack = flat('#291f30');
 const hitFlash = flat('#ffdab0');
 const healthBar = flat('#ff9f9e');
+const armorBar = flat('#ffda30', { toneMapped: false });
 // A chamfered aperture gives the beam a broad face and distinct lit edges.
 const aperture = new THREE.Shape();
 aperture.moveTo(-.36, -.5);
@@ -339,6 +340,11 @@ const frozenStone = stone('#afdfff', { emissive: '#5381a4', emissiveIntensity: .
 const exposedStone = stone('#585860');
 const rutStone = stone('#73583f');
 const moltenRock = stone('#e46526', { emissive: '#fd6625', emissiveIntensity: .65 });
+function setBarFill(fill, fraction) {
+  fill.scale.x = barWidth * fraction;
+  fill.position.x = -(1 - fraction) * barWidth / 2;
+}
+
 function makeEnemy(scene, golem) {
   const root = new THREE.Group();
   root.scale.setScalar(1.16);
@@ -379,10 +385,15 @@ function makeEnemy(scene, golem) {
   root.add(bar);
   block(bar, barTrack, 0, 0, 0, barWidth + .08, .155, 0.012);
   const fill = block(bar, healthBar, 0, 0, 0.009, barWidth, .095, 0.012);
+  let armorTrack, armorFill;
+  if (golem) {
+    armorTrack = block(bar, barTrack, 0, .155, 0, barWidth + .08, .155, .012);
+    armorFill = block(bar, armorBar, 0, .155, .009, barWidth, .095, .012);
+  }
   const soaked = mesh(root, octahedron, drop, 0.19, 0.2, 0.09);
   soaked.scale.set(0.055, 0.11, 0.055);
   soaked.visible = false;
-  return { root, model, body, head, feet, bar, fill, soaked, plates };
+  return { root, model, body, head, feet, bar, fill, armorTrack, armorFill, soaked, plates };
 }
 
 export async function createBoard(container, onViewChange) {
@@ -761,10 +772,12 @@ export async function createBoard(container, onViewChange) {
       view.feet[1].position.z = -view.feet[0].position.z;
       view.bar.position.y = enemy.heavy ? .90 : .76;
       view.bar.quaternion.copy(camera.quaternion);
-      view.bar.visible = enemy.health < enemy.maxHealth;
-      const fraction = Math.max(0, enemy.health / enemy.maxHealth);
-      view.fill.scale.x = barWidth * fraction;
-      view.fill.position.x = -(1 - fraction) * barWidth / 2;
+      view.bar.visible = enemy.armor > 0 || enemy.health < enemy.maxHealth;
+      setBarFill(view.fill, Math.max(0, enemy.health / enemy.maxHealth));
+      if (view.armorFill) {
+        view.armorTrack.visible = view.armorFill.visible = enemy.armor > 0;
+        setBarFill(view.armorFill, (enemy.armor ?? 0) / golemArmor);
+      }
     }
     for (const [enemy, view] of enemies) {
       if (active.has(enemy)) continue;

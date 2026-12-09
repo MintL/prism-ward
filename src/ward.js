@@ -20,10 +20,10 @@ export const elements = { fire: 'Fire', water: 'Water', ice: 'Ice', earth: 'Eart
 // Starting values for the prototype. An aligned tower should stop the early
 // constructs and leak late ones. Adjust durability if two well-aimed towers
 // can't clear the wave or one tower can clear it on its own.
-const fireDamage = 12;
-// Steam should make a well-placed Fire and Water pair viable. Increase its
-// damage if the pair leaks. Adjust the radius if bursts rarely catch a group.
-const steamDamage = 52;
+const fireDamage = 10;
+// At one tile per second a full crossing lasts 2.7 seconds.
+const steamDamage = 6.25;
+const steamInterval = .68;
 export const steamRadius = 1.35;
 export const reactionRadius = .65;
 const soakDuration = 1.6;
@@ -31,19 +31,19 @@ const walkingSpeed = 1; // squares per second
 // Starting balance: each wave adds constructs and raises durability. If a
 // full shelf with two Steam crossings leaks regularly, reduce late-wave health.
 const waves = [
-  { count: 12, light: [34, 50], heavy: [89, 110], interval: 1.05 },
-  { count: 16, light: [56, 76], heavy: [125, 185], interval: .95 },
-  { count: 20, light: [82, 105], heavy: [165, 245], interval: .85 },
+  { count: 12, light: [68, 78], heavy: [82, 89], interval: 1.05 },
+  { count: 16, light: [84, 100], heavy: [116, 132], interval: .95 },
+  { count: 20, light: [105, 130], heavy: [145, 205], interval: .85 },
 ];
 export const waveCount = waves.length;
 const openingPool = [
   { id: 'fire', name: 'Fire crystal', crystal: 'fire', damage: fireDamage },
-  { id: 'water', name: 'Water crystal', crystal: 'water', damage: 8 },
+  { id: 'water', name: 'Water crystal', crystal: 'water', damage: 7 },
 ];
 const pickups = [
   ...openingPool,
-  { id: 'ice', name: 'Ice crystal', crystal: 'ice', damage: 6 },
-  { id: 'earth', name: 'Earth crystal', crystal: 'earth', damage: 9 },
+  { id: 'ice', name: 'Ice crystal', crystal: 'ice', damage: 5 },
+  { id: 'earth', name: 'Earth crystal', crystal: 'earth', damage: 8 },
 ];
 // Starting values for isolated crossing tests. Shorten holds if a single tile
 // stalls a pack indefinitely; increase abrasion if no plate falls in a straightaway.
@@ -76,7 +76,7 @@ function damageEnemy(enemy, amount) {
   enemy.health -= amount * (1 - .5 * (enemy.armor ?? 0) / golemArmor);
 }
 const veiled = { id: 'veiled', name: 'Veiled crystal' };
-const upgrade = { id: 'upgrade', name: 'Upgrade a crystal', bonus: 12 };
+const upgrade = { id: 'upgrade', name: 'Upgrade a crystal', bonus: 6, steamBonus: 3 };
 const sharpen = { id: 'sharpen', name: 'Sharpen a crystal' };
 export const cuts = {
   fire: [
@@ -243,6 +243,10 @@ function resolveCrossings(towers, freeAim, previewTower) {
       const [otherSite, other] = entries[j];
       if (!freeAim && previewTower && tower !== previewTower) continue;
       for (const tile of reactionsBetween(tower, other)) {
+        if (tile.reaction === 'steam') {
+          const upgrades = (tower.crystal?.upgrades ?? 0) + (other.crystal?.upgrades ?? 0);
+          tile.steamDamage = steamDamage + upgrades * upgrade.steamBonus;
+        }
         candidates.push(identifyCrossing(tile, site, otherSite));
       }
     }
@@ -315,6 +319,8 @@ export class Ward {
         crystal.cut = cuts[element].find(option => option.id === cut);
         requireValid(crystal.cut);
       }
+      // Reapply current balance to saved crystals while keeping earned upgrades and cuts.
+      crystal.damage = pickup.damage + upgrades * upgrade.bonus + (crystal.cut?.bonus ?? 0);
       ward.crystals.push(crystal);
       if (site === null) {
         requireValid(integer(position, 0, inventorySize - 1) && !ward.inventory[position]);
@@ -404,6 +410,7 @@ export class Ward {
       if (card === upgrade) {
         target.damage += card.bonus;
         target.upgrades++;
+        this.updateCrossings();
       } else {
         const cut = cuts[target.element]?.find(option => option.id === cutId);
         if (target.cut || !cut) return false;
@@ -541,8 +548,10 @@ export class Ward {
         const half = waveSize / 2;
         const [min, max] = heavy ? wave.heavy : wave.light;
         const baseHealth = min + (max - min) * (this.spawned % half) / (half - 1);
-        const health = Math.max(1, Math.round(baseHealth * (this.level.enemyHealthScale ?? 1)));
         const golem = this.waveIndex > 0 && heavy && this.spawned % 3 === 0;
+        // Wave two introduces armor. Keep its effective HP within one upgraded crossing.
+        const armorScale = golem && this.waveIndex === 1 ? .5 : 1;
+        const health = Math.max(1, Math.round(baseHealth * armorScale * (this.level.enemyHealthScale ?? 1)));
         this.enemies.push({
           ...path[0], path, waypoint: 1, facing: 0, health, maxHealth: health, distance: 0,
           kind: golem ? 'golem' : 'clay', armor: golem ? golemArmor : 0, heavy, burning: false, wetFor: 0, lastCrossing: null,
@@ -553,7 +562,7 @@ export class Ward {
     }
 
     for (const tower of this.towers.values()) tower.contactReach = 0;
-    const bursts = [];
+    const bursts = new Map();
     for (const enemy of this.enemies) {
       const key = cellKey(Math.round(enemy.x), Math.round(enemy.z));
       let burning = false;
@@ -606,14 +615,30 @@ export class Ward {
       const active = this.level.freeAim
         ? [...this.crossings.values()].filter(tile => insideReaction(tile, enemy))
         : [this.crossings.get(key)].filter(Boolean);
+      // Each construct has its own cadence, even when clouds overlap or a pack arrives together.
+      const steam = active.find(tile => tile.reaction === 'steam');
+      if (steam) {
+        const entering = enemy.steamIn == null;
+        const remaining = (enemy.steamIn ?? 0) - dt;
+        const hits = remaining <= 1e-9 ? 1 + Math.floor((1e-9 - remaining) / steamInterval) : 0;
+        enemy.steamIn = remaining + hits * steamInterval;
+        if (hits) damageEnemy(enemy, hits * steam.steamDamage);
+        // Reserve the tall plume and strong recoil for entry.
+        if (entering) {
+          if (!bursts.has(steam)) bursts.set(steam, []);
+          bursts.get(steam).push(enemy);
+        }
+      } else {
+        enemy.steamIn = null;
+      }
       for (const tile of active) {
+        if (tile.reaction === 'steam') continue;
         const entered = this.level.freeAim
           ? !(enemy.crossingPairs ?? []).includes(tile.key) && enemy.lastCrossing !== tile.reaction
           : tile.key !== enemy.lastCrossing;
         if (entered) {
           const reactionCell = tile.cell;
           switch (tile.reaction) {
-            case 'steam': bursts.push(tile); break;
             case 'shock': enemy.health -= shockDamage; break;
             case 'freeze':
               if (tile.rays) enemy.wetFor = soakDuration;
@@ -628,7 +653,7 @@ export class Ward {
             }
             case 'fracture': enemy.armor = 0; break;
           }
-          if (tile.reaction !== 'steam') events.push({ type: tile.reaction, x: tile.x, z: tile.z });
+          events.push({ type: tile.reaction, x: tile.x, z: tile.z });
         }
         if (tile.reaction === 'mud') enemy.speedFactor = Math.min(enemy.speedFactor, enemy.mudSpeed ?? 1);
       }
@@ -636,14 +661,8 @@ export class Ward {
       enemy.lastCrossing = this.level.freeAim ? null : active[0]?.key ?? null;
     }
 
-    for (const { x, z } of bursts) {
-      const targets = [];
+    for (const [{ x, z }, targets] of bursts) {
       events.push({ type: 'steam', x, z, targets });
-      for (const enemy of this.enemies) {
-        if (Math.hypot(enemy.x - x, enemy.z - z) > steamRadius) continue;
-        damageEnemy(enemy, steamDamage);
-        targets.push(enemy);
-      }
     }
 
     const pools = [];

@@ -16,8 +16,6 @@ function freshWard() {
     game.build(site, game.crystals[index].id);
     game.pointAt(site, -2.5, -3.5);
   }
-  game.addCrystal('ice');
-  game.addCrystal('earth');
   return game;
 }
 
@@ -90,11 +88,17 @@ let ward;
 try {
   const saved = JSON.parse(localStorage.getItem(saveKey));
   if ([1, 2].includes(saved?.version)) {
-    ward = Ward.restore(saved.ward, level);
-    if (saved.version === 1) {
-      ward.addCrystal('ice');
-      ward.addCrystal('earth');
+    // Drop unused starter extras from old openings, preserving placed crystals and earned rewards.
+    if (saved.version === 2 && saved.ward.waveIndex === 0) {
+      for (const state of [saved.ward, saved.waveStart]) {
+        if (state?.crystals.length !== 4) continue;
+        const [ice, earth] = state.crystals.slice(2);
+        if (ice.element === 'ice' && earth.element === 'earth' && ice.site === null && earth.site === null) {
+          state.crystals.length = 2;
+        }
+      }
     }
+    ward = Ward.restore(saved.ward, level);
     session = saved;
     if (saved.waveStart?.phase === 'ready' && saved.waveStart.waveIndex === ward.waveIndex) {
       waveStart = Ward.restore(saved.waveStart, level).snapshot();
@@ -204,7 +208,7 @@ function showDraft(step = null) {
       button.style.setProperty('--gem', 'var(--accent)');
       const descriptions = {
         veiled: 'Receive a random Fire or Water crystal with one damage upgrade.',
-        upgrade: `Add ${card.bonus ?? 0} damage per second to any owned crystal. Repeatable.`,
+        upgrade: `+${card.bonus} beam DPS. Fire or Water also adds ${card.steamBonus} damage per steam pulse.`,
         sharpen: 'Choose one of two cuts for an unsharpened crystal.',
       };
       button.innerHTML = `${icon(card.id === 'veiled' ? 'prism' : 'upgrade')}<strong>${card.name}</strong><small>${descriptions[card.id]}</small>`;
@@ -252,7 +256,7 @@ const siteButtons = sites.map((_, index) => {
 const crossingInfo = document.querySelector('#crossing-info');
 const crossingButtons = new Map();
 const crossingDetails = {
-  steam: ['Fire × Water', 'Each enemy entering the steam triggers a burst that damages everyone in the cloud.'],
+  steam: ['Fire × Water', ({ steamDamage }) => `Steam deals ${steamDamage} damage per pulse. Four hits deal ${4 * steamDamage} damage before armor.`],
   shock: ['Fire × Ice', 'An enemy entering the crossing takes a burst of damage that bypasses armor.'],
   freeze: ['Water × Ice', 'Water soaks an enemy as it enters, and Ice briefly freezes it in place.'],
   magma: ['Fire × Earth', 'An enemy entering the crossing leaves a molten pool. It keeps burning enemies briefly after a beam turns away.'],
@@ -268,7 +272,7 @@ function updateCrossingControls() {
     const [pair, effect] = crossingDetails[selected.reaction];
     crossingInfo.querySelector('h2').textContent = `${pair} · ${reactionRoles[selected.reaction]}`;
     crossingInfo.querySelector('strong').textContent = reactionNames[selected.reaction];
-    crossingInfo.querySelector('p').textContent = effect;
+    crossingInfo.querySelector('p').textContent = typeof effect === 'function' ? effect(selected) : effect;
   }
   for (const [key, button] of crossingButtons) {
     if (ward.crossings.has(key)) continue;

@@ -91,12 +91,14 @@ test('older furnace saves preserve damage taken when construct health changes', 
   ward.update(0);
   const old = ward.snapshot();
   delete old.enemyHealthScale;
+  Object.assign(old.crystals[0], { damage: 24, upgrades: 1 });
   Object.assign(old.enemies[0], { health: 60, maxHealth: 80 });
   const resumed = Ward.restore(old, level);
-  assert.equal(resumed.enemies[0].maxHealth, 20);
-  assert.equal(resumed.enemies[0].health, 15);
+  assert.equal(resumed.crystals[0].damage, 16);
+  assert.equal(resumed.enemies[0].maxHealth, 22);
+  assert.equal(resumed.enemies[0].health, 16.5);
   const again = Ward.restore(resumed.snapshot(), level);
-  assert.equal(again.enemies[0].health, 15);
+  assert.equal(again.enemies[0].health, 16.5);
 });
 
 test('the first crossing consumes both beams and releases them when aim changes', () => {
@@ -140,8 +142,8 @@ test('Steam triggers at the cloud edge and hits only constructs inside it', () =
   ward.enemies[1].x = tile.x - steamRadius + .01;
   const [burst] = ward.update(0);
   assert.equal(burst.type, 'steam');
-  assert.deepEqual(burst.targets, ward.enemies.slice(0, 2));
-  assert.ok(ward.enemies[0].health < firstHit);
+  assert.deepEqual(burst.targets, [ward.enemies[1]]);
+  assert.equal(ward.enemies[0].health, firstHit);
   assert.deepEqual(ward.update(0), []);
   assert.deepEqual(ward.enemies.map(enemy => enemy.health < 500), [true, true, false]);
 
@@ -177,4 +179,55 @@ test('Fracture breaks armor at the circle edge even outside the beam segments', 
   enemy.x -= .02;
   assert.equal(ward.update(0)[0].type, 'fracture');
   assert.equal(enemy.armor, 0);
+});
+
+test('Steam drains health in small steps and preserves the timer through a save', () => {
+  const ward = setup();
+  const [tile] = ward.crossings.values();
+  ward.toggleWave();
+  ward.update(0);
+  ward.spawned = ward.waveSize;
+  const [enemy] = ward.enemies;
+  ward.enemies = [enemy];
+  Object.assign(enemy, { x: tile.x + 1, z: tile.z, health: 50, frozenFor: 3 });
+  ward.update(.04);
+  assert.equal(enemy.health, 43.75);
+  const resumed = Ward.restore(JSON.parse(JSON.stringify(ward.snapshot())), level);
+  const [target] = resumed.enemies;
+  assert.deepEqual(resumed.update(.63), []);
+  assert.equal(target.health, 43.75);
+  assert.deepEqual(resumed.update(.01), []);
+  assert.equal(target.health, 37.5);
+  resumed.update(1.36);
+  assert.equal(target.health, 25);
+  target.x += 1;
+  resumed.update(1.36);
+  assert.equal(target.health, 25);
+});
+
+test('the opening steam clears wave one, then needs an upgrade or a third beam', t => {
+  let seed = 41;
+  t.mock.method(Math, 'random', () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 2 ** 32);
+  const ward = setup();
+  const play = game => {
+    game.toggleWave();
+    for (let frame = 0; frame < 3600 && game.phase === 'running'; frame++) game.update(1 / 60);
+  };
+  const damage = ward.crystals.map(crystal => crystal.damage);
+  for (const crystal of ward.crystals) crystal.damage = 0;
+  play(ward);
+  assert.equal(ward.banished, 12);
+  assert.equal(ward.core, 5);
+  ward.crystals.forEach((crystal, i) => { crystal.damage = damage[i]; });
+  const reward = ward.offer.find(card => card.crystal);
+  for (const choice of ['unused', 'upgrade', 'placed']) {
+    const next = Ward.restore(ward.snapshot(), level);
+    assert.ok(next.chooseReward(choice === 'upgrade' ? 'upgrade' : reward.id, 1));
+    if (choice === 'placed') {
+      next.build(3, 3);
+      next.pointAt(3, 0, 0);
+    }
+    play(next);
+    assert.equal(next.core, choice === 'unused' ? 0 : 5);
+  }
 });

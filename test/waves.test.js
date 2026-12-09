@@ -37,7 +37,7 @@ test('two opening picks, one reward between waves, and a fresh level inventory',
       assert.equal(ward.chooseReward('sharpen', 999), false);
       assert.ok(ward.chooseReward('upgrade', second.id));
       assert.equal(second.upgrades, wave + 1);
-      assert.equal(second.damage, firstDamage + 12 * (wave + 1));
+      assert.equal(second.damage, firstDamage + 6 * (wave + 1));
       assert.equal(first.damage, firstDamage);
       if (wave === 0) ward.build(1, second.id);
       assert.equal(ward.towers.size, 2);
@@ -84,7 +84,7 @@ test('each elemental cut survives moves and upgrades in either order', () => {
     }
     ward.dealDraft();
     assert.equal(ward.chooseReward('sharpen', target.id, cut), false);
-    assert.equal(target.damage, base + 24 + (target.cut.bonus ?? 0));
+    assert.equal(target.damage, base + 12 + (target.cut.bonus ?? 0));
     assert.equal(target.cut.id, cut);
     assert.ok(ward.build(3, target.id));
     assert.equal(ward.towers.has(0), false);

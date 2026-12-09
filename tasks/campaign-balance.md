@@ -25,3 +25,10 @@ After the levels are playable, select contrasting draft paths and recruit a firs
 ## Verification
 
 Record build, level, choices, observations and before/after outcomes. Demonstrate a complete fresh run and a successful retry following a loss.
+
+### Furnace prototype pass
+
+- [x] Start with Fire and Water only. Keep Ice and Earth in the reward pool. Replace the 52 damage entry blast with four 6.25 damage pulses over a full crossing. Keep the tall plume on entry and track damage separately for each enemy.
+- [x] Tune the opening for a steam-only clear. Wave 1 has 19–25 HP. Each upgrade adds 6 beam DPS and 3 damage per pulse to steam powered by that crystal. Wave 2 introduces golems with less base HP to account for armor.
+- Compared 100 seeded runs per setup at 60 simulation steps per second. With direct beam damage disabled, Steam cleared Wave 1 without a leak in every run. With beam damage restored, leaving the reward unused lost Wave 2 in every run. Upgrading Fire, upgrading Water or aiming the drafted third crystal east along the middle bridge each cleared Wave 2 with full core health in every run.
+- In Chromium the opening inventory was empty and a 19 HP construct dropped to 12.75 and then 6.5 HP in the vapor. All 35 tests and the production build passed. Full campaign playtesting remains open.

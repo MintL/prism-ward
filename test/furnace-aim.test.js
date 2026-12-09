@@ -39,7 +39,7 @@ test('sweeping Fire onto a stationary enemy bursts once, including across a save
   ward.update(0);
   ward.spawned = ward.waveSize;
   const enemy = ward.enemies[0];
-  Object.assign(enemy, { x: -2.65, z: -3.05, health: 500 });
+  Object.assign(enemy, { x: -2.75, z: -2.75, health: 500 });
   ward.enemies = [enemy];
   assert.equal(ward.update(0).length, 0);
   ward.pointAt(5, enemy.x, enemy.z);

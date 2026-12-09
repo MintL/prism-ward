@@ -257,7 +257,10 @@ function makeCrossingMarker(scene, reaction) {
   if (reaction === 'steam') {
     mesh(marker, rangeDisk, darkStone, 0, .085, 0).scale.setScalar(steamTriggerRadius);
     mesh(marker, ring, color, 0, .10, 0).scale.setScalar(steamTriggerRadius);
-    for (const x of [-.14, 0, .14]) block(marker, nickel, x, .125, 0, .065, .06, .39);
+    for (const offset of [-.6, -.3, 0, .3, .6]) {
+      const depth = 1.6 * steamTriggerRadius * Math.sqrt(1 - offset * offset);
+      block(marker, nickel, offset * steamTriggerRadius, .125, 0, .08, .06, depth);
+    }
   } else if (reaction === 'freeze') {
     for (let i = 0; i < 6; i++) {
       const angle = i * Math.PI / 3;

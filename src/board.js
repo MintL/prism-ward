@@ -104,7 +104,7 @@ for (const [x, y] of [[.36, -.5], [.5, -.34], [.5, .34], [.36, .5], [-.36, .5], 
   aperture.lineTo(x, y);
 }
 aperture.closePath();
-const beamGeometry = new THREE.ExtrudeGeometry(aperture, { depth: 1, steps: 2, bevelEnabled: false });
+const beamGeometry = new THREE.ExtrudeGeometry(aperture, { depth: 1, bevelEnabled: false });
 beamGeometry.translate(0, 0, -.5);
 const apertureRim = new THREE.TorusGeometry(1, .10, 6, 8).rotateZ(Math.PI / 8);
 
@@ -116,14 +116,10 @@ function beamMaterial(color) {
       phase: { value: 0 }, firing: { value: 0 },
     },
     vertexShader: `
-      uniform float beamLength;
       varying vec3 localPos;
       varying vec3 face;
       void main() {
         localPos = position;
-        // Put the middle ring just behind the tip, leaving the shaft full width.
-        if (abs(localPos.z) < .01) localPos.z = -.5 + min(.5, .45 / beamLength);
-        if (position.z < -.49) localPos.xy *= .04;
         face = normal;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(localPos, 1.);
       }`,
@@ -143,7 +139,9 @@ function beamMaterial(color) {
         float crest = smoothstep(.05, .95, wave);
         float core = 1. - smoothstep(.05, .43, abs(localPos.x));
         light += firing * (tint * (2.2 + 3. * crest) + vec3(core * (.65 + 2.4 * crest)));
-        gl_FragColor = vec4(light, .64 + .10 * edge + .22 * firing);
+        float fadeLength = min(1., beamLength * .35);
+        float fade = smoothstep(0., fadeLength, beamLength - distanceFromMouth);
+        gl_FragColor = vec4(light, fade * (.64 + .10 * edge + .22 * firing));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

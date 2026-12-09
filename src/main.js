@@ -603,7 +603,11 @@ if (board) {
     updateControls();
     updateScore();
   }
-  reset.addEventListener('click', restartLevel);
+  reset.addEventListener('click', () => {
+    if (!window.confirm('Start a new game at wave 1? Your progress and upgrades will be lost. You’ll get fresh Fire, Water, Ice and Earth crystals.')) return;
+    restartLevel();
+    wave.focus({ preventScroll: true });
+  });
   if (session) {
     board.restoreView(session.view);
     board.setNightLighting(session.night === true);

@@ -26,6 +26,7 @@ const waterCrystal = stone('#67cce6', { emissive: '#187eaa', emissiveIntensity: 
 const ember = flat('#ffae52');
 const drop = flat('#96e4fa');
 const selectedRing = flat('#cfffe9');
+const rewardCrystalEdge = flat('#80ffcf', { side: THREE.BackSide, toneMapped: false });
 const selectedCrystalEdge = flat('#cfffe9', { side: THREE.BackSide });
 const hoverRing = flat('#84dcbe');
 const idleRing = flat('#93a8b8');
@@ -597,8 +598,15 @@ export async function createBoard(container, onViewChange) {
       const tower = ward.towers.get(index);
       view.crystal.visible = view.rotor.visible = Boolean(tower);
       view.outline.material = index === ui.selected ? selectedRing : index === ui.hovered ? hoverRing : idleRing;
-      view.highlight.visible = Boolean(tower) && index === ui.selected;
-      view.outline.scale.setScalar(view.highlight.visible ? .56 : .495);
+      view.highlight.visible = Boolean(tower) && (ui.rewardTargets
+        ? ui.rewardTargets.includes(tower.crystal)
+        : index === ui.selected);
+      if (view.highlight.visible) {
+        view.highlight.material = ui.rewardTargets ? rewardCrystalEdge : selectedCrystalEdge;
+        view.highlight.scale.setScalar(ui.rewardTargets ? 1.32 : 1.2);
+        view.highlight.position.y = ui.rewardTargets ? -.09 : -.055;
+      }
+      view.outline.scale.setScalar(index === ui.selected && tower ? .56 : .495);
       const reach = ward.firingReach(index);
       view.beam.visible = Boolean(tower);
       view.impact.visible = reach > 0;

@@ -41,9 +41,6 @@ const buildButtons = Array.from({ length: inventorySize }, () => {
 });
 const specimenFor = element => specimens.find(([name]) => name === elements[element]);
 const crystalLabel = crystal => `${crystal.cut?.name ?? crystal.name} #${crystal.id}`;
-function crystalLocation(crystal) {
-  return crystal.site === null ? 'In inventory' : sites[crystal.site].name;
-}
 document.querySelector('#skills').addEventListener('click', () => tree.showModal());
 document.querySelector('#close-tree').addEventListener('click', () => tree.close());
 let armed = null;
@@ -139,9 +136,26 @@ const beamEffects = { fire: 'Burns enemies in the beam.', water: 'Soaks enemies 
   ice: 'Slows enemies while they occupy the beam.', earth: 'Strips the Stone Golem’s armor plates during contact.' };
 const draft = document.querySelector('#draft');
 const choices = document.querySelector('#draft-options');
-draft.addEventListener('cancel', event => event.preventDefault());
+const picker = document.querySelector('#reward-picker');
+const cancelPick = picker.querySelector('button');
+let targeting = null;
+
+function setTargeting(selection) {
+  targeting = selection;
+  ui.rewardTargets = selection?.eligible;
+  picker.hidden = !selection;
+  document.querySelector('.game').classList.toggle('targeting', Boolean(selection));
+  updateControls();
+}
+
+cancelPick.onclick = () => showDraft();
+draft.addEventListener('cancel', event => {
+  event.preventDefault();
+  choices.querySelector('.draft-back')?.click();
+});
 
 function showDraft(step = null) {
+  if (targeting) setTargeting(null);
   draftStep = null;
   const opening = ward.openingPicks > 0;
   document.querySelector('#draft-stage').textContent = opening
@@ -159,14 +173,15 @@ function showDraft(step = null) {
     buildButtons.find(item => !item.disabled)?.focus();
   }
 
-  function showOptions(title, buttons, backLabel, goBack) {
+  function showOptions(title, content, backLabel, goBack) {
     document.querySelector('#draft-title').textContent = title;
     const back = document.createElement('button');
     back.className = 'draft-back';
     back.textContent = backLabel;
     back.onclick = goBack;
-    choices.replaceChildren(...buttons, back);
-    buttons[0].focus();
+    choices.replaceChildren(...content, back);
+    if (!draft.open) draft.showModal();
+    (content[0].matches('button') ? content[0] : back).focus();
   }
 
   function chooseCut(card, crystal) {
@@ -176,25 +191,48 @@ function showDraft(step = null) {
       const specimen = specimenFor(crystal.element);
       button.style.setProperty('--gem', specimen[1]);
       button.innerHTML = `${gem(specimen)}<strong>${cut.name}</strong><small>${cut.description}</small>`;
-      button.onclick = () => accept(card, crystal, cut);
+      button.onclick = () => preview(card, crystal, cut);
       return button;
     });
     showOptions(`Choose a cut for ${crystalLabel(crystal)}`, buttons, 'Back to crystals', () => chooseTarget(card));
   }
 
+  function preview(card, crystal, cut) {
+    draftStep = { card: card.id, crystal: crystal.id, cut: cut?.id, preview: true };
+    const bonus = cut ? cut.bonus ?? 0 : card.bonus;
+    const after = crystal.damage + bonus;
+    const summary = document.createElement('div');
+    summary.className = 'reward-summary';
+    summary.innerHTML = `<p>${crystalLabel(crystal)}</p>
+      <div class="reward-dps">Beam DPS <span>${crystal.damage} → <strong>${after}</strong></span></div>
+      ${cut ? `<small>${cut.description}</small>` : ''}`;
+    const confirm = document.createElement('button');
+    confirm.className = 'confirm-reward';
+    confirm.textContent = 'Confirm';
+    confirm.onclick = () => accept(card, crystal, cut);
+    showOptions(cut ? `Apply ${cut.name}?` : 'Upgrade crystal?', [summary, confirm], 'Cancel',
+      () => cut ? chooseCut(card, crystal) : chooseTarget(card));
+  }
+
   function chooseTarget(card) {
     draftStep = { card: card.id };
+    draft.close();
     const sharpening = card.id === 'sharpen';
-    const targets = (sharpening ? ward.sharpenTargets : ward.crystals).map(crystal => {
-      const button = document.createElement('button');
-      const specimen = specimenFor(crystal.element);
-      button.style.setProperty('--gem', specimen[1]);
-      const effect = sharpening ? 'Choose a permanent cut' : `${crystal.damage} → ${crystal.damage + card.bonus} damage/s`;
-      button.innerHTML = `${gem(specimen)}<strong>${crystalLabel(crystal)}</strong><span>${crystalLocation(crystal)}</span><small>${effect}</small>`;
-      button.onclick = () => sharpening ? chooseCut(card, crystal) : accept(card, crystal);
-      return button;
+    const eligible = sharpening ? ward.sharpenTargets : ward.crystals;
+    const sources = [];
+    if (eligible.some(crystal => crystal.site !== null)) sources.push('a highlighted pedestal');
+    if (eligible.some(crystal => crystal.site === null)) sources.push('an inventory crystal');
+    picker.querySelector('span').textContent = `Tap ${sources.join(' or ')} to ${card.id}.`;
+    setTargeting({
+      eligible,
+      select(crystal) {
+        if (!eligible.includes(crystal)) return;
+        setTargeting(null);
+        if (sharpening) chooseCut(card, crystal);
+        else preview(card, crystal);
+      },
     });
-    showOptions(`Choose a crystal to ${card.id}`, targets, 'Back to rewards', showDraft);
+    cancelPick.focus({ preventScroll: true });
   }
 
   const cards = ward.offer.map(card => {
@@ -222,7 +260,10 @@ function showDraft(step = null) {
   cards[0].focus();
   const card = ward.offer.find(option => option.id === step?.card);
   if (card && ['sharpen', 'upgrade'].includes(card.id)) {
-    const crystal = ward.sharpenTargets.find(item => item.id === step.crystal);
+    const targets = card.id === 'sharpen' ? ward.sharpenTargets : ward.crystals;
+    const crystal = targets.find(item => item.id === step.crystal);
+    const cut = cuts[crystal?.element]?.find(option => option.id === step.cut);
+    if (step.preview && crystal && (card.id === 'upgrade' || cut)) return preview(card, crystal, cut);
     if (crystal && card.id === 'sharpen') chooseCut(card, crystal);
     else chooseTarget(card);
   }
@@ -354,10 +395,10 @@ function updateControls() {
   wave.disabled = reset.disabled = lighting.disabled = !board;
   siteButtons.forEach((button, index) => {
     const tower = ward.towers.get(index);
-    button.disabled = !board || (!ward.canEditCrystals && !tower);
+    button.disabled = !board || (targeting ? !targeting.eligible.includes(tower?.crystal) : !ward.canEditCrystals && !tower);
     button.setAttribute('aria-pressed', String(ui.selected === index));
     const description = tower ? `${crystalLabel(tower.crystal)}, ${tower.crystal.damage} damage/s, bearing ${Math.round(tower.facing * 90)}°` : 'Empty pedestal';
-    button.setAttribute('aria-label', `${sites[index].name}, ${description}`);
+    button.setAttribute('aria-label', `Pedestal ${index + 1}, ${description}`);
   });
   const selected = ward.towers.get(ui.selected);
   inspectCrystal(armed ?? selected?.crystal);
@@ -367,7 +408,7 @@ function updateControls() {
   buildButtons.forEach((button, index) => {
     const crystal = ward.inventory[index];
     button.classList.toggle('empty-slot', !crystal);
-    button.disabled = !board || !ward.canEditCrystals || !crystal;
+    button.disabled = !board || !crystal || (targeting ? !targeting.eligible.includes(crystal) : !ward.canEditCrystals);
     button.setAttribute('aria-pressed', String(Boolean(crystal && armed === crystal)));
     if (!crystal) {
       button.replaceChildren();
@@ -378,7 +419,7 @@ function updateControls() {
       button.dataset.element = crystal.element;
       button.style.setProperty('--gem', specimen[1]);
       button.innerHTML = `${gem(specimen)}<span><span class="slot-element">${elements[crystal.element]} </span>#${crystal.id}</span><b class="quantity">${crystal.upgrades ? '+' + crystal.upgrades : ''}</b>`;
-      button.title = `${crystalLabel(crystal)} · ${crystal.damage} damage/s · ${crystalLocation(crystal)}`;
+      button.title = `${crystalLabel(crystal)} · ${crystal.damage} damage/s`;
     }
     button.setAttribute('aria-label', button.title);
   });
@@ -388,7 +429,7 @@ function place(index, crystal) {
   if (!ward.build(index, crystal.id)) return;
   armed = null;
   ui.selected = index;
-  status.textContent = `${crystalLabel(crystal)} · ${sites[index].name}`;
+  status.textContent = `${crystalLabel(crystal)} placed.`;
   updateControls();
 }
 
@@ -404,6 +445,7 @@ function closeSite(restoreFocus = false) {
 }
 
 function selectSite(index, focusAction = false) {
+  if (targeting) return targeting.select(ward.towers.get(index)?.crystal);
   if (!ward.canEditCrystals) {
     if (!ward.towers.has(index) || ui.selected === index) return closeSite(focusAction);
     ui.selected = index;
@@ -424,7 +466,7 @@ function selectSite(index, focusAction = false) {
   armed = null;
   ui.selected = index;
   armed = ward.towers.get(index)?.crystal ?? null;
-  status.textContent = armed ? `${crystalLabel(armed)} · ${readyHint}` : `${sites[index].name} · Choose a crystal`;
+  status.textContent = armed ? `${crystalLabel(armed)} · ${readyHint}` : 'Choose a crystal.';
   updateControls();
   if (focusAction) {
     const action = ward.towers.has(index) ? rotate : buildButtons[ward.inventory.findIndex(Boolean)];
@@ -436,7 +478,7 @@ function turn(index) {
   if (!ward.canEditCrystals || !ward.towers.has(index)) return;
   ward.rotate(index);
   const facing = ward.towers.get(index).facing;
-  status.textContent = `${sites[index].name} now faces ${Math.round(facing * 90)}°.`;
+  status.textContent = `${crystalLabel(ward.towers.get(index).crystal)} now faces ${Math.round(facing * 90)}°.`;
   updateControls();
 }
 
@@ -550,6 +592,7 @@ if (board) {
   buildButtons.forEach((button, index) => {
     button.addEventListener('click', () => {
       const crystal = ward.inventory[index];
+      if (targeting) return targeting.select(crystal);
       if (ui.selected >= 0 && !ward.towers.has(ui.selected)) {
         place(ui.selected, crystal);
         rotate.focus({ preventScroll: true });
@@ -580,6 +623,10 @@ if (board) {
   });
   window.addEventListener('keydown', (event) => {
     if (tree.open || draft.open) return;
+    if (targeting) {
+      if (event.key === 'Escape') cancelPick.click();
+      return;
+    }
     if (event.key === 'Escape' && (ui.selected >= 0 || armed || ui.crossing)) {
       event.preventDefault();
       closeSite(true);
@@ -589,6 +636,7 @@ if (board) {
   });
 
   wave.addEventListener('click', () => {
+    if (targeting) return showDraft();
     if (ward.phase === 'lost') return retryWave();
     if (ward.phase === 'won') return restartLevel();
     const starting = ward.phase === 'ready';
@@ -637,7 +685,8 @@ if (board) {
     ui.selected = Number.isInteger(session.selected) && sites[session.selected] ? session.selected : -1;
     armed = ward.canEditCrystals ? ward.crystals.find(crystal => crystal.id === session.armed) ?? null : null;
     ui.crossing = ward.crossings.has(session.crossing) ? session.crossing : null;
-    status.textContent = ward.canEditCrystals ? session.status ?? readyHint : lockedHint;
+    const savedStatus = sites.some(site => session.status?.includes(site.name)) ? readyHint : session.status;
+    status.textContent = ward.canEditCrystals ? savedStatus ?? readyHint : lockedHint;
     [...tree.querySelectorAll('[role="tab"]')].find(tab => tab.dataset.path === session.researchTab)?.click();
   }
   if (ward.phase === 'draft') showDraft(session?.draftStep);

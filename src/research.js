@@ -18,21 +18,11 @@ const researchPaths = {
       ['frost', 2, 'Ice', 'Cold front', '+10% Ice slow strength', ['water']],
     ],
     [
-      ['spark', 1, 'Lightning', 'Charged facets', '+10% Lightning strike damage', ['steam']],
+      ['shock', 0, 'Fire', 'Thermal surge', '+10% Thermal Shock damage', ['magma', 'steam']],
       ['freeze', 2, 'Ice', 'Deep freeze', '+15% Flash Freeze duration', ['frost']],
     ],
     [
-      ['arc', 1, 'Lightning', 'Forked arc', '+1 Chain Lightning target', ['spark']],
-      ['lens', 2, 'Ice', 'Cold optics', '+1 tile of Ice Lens reach', ['freeze']],
-    ],
-    [
-      ['light', 1, 'Light', 'Fine focus', '+10% weak-spot bonus damage', ['arc', 'lens']],
-    ],
-    [
-      ['reveal', 1, 'Light', 'Afterimage', '+20% Flash Reveal duration', ['light']],
-    ],
-    [
-      ['master', 1, 'prism', 'Master prism', '+10% reaction damage', ['reveal']],
+      ['master', 1, 'prism', 'Master prism', '+10% reaction damage', ['shock', 'freeze']],
     ],
   ],
   core: [
@@ -41,21 +31,14 @@ const researchPaths = {
     ],
     [
       ['foundation', 0, 'Earth', 'Grinding stones', '+10% armor erosion', ['plate']],
-      ['wind', 2, 'Wind', 'Tailwind', '+10% shove distance', ['plate']],
+      ['slurry', 2, 'Water', 'Heavy slurry', '+10% Mud slow strength', ['plate']],
     ],
     [
-      ['ground', 0, 'Earth', 'Ground wire', '+15% shield disruption duration', ['foundation']],
-      ['gale', 2, 'Wind', 'Sandblasting', '+15% Sandstorm armor erosion', ['wind']],
+      ['fracture', 0, 'Ice', 'Fault line', '+10% Fracture radius', ['foundation']],
+      ['reserve', 2, 'heart', 'Reserve charge', 'Recover 1 integrity after a flawless wave', ['slurry']],
     ],
     [
-      ['root', 1, 'Nature', 'Deep roots', '+15% root duration', ['ground', 'gale']],
-    ],
-    [
-      ['briar', 0, 'Nature', 'Knotted bramble', '+20% Bramble Wall durability', ['root']],
-      ['reserve', 2, 'heart', 'Reserve charge', 'Recover 1 integrity after a flawless wave', ['root']],
-    ],
-    [
-      ['bastion', 1, 'heart', 'Reinforced ward', '+1 maximum core integrity', ['briar', 'reserve']],
+      ['bastion', 1, 'heart', 'Reinforced ward', '+1 maximum core integrity', ['fracture', 'reserve']],
     ],
   ],
   workshop: [

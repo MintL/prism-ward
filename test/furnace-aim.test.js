@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import level from '../src/furnace-level.json' with { type: 'json' };
-import { Ward, cellKey } from '../src/ward.js';
+import { Ward, cellKey, reactionRadius, steamRadius, steamTriggerRadius } from '../src/ward.js';
 import { aimedBeam, beamIntersection, touchesBeam } from '../src/free-beam.js';
 
 function setup(layout = level, startingSites = [5, 1], target = [-2.5, -3.5]) {
@@ -62,7 +62,7 @@ test('the wave walks both switchbacks before reaching the furnace core', () => {
   for (const step of walked) assert.ok(ward.roadCells.has(step));
 });
 
-test('four beams meeting on one tile resolve each distinct pair once', () => {
+test('four beams meeting at one point combine into two reactions', () => {
   const layout = { ...level, sites: [
     { x: -2, z: 0 }, { x: 0, z: -2 }, { x: 2, z: 2 }, { x: -2, z: 2 },
   ].map(site => ({ ...site, facing: 0 })) };
@@ -73,7 +73,7 @@ test('four beams meeting on one tile resolve each distinct pair once', () => {
   ward.build(3, 4);
   ward.pointAt(2, 0, 0);
   ward.pointAt(3, 0, 0);
-  assert.equal(ward.crossings.size, 6);
+  assert.equal(ward.crossings.size, 2);
   ward.toggleWave();
   ward.update(0);
   ward.spawned = ward.waveSize;
@@ -81,7 +81,7 @@ test('four beams meeting on one tile resolve each distinct pair once', () => {
   Object.assign(enemy, {x: 0, z: 0, health: 500, heavy: true});
   ward.enemies = [enemy];
   assert.deepEqual(ward.update(0).map(event => event.type).sort(),
-    ['freeze', 'heave', 'magma', 'mud', 'shock', 'steam']);
+    ['fracture', 'steam']);
   assert.deepEqual(Ward.restore(ward.snapshot(), layout).update(0), []);
 });
 
@@ -97,4 +97,67 @@ test('older furnace saves preserve damage taken when construct health changes', 
   assert.equal(resumed.enemies[0].health, 15);
   const again = Ward.restore(resumed.snapshot(), level);
   assert.equal(again.enemies[0].health, 15);
+});
+
+test('the first crossing consumes both beams and releases them when aim changes', () => {
+  const layout = { ...level, sites: [
+    { x: -3, z: 0, facing: 1 }, { x: 2, z: -1, facing: 2 }, { x: -1, z: -5, facing: 2 },
+  ] };
+  const ward = setup(layout, [0, 1], [2, 0]);
+  const fire = ward.towers.get(0).ray;
+  const water = ward.towers.get(1).ray;
+  assert.equal(fire.length, 5);
+  assert.deepEqual([...ward.previewCrossings(2, 2, 'ice').keys()], ['0/2/shock']);
+  assert.equal(fire.length, 5);
+  ward.addCrystal('ice');
+  ward.build(2, 3);
+  assert.deepEqual([...ward.crossings.keys()], ['0/2/shock']);
+  assert.ok(Math.abs(fire.length - 2) < 1e-8);
+  assert.equal(water.length, water.range);
+  assert.ok(!touchesBeam(fire, { x: 0, z: 0 }));
+  assert.ok(!touchesBeam(ward.towers.get(2).ray, { x: -1, z: 1 }));
+  ward.rotate(2);
+  assert.deepEqual([...ward.crossings.keys()], ['0/1/steam']);
+  assert.equal(fire.length, 5);
+  ward.remove(1);
+  assert.equal(fire.length, fire.range);
+});
+
+test('Steam triggers at the grate and reaches only enemies within the outer circle', () => {
+  const ward = setup();
+  const [tile] = ward.crossings.values();
+  ward.toggleWave();
+  ward.update(0);
+  ward.spawned = ward.waveSize;
+  const [lead] = ward.enemies;
+  ward.enemies = [steamTriggerRadius + .01, steamRadius - .01, steamRadius + .01].map(offset =>
+    ({ ...lead, x: tile.x + offset, z: tile.z, health: 500 }));
+  assert.deepEqual(ward.update(0), []);
+  ward.enemies[0].x = tile.x + steamTriggerRadius - .01;
+  assert.equal(ward.update(0)[0].type, 'steam');
+  assert.deepEqual(ward.enemies.map(enemy => enemy.health < 500), [true, true, false]);
+});
+
+test('Fracture breaks armor at the circle edge even outside the beam segments', () => {
+  const ward = setup();
+  ward.remove(5);
+  ward.remove(1);
+  ward.addCrystal('ice');
+  ward.addCrystal('earth');
+  ward.build(5, 3);
+  ward.build(1, 4);
+  ward.pointAt(5, -2.5, -3.5);
+  ward.pointAt(1, -2.5, -3.5);
+  const [tile] = ward.crossings.values();
+  ward.toggleWave();
+  ward.update(0);
+  ward.spawned = ward.waveSize;
+  const enemy = ward.enemies[0];
+  ward.enemies = [enemy];
+  Object.assign(enemy, { x: tile.x + reactionRadius + .01, z: tile.z, armor: 3 });
+  assert.deepEqual(ward.update(0), []);
+  assert.equal(enemy.armor, 3);
+  enemy.x -= .02;
+  assert.equal(ward.update(0)[0].type, 'fracture');
+  assert.equal(enemy.armor, 0);
 });

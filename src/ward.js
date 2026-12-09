@@ -1,4 +1,4 @@
-import { aimedBeam, contactDistance, touchesBeam, beamIntersection } from './free-beam.js';
+import { aimedBeam, contactDistance, resolveMeetings, touchesBeam, beamIntersection } from './free-beam.js';
 export const bounds = { minX: -5, maxX: 5, minZ: -3, maxZ: 3 };
 export const route = [{ x: -4, z: 1 }, { x: 2, z: 1 }, { x: 2, z: -3 }];
 export const directions = [
@@ -24,7 +24,9 @@ const fireDamage = 12;
 // Steam should make a well-placed Fire and Water pair viable. Increase its
 // damage if the pair leaks. Adjust the radius if bursts rarely catch a group.
 const steamDamage = 52;
-const steamRadius = 1.35;
+export const steamRadius = 1.35;
+export const steamTriggerRadius = .32;
+export const reactionRadius = .65;
 const soakDuration = 1.6;
 const walkingSpeed = 1; // squares per second
 // Starting balance: each wave adds constructs and raises durability. If a
@@ -47,7 +49,6 @@ const pickups = [
 // Starting values for isolated crossing tests. Shorten holds if a single tile
 // stalls a pack indefinitely; increase abrasion if no plate falls in a straightaway.
 export const golemArmor = 3;
-export const heaveDuration = .48;
 const iceSpeed = .65;
 const armorStrippedPerSecond = 1.5;
 const shockDamage = 38;
@@ -56,18 +57,22 @@ const magmaDuration = 2.4;
 const magmaDamagePerSecond = 22;
 const maxMudDepth = 4;
 const mudSlowPerEntry = .13;
-const heaveDamage = 44;
 const reactionPairs = {
   'fire/water': 'steam', 'fire/ice': 'shock', 'ice/water': 'freeze',
-  'earth/fire': 'magma', 'earth/water': 'mud', 'earth/ice': 'heave',
+  'earth/fire': 'magma', 'earth/water': 'mud', 'earth/ice': 'fracture',
 };
 export const reactionNames = { steam: 'Steam Burst', shock: 'Thermal Shock', freeze: 'Flash Freeze',
-  magma: 'Magma', mud: 'Mud', heave: 'Frost Heave' };
-export function affectedByCrossing(tile, enemy) {
-  if (tile.reaction === 'steam') return Math.hypot(enemy.x - tile.x, enemy.z - tile.z) <= steamRadius;
-  return Math.round(enemy.x) === tile.x && Math.round(enemy.z) === tile.z &&
-    (tile.reaction !== 'heave' || enemy.heavy);
+  magma: 'Magma', mud: 'Mud', fracture: 'Fracture' };
+export const reactionRoles = {
+  steam: 'Crowd damage', magma: 'Crowd damage', freeze: 'Control', mud: 'Control',
+  shock: 'Armor penetration', fracture: 'Armor penetration',
+};
+
+function insideReaction(tile, enemy) {
+  const radius = tile.reaction === 'steam' ? steamTriggerRadius : reactionRadius;
+  return Math.hypot(enemy.x - tile.x, enemy.z - tile.z) <= radius;
 }
+
 function damageEnemy(enemy, amount) {
   enemy.health -= amount * (1 - .5 * (enemy.armor ?? 0) / golemArmor);
 }
@@ -218,11 +223,33 @@ function reactionsBetween(first, second) {
 }
 
 function identifyCrossing(tile, firstSite, secondSite) {
-  tile.cell = cellKey(Math.round(tile.x), Math.round(tile.z));
+  // Keep ground effects centered on fractional crossings while aiming.
+  tile.cell = cellKey(Math.round(tile.x * 100) / 100, Math.round(tile.z * 100) / 100);
   tile.key = tile.rays
     ? `${Math.min(firstSite, secondSite)}/${Math.max(firstSite, secondSite)}/${tile.reaction}`
     : tile.cell;
   return tile;
+}
+
+function resolveCrossings(towers, freeAim, previewTower) {
+  const entries = [...towers.entries()];
+  const candidates = [];
+  for (let i = 0; i < entries.length; i++) {
+    const [site, tower] = entries[i];
+    if (freeAim) {
+      tower.ray.length = tower.ray.range;
+      tower.ray.combined = false;
+    }
+    for (let j = 0; j < i; j++) {
+      const [otherSite, other] = entries[j];
+      if (!freeAim && previewTower && tower !== previewTower) continue;
+      for (const tile of reactionsBetween(tower, other)) {
+        candidates.push(identifyCrossing(tile, site, otherSite));
+      }
+    }
+  }
+  const active = freeAim ? resolveMeetings(candidates) : candidates;
+  return new Map(active.map(tile => [tile.key, tile]));
 }
 
 export const inventorySize = 8;
@@ -448,18 +475,7 @@ export class Ward {
 
   updateCrossings() {
     const previous = this.crossings;
-    this.crossings = new Map();
-    const towers = [...this.towers.entries()];
-    for (let i = 0; i < towers.length; i++) {
-      const [firstSite, first] = towers[i];
-      for (let j = 0; j < i; j++) {
-        const [secondSite, second] = towers[j];
-        for (const tile of reactionsBetween(first, second)) {
-          identifyCrossing(tile, firstSite, secondSite);
-          this.crossings.set(tile.key, tile);
-        }
-      }
-    }
+    this.crossings = resolveCrossings(this.towers, this.level.freeAim);
     for (const key of this.mud.keys()) {
       if (!this.hasGroundCrossing(key, 'mud')) this.mud.delete(key);
     }
@@ -475,13 +491,15 @@ export class Ward {
 
   previewCrossings(index, facing, element, movingFrom = null) {
     const proposed = makeTower(index, facing, element, this.level);
-    const crossings = new Map();
+    const preview = new Map();
     for (const [site, tower] of this.towers) {
       if (site === index || site === movingFrom) continue;
-      for (const tile of reactionsBetween(proposed, tower)) {
-        identifyCrossing(tile, index, site);
-        crossings.set(tile.key, tile);
-      }
+      preview.set(site, tower.ray ? { ...tower, ray: { ...tower.ray } } : tower);
+    }
+    preview.set(index, proposed);
+    const crossings = resolveCrossings(preview, this.level.freeAim, proposed);
+    for (const [key, tile] of crossings) {
+      if (tile.rays && !tile.rays.includes(proposed.ray)) crossings.delete(key);
     }
     return crossings;
   }
@@ -543,7 +561,7 @@ export class Ward {
       enemy.overheated = false;
       let damage = 0;
       const lingering = enemy.embers ??= new Map();
-      let waterHits = 0, beamContacts = 0;
+      let waterHits = 0;
       enemy.chilled = false;
       enemy.speedFactor = 1;
       for (const tower of this.towers.values()) {
@@ -553,7 +571,6 @@ export class Ward {
           continue;
         }
         tower.contactReach = Math.max(tower.contactReach, reach);
-        beamContacts++;
         damage += tower.crystal.damage * dt;
         if (tower.element === 'water') waterHits++;
         if (tower.element === 'fire') burning = true;
@@ -588,20 +605,21 @@ export class Ward {
       damageEnemy(enemy, damage);
       enemy.wetFor = waterHits ? soakDuration : Math.max(0, enemy.wetFor - dt);
       const active = this.level.freeAim
-        ? [...this.crossings.values()].filter(tile => beamContacts >= 2 &&
-          Math.hypot(enemy.x - tile.x, enemy.z - tile.z) <= .32 &&
-          tile.rays.every(ray => touchesBeam(ray, enemy)))
+        ? [...this.crossings.values()].filter(tile => insideReaction(tile, enemy))
         : [this.crossings.get(key)].filter(Boolean);
       for (const tile of active) {
         const entered = this.level.freeAim
           ? !(enemy.crossingPairs ?? []).includes(tile.key) && enemy.lastCrossing !== tile.reaction
           : tile.key !== enemy.lastCrossing;
         if (entered) {
-          const reactionCell = cellKey(Math.round(tile.x), Math.round(tile.z));
+          const reactionCell = tile.cell;
           switch (tile.reaction) {
             case 'steam': bursts.push(tile); break;
             case 'shock': enemy.health -= shockDamage; break;
-            case 'freeze': if (enemy.wetFor > 0) enemy.frozenFor = freezeDuration; break;
+            case 'freeze':
+              if (tile.rays) enemy.wetFor = soakDuration;
+              if (enemy.wetFor > 0) enemy.frozenFor = freezeDuration;
+              break;
             case 'magma': this.magma.set(reactionCell, magmaDuration); break;
             case 'mud': {
               const depth = Math.min(maxMudDepth, (this.mud.get(reactionCell) ?? 0) + 1);
@@ -609,9 +627,9 @@ export class Ward {
               enemy.mudSpeed = 1 - depth * mudSlowPerEntry;
               break;
             }
-            case 'heave': if (enemy.heavy) enemy.heaveFor = heaveDuration; break;
+            case 'fracture': enemy.armor = 0; break;
           }
-          if (tile.reaction !== 'steam' && (this.level.freeAim ? tile.reaction !== 'heave' || enemy.heavy : affectedByCrossing(tile, enemy))) events.push({ type: tile.reaction, x: tile.x, z: tile.z });
+          if (tile.reaction !== 'steam') events.push({ type: tile.reaction, x: tile.x, z: tile.z });
         }
         if (tile.reaction === 'mud') enemy.speedFactor = Math.min(enemy.speedFactor, enemy.mudSpeed ?? 1);
       }
@@ -626,15 +644,22 @@ export class Ward {
       }
     }
 
+    const pools = [];
+    if (this.level.freeAim) {
+      for (const [key, remaining] of this.magma) {
+        const [x, z] = key.split(',').map(Number);
+        pools.push({ x, z, remaining });
+      }
+    }
     this.enemies = this.enemies.filter((enemy) => {
-      const pool = this.magma.get(cellKey(Math.round(enemy.x), Math.round(enemy.z)));
+      const pool = this.level.freeAim
+        ? pools.find(area => insideReaction(area, enemy))?.remaining
+        : this.magma.get(cellKey(Math.round(enemy.x), Math.round(enemy.z)));
       if (pool) {
         damageEnemy(enemy, magmaDamagePerSecond * Math.min(dt, pool));
         enemy.burning = true;
       }
-      const held = Math.max(enemy.frozenFor ?? 0, enemy.heaveFor ?? 0);
-      if (enemy.heaveFor > 0 && enemy.heaveFor <= dt) damageEnemy(enemy, heaveDamage);
-      enemy.heaveFor = Math.max(0, (enemy.heaveFor ?? 0) - dt);
+      const held = enemy.frozenFor ?? 0;
       enemy.frozenFor = Math.max(0, (enemy.frozenFor ?? 0) - dt);
       if (enemy.health <= 0) {
         this.banished += 1;

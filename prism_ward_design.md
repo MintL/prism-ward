@@ -6,9 +6,30 @@ Prism Ward is a real-time tower defense game about an alchemist defending a core
 
 ## Current furnace aiming prototype
 
-The playable foundry uses a square-grid S-bend around an open furnace shaft. Follow the road from the intake along the far gallery, back over the middle bridge, and along the near gallery to the core. Nine fixed pedestal sites span the yard. Fire and Water start on the intake ledge and upper gallery, crossing on the intake road. Ice and Earth start in inventory. Empty sockets on the hearth apron, east turn, west and east bridge, bridge overlook, near gallery and core approach offer local coverage. Each beam reaches up to 6 tiles from its pedestal and fades smoothly to transparent at full width. Damage and crossings use that same endpoint. Ready crystals project a full-width elemental beam. During contact, bright pulses travel down its length and an impact glint marks the farthest construct hit. The inspector shows Ready or Firing. Click a socketed crystal to take control. Move the mouse across the yard to steer its beam continuously, then click the playfield to lock its heading. Touch uses drag and release. Both beams can meet between tile centers. Sweeping their intersection onto a construct can trigger Steam Burst during a wave.
+The playable foundry uses a square-grid S-bend around an open furnace shaft. Follow the road from the intake along the far gallery, back over the middle bridge, and along the near gallery to the core. Nine fixed pedestal sites span the yard. Fire and Water start on the intake ledge and upper gallery, crossing on the intake road. Ice and Earth start in inventory. Empty sockets on the hearth apron, east turn, west and east bridge, bridge overlook, near gallery and core approach offer local coverage. A lone beam reaches up to 6 tiles and fades smoothly at full width. When two different elements meet, both beams end at the reaction. They deal direct damage only along the remaining segments. Ready crystals project a full-width elemental beam. During contact, bright pulses travel down its length and an impact glint marks the farthest construct hit. The inspector shows Ready or Firing. Click a socketed crystal to take control. Move the mouse across the yard to steer its beam continuously, then click the playfield to lock its heading. Touch uses drag and release. Both beams can meet between tile centers. Sweeping their intersection onto a construct can trigger Steam Burst during a wave.
 
 Open on the intake road and its first bend. On phones, frame the intake arch and the starting Fire and Water crossing more closely. The game sets the zoom for the screen size. Drag to pan along the route. Resetting the ward returns to the intake. Restart wave restores the core to its wave-start health and returns the current wave to Ready. Keep the latest crystal placements, inventory and headings so the player can revise the defense before starting again. Use an elevated perspective view that shows the walking surface, the depth of the shaft and both ends of each beam. The grid governs road construction and pedestal placement. The following intake, opening draft and quarter-turn guidance records the earlier design for comparison during this playtest.
+
+## Furnace reactions
+
+Only Fire, Water, Ice and Earth are in play. The starting inventory, post-wave rewards and research preview use these four elements. Each role has two recipes with different placement incentives. Select a meeting point to inspect its role and effect.
+
+| Role | Crystals | Reaction | What to build for |
+| --- | --- | --- | --- |
+| Crowd damage | Fire + Water | Steam Burst | Put the grate where a leading construct will trigger a blast while its pack is still inside the outer ring. |
+| Crowd damage | Fire + Earth | Magma | Catch successive arrivals in a molten pool. It burns briefly after the beams separate. |
+| Control | Water + Ice | Flash Freeze | Soak and stop each arrival so another beam has time to hit it. |
+| Control | Water + Earth | Mud | Slow a procession. Each entry deepens the ruts until the reaction breaks or moves. |
+| Armor penetration | Fire + Ice | Thermal Shock | Deal a burst through intact armor, even at the last bend. |
+| Armor penetration | Ice + Earth | Fracture | Strip all armor on entry. Place it upstream of beams that can exploit the exposed target. |
+
+A free beam passes through a matching element. For competing meetings, resolve a crossing that comes first along both beams, then reconsider the remaining beams. When preferences form a cycle, take the shortest total beam path. Equal distances use stable pedestal order. Aiming, moving or lifting a crystal recomputes all paths. Two pairs can meet independently in the same area.
+
+Range circles follow the exact meeting point. Steam's center grate triggers at 0.32 tiles and its blast reaches 1.35 tiles. For this playtest the other circles have a 0.65-tile radius. Check whether a construct entering the ring reliably shows the effect and whether adjacent reactions stay readable. Reduce the radius if nearby defenses routinely overlap.
+
+## Earlier concepts and future options
+
+The sections below preserve the original intake and campaign ideas for reference. The furnace rules and four-element roster above govern the playable version.
 
 ## Camera and Board
 
@@ -50,9 +71,9 @@ Start with Clay Constructs and Glass Splitters on a path with a straightaway and
 
 Keep the opening Fire, Water and veiled draft. Add Ice and Earth to the ordinary post-wave crystal reward pool. Both accept damage upgrades and remain uncut for this playtest. Introduce the Stone Golem among the heavy walkers after the opening wave. Its stone plates chip away under Earth, reducing the protection they give against ordinary damage.
 
-Test each crossing independently. Select an active intersection to inspect its elements, reaction name and effect in the bottom-left corner. Thermal Shock bypasses the Golem’s armor. Water soaks a dry enemy before Flash Freeze checks it on the same step. Magma persists briefly after a beam turns away. Mud keeps its accumulated ruts between packs until the crossing breaks. Frost Heave holds a heavy enemy during the lift and deals damage on landing.
+Test each crossing independently. Select an active intersection to inspect its elements, reaction name and effect in the bottom-left corner. Thermal Shock bypasses the Golem’s armor. Water soaks a dry enemy before Flash Freeze checks it on the same step. Magma persists briefly after a beam turns away. Mud keeps its accumulated ruts between packs until the crossing breaks. Fracture removes a Golem’s remaining armor for all following beams.
 
-## The Eight Elements
+## Extended element concepts
 
 The beam shows what its crystal carries. Reveal the beam path and crossing tile once the player places or rotates the crystal. When the reaction starts, show the elements combining on the board.
 
@@ -67,7 +88,7 @@ The beam shows what its crystal carries. Reveal the beam path and crossing tile 
 | Nature | Briefly roots enemies when they enter the beam. | Seeds and curling roots |
 | Light | Marks a weak spot. The next damaging hit gets a bonus. | Bright motes that settle on the mark |
 
-## Mixed Element Reactions
+## Extended mixed reaction concepts
 
 Each pair creates the same reaction whichever beam is horizontal. The direction of a beam still matters when the reaction follows it, as with Flame Jet and Spray.
 
@@ -87,7 +108,7 @@ Each pair creates the same reaction whichever beam is horizontal. The direction 
 | Water + Nature | Germination | A wet seed sticks to an enemy and sprouts farther down the path, rooting it in place. |
 | Water + Light | Rainbow | Water fans out the Light beam and marks enemies across several nearby tiles. |
 | Ice + Lightning | Shatter | Lightning cracks the ice on a chilled enemy, ending the slow early for a burst of damage. |
-| Ice + Earth | Frost Heave | Frozen ground buckles under heavy enemies, lifting and dropping them for damage. |
+| Ice + Earth | Fracture | The crossing strips armor on entry. |
 | Ice + Wind | Ice Slick | A gust slides enemies backward farther than a Wind beam can shove them on its own. |
 | Ice + Nature | Frost Thorns | Frozen roots snap into sharp thorns and damage the enemy when it breaks free. |
 | Ice + Light | Ice Lens | An ice crystal focuses Light down the lane, marking the lead enemy. |
@@ -102,7 +123,7 @@ Each pair creates the same reaction whichever beam is horizontal. The direction 
 | Wind + Light | Glowing Dust | Wind shoves enemies and sweeps Light’s motes downstream, marking enemies the motes touch. |
 | Nature + Light | Overgrowth | Concentrated light spreads roots onto nearby path tiles, pinning groups around a bend or switchback. |
 
-## Same Element Reactions
+## Future same-element reactions
 
 | Crossing | Reaction | Effect |
 | --- | --- | --- |

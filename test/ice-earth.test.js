@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Ward, affectedByCrossing, golemArmor, heaveDuration } from '../src/ward.js';
+import { Ward, golemArmor } from '../src/ward.js';
 
 function setup(first, second) {
   const ward = new Ward();
@@ -23,7 +23,7 @@ function setup(first, second) {
 
 for (const [first, second, reaction] of [
   ['ice', 'fire', 'shock'], ['ice', 'water', 'freeze'], ['earth', 'fire', 'magma'],
-  ['earth', 'water', 'mud'], ['earth', 'ice', 'heave'],
+  ['earth', 'water', 'mud'], ['earth', 'ice', 'fracture'],
 ]) {
   test(reaction + ' resolves in either order and fires once per entry', () => {
     for (const [a, b] of [[first, second], [second, first]]) {
@@ -54,30 +54,23 @@ test('armor protects against ordinary hits and Thermal Shock bypasses it', () =>
   assert.ok(enemy.speedFactor < 1);
 });
 
-test('dry entry freezes before movement; armor is stripped and only heavy targets heave', () => {
+test('dry entry freezes before movement', () => {
   const { game, enemy } = setup('ice', 'water');
   assert.equal(enemy.wetFor, 0);
   game.update(.1);
   assert.ok(enemy.frozenFor > 0);
   assert.equal(enemy.distance, 0);
-  const { game: heave, enemy: golem } = setup('ice', 'earth');
-  const tile = heave.crossings.get('-1,1');
-  golem.heavy = false;
-  assert.equal(affectedByCrossing(tile, golem), false);
-  assert.deepEqual(heave.update(0), []);
-  golem.heavy = true;
-  golem.lastCrossing = null;
-  assert.equal(affectedByCrossing(tile, golem), true);
-  heave.update(.1);
-  assert.ok(golem.armor < golemArmor && golem.heaveFor > 0);
-  heave.remove(0);
-  heave.remove(1);
-  const health = golem.health;
-  heave.update(heaveDuration);
-  assert.ok(golem.health < health);
-  const dropped = golem.health;
-  heave.update(.1);
-  assert.equal(golem.health, dropped);
+});
+
+test('Fracture removes armor for downstream hits without stopping the golem', () => {
+  const { game, enemy } = setup('ice', 'earth');
+  game.update(.1);
+  assert.equal(enemy.armor, 0);
+  assert.ok(enemy.distance > 0);
+  game.remove(1);
+  const health = enemy.health;
+  game.update(.1);
+  assert.ok(Math.abs(health - enemy.health - game.crystals[0].damage * .1) < 1e-8);
 });
 
 test('Magma damages later arrivals after rotation and then expires', () => {

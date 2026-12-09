@@ -19,9 +19,13 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 - Reduce furnace enemy health to one quarter of the earlier values. Keep beam damage and armor rules intact. Existing runs retain each enemy’s remaining health percentage.
 - Extend reach to six tiles and restore the broad elemental beam in Ready. On contact, send brighter pulses down its full length.
 
+- When different elements meet, both beams end at the first mutually reachable reaction. If the nearest choices form a cycle, prefer the shortest combined travel distance. Recompute the arrangement as the player aims.
+- Limit the furnace to Fire, Water, Ice and Earth. Steam Burst and Magma cover crowd damage, Flash Freeze and Mud provide control, and Thermal Shock and Fracture counter armor. The inspector identifies each role.
+- Show a distinct physical marker and an effect circle for each pair. The small grate triggers Steam and the large circle shows the blast. Start other circles at 0.65 tiles and reduce this if neighboring circles obscure each other.
+
 ## Next action
 
-Play the opening wave, place the reserve crystals, then replay with a different bridge or gallery placement. Observe whether a player can predict the last enemy a beam will touch and explain which stretch the new placement gives up.
+Play the opening wave, place the reserve crystals, then replay with a different pairing. Compare bridge coverage with the benefit of a reaction at the bend. Observe whether a player can predict the last enemy a beam will touch and explain which stretch the new placement gives up.
 
 ## Open questions
 
@@ -33,6 +37,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Limit furnace beam reach in setup, aiming, combat and crossing detection.
 - [x] Add four local socket choices and start with a reachable crossing.
 - [x] Verify endpoint behavior, save restoration and board readability in play.
+- [x] End reacting beams at their meeting and re-evaluate competing pairs when aiming.
+- [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
 
@@ -46,3 +52,5 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - Verified fixed zoom in Chromium on portrait and landscape phone sizes and at desktop size. Wheel and two-finger pinch left the game zoom fixed, touch dragging panned, restart returned to the intake and both zoom buttons were absent. All 29 tests and the build passed.
 - Verified Restart wave with a rotated Fire crystal and newly placed Earth crystal. Both preparations survived a paused-game reload, a running retry and the Retry wave action from a simulated loss. Each retry returned to Ready. All 29 tests and the build passed.
 - Replaced pointed beam ends with a full-width fade over the last tile, shortened for boundary-clipped beams. Verified Ready and Firing screenshots in Chromium, including the Steam marker. All 29 tests and the build passed.
+- Verified all six recipe markers, inspector roles and two simultaneous reactions in Chromium. Checked Thermal Shock on a 390 × 844 phone layout. The production build and 33 tests passed, including crossing priority, interrupted beams, reaction radii and armor removal.
+- On December 9, 2026, the opening pair cleared wave one in 11 of 20 seeded simulations. With Earth on West bridge, Ice on East bridge and Fire upgrades between waves, all 20 runs finished the level with an average of 3.75 core energy remaining.

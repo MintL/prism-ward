@@ -3,7 +3,7 @@ import { renderResearch } from './research.js';
 import { gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
-import { Ward, coreCapacity, cuts, elements, inventorySize, reactionNames, waveCount } from './ward.js';
+import { Ward, coreCapacity, cuts, elements, inventorySize, reactionNames, reactionRoles, waveCount } from './ward.js';
 
 import level from './furnace-level.json';
 const { sites } = level;
@@ -252,12 +252,12 @@ const siteButtons = sites.map((_, index) => {
 const crossingInfo = document.querySelector('#crossing-info');
 const crossingButtons = new Map();
 const crossingDetails = {
-  steam: ['Fire × Water', 'An enemy entering the crossing releases scalding steam that damages nearby enemies.'],
+  steam: ['Fire × Water', 'Entering the center vents steam that damages enemies inside the outer ring.'],
   shock: ['Fire × Ice', 'An enemy entering the crossing takes a burst of damage that bypasses armor.'],
   freeze: ['Water × Ice', 'Water soaks an enemy as it enters, and Ice briefly freezes it in place.'],
   magma: ['Fire × Earth', 'An enemy entering the crossing leaves a molten pool. It keeps burning enemies briefly after a beam turns away.'],
   mud: ['Water × Earth', 'Each arrival deepens the ruts, slowing followers. The ruts last while the beams cross.'],
-  heave: ['Ice × Earth', 'Heavy enemies lift off the road and take damage when they land.'],
+  fracture: ['Ice × Earth', 'Breaks all armor on entry. Later hits deal full damage.'],
 };
 
 function updateCrossingControls() {
@@ -266,7 +266,7 @@ function updateCrossingControls() {
   crossingInfo.hidden = !selected;
   if (selected) {
     const [pair, effect] = crossingDetails[selected.reaction];
-    crossingInfo.querySelector('h2').textContent = pair;
+    crossingInfo.querySelector('h2').textContent = `${pair} · ${reactionRoles[selected.reaction]}`;
     crossingInfo.querySelector('strong').textContent = reactionNames[selected.reaction];
     crossingInfo.querySelector('p').textContent = effect;
   }

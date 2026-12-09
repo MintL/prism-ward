@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import yardURL from './assets/furnace-yard.glb?url';
 import level from './furnace-level.json';
 import * as THREE from 'three';
-import { elements, heaveDuration } from './ward.js';
+import { elements, reactionRadius, steamRadius, steamTriggerRadius } from './ward.js';
 
 const { route, sites } = level;
 const beamWidth = .5;
@@ -50,7 +50,6 @@ function makeSteamTexture() {
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
-const steamPlate = flat('#b6e2e8', { transparent: true, opacity: 0.31, depthWrite: false });
 const coreStone = stone('#685e82', { metalness: 0.2 });
 const crystalMaterial = stone('#d8b8ff', { emissive: '#a673e9', emissiveIntensity: 0.6, roughness: 0.27 });
 const bodyMaterials = [stone('#a36b4c'), stone('#8c7560')];
@@ -113,7 +112,7 @@ function beamMaterial(color) {
     transparent: true, depthWrite: false,
     uniforms: {
       tint: { value: new THREE.Color(color) }, beamLength: { value: 1 },
-      phase: { value: 0 }, firing: { value: 0 },
+      phase: { value: 0 }, firing: { value: 0 }, combined: { value: false },
     },
     vertexShader: `
       varying vec3 localPos;
@@ -126,6 +125,7 @@ function beamMaterial(color) {
     fragmentShader: `
       uniform vec3 tint;
       uniform float beamLength, phase, firing;
+      uniform bool combined;
       varying vec3 localPos;
       varying vec3 face;
       void main() {
@@ -140,7 +140,7 @@ function beamMaterial(color) {
         float core = 1. - smoothstep(.05, .43, abs(localPos.x));
         light += firing * (tint * (2.2 + 3. * crest) + vec3(core * (.65 + 2.4 * crest)));
         float fadeLength = min(1., beamLength * .35);
-        float fade = smoothstep(0., fadeLength, beamLength - distanceFromMouth);
+        float fade = combined ? 1. : smoothstep(0., fadeLength, beamLength - distanceFromMouth);
         gl_FragColor = vec4(light, fade * (.64 + .10 * edge + .22 * firing));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -230,27 +230,61 @@ function makeSite(scene, site, cuts) {
   return { root, outline, plinth, rotor, crystal, highlight, seams, nozzle, impact, beam, emitterLight };
 }
 
-function makeCrossingMarker(scene) {
+const reactionColors = {
+  steam: steamColor, freeze: flat('#65e7ff'), fracture: flat('#dfaaff'),
+  shock: flat('#ffdb61'), magma: flat('#ff6c30'), mud: flat('#bc8447'),
+};
+const rangeDisk = new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2);
+const rangeEdge = new THREE.RingGeometry(.96, 1, 64).rotateX(-Math.PI / 2);
+const rangeInk = new THREE.RingGeometry(.92, 1, 64).rotateX(-Math.PI / 2);
+const darkRim = flat('#292133', { transparent: true, opacity: .8, depthWrite: false });
+
+function makeCrossingMarker(scene, reaction) {
   const marker = new THREE.Group();
   scene.add(marker);
-  for (const side of [-.48, .48]) {
-    block(marker, steamColor, side, .153, 0, .035, .006, .995);
-    block(marker, steamColor, 0, .153, side, .925, .006, .035);
+  const color = reactionColors[reaction];
+  const radius = reaction === 'steam' ? steamRadius : reactionRadius;
+  const wash = flat(color.color, { transparent: true, opacity: .18, depthWrite: false });
+  mesh(marker, rangeDisk, wash, 0, .055, 0).scale.setScalar(radius);
+  mesh(marker, rangeInk, darkRim, 0, .064, 0).scale.setScalar(radius);
+  mesh(marker, rangeEdge, color, 0, .072, 0).scale.setScalar(radius);
+  marker.userData.wash = wash;
+
+  // Low relief at the meeting point keeps walking bodies and their bars visible.
+  if (reaction === 'shock' || reaction === 'fracture') {
+    mesh(marker, rangeDisk, darkStone, 0, .085, 0).scale.setScalar(.46);
   }
-  block(marker, steamPlate, 0, .151, 0, 1, .004, 1);
-  const center = mesh(marker, ring, steamColor, 0, .16, 0);
-  center.scale.setScalar(.28);
-  marker.userData.center = center;
-  const halo = mesh(marker, ring, flat('#293039'), 0, .338, 0);
-  halo.scale.setScalar(.52);
-  const lip = mesh(marker, ring, flat('#fff1bd'), 0, .341, 0);
-  lip.scale.setScalar(.465);
-  marker.visible = false;
+  if (reaction === 'steam') {
+    mesh(marker, rangeDisk, darkStone, 0, .085, 0).scale.setScalar(steamTriggerRadius);
+    mesh(marker, ring, color, 0, .10, 0).scale.setScalar(steamTriggerRadius);
+    for (const x of [-.14, 0, .14]) block(marker, nickel, x, .125, 0, .065, .06, .39);
+  } else if (reaction === 'freeze') {
+    for (let i = 0; i < 6; i++) {
+      const angle = i * Math.PI / 3;
+      const shard = mesh(marker, octahedron, color, .37 * Math.sin(angle), .15, .37 * Math.cos(angle));
+      shard.scale.set(.075, .19, .075);
+    }
+  } else if (reaction === 'mud') {
+    for (const x of [-.18, .18]) block(marker, rutStone, x, .09, 0, .13, .06, .76);
+  } else if (reaction === 'magma') {
+    mesh(marker, rangeDisk, moltenRock, 0, .09, 0).scale.setScalar(.43);
+    for (const x of [-.21, .08, .24]) block(marker, darkStone, x, .113, x * .55, .13, .05, .11);
+  } else if (reaction === 'shock') {
+    for (let i = 0; i < 4; i++) {
+      const spoke = block(marker, color, 0, .155, 0, .082, .06, .86);
+      spoke.rotation.y = i * Math.PI / 4;
+    }
+  } else {
+    for (const side of [-1, 1]) {
+      const plate = block(marker, armorStone, side * .19, .11, 0, .26, .10, .63);
+      plate.rotation.y = side * .27;
+      const crack = block(marker, color, side * .04, .18, side * .16, .075, .045, .43);
+      crack.rotation.y = side * .48;
+    }
+  }
   return marker;
 }
 
-const reactionColors = { steam: steamColor, freeze: flat('#cdefff'), heave: flat('#a4bad2'),
-  shock: flat('#ffdebb'), magma: flat('#ff813b'), mud: flat('#bd9464') };
 const armorStone = stone('#84948f');
 const frozenStone = stone('#afdfff', { emissive: '#5381a4', emissiveIntensity: .65 });
 const exposedStone = stone('#585860');
@@ -381,7 +415,7 @@ export async function createBoard(container, onViewChange) {
   const core = makeCore(scene);
   const cuts = Object.fromEntries(Object.entries(elements).map(([id, name]) => [id, makeCrystalCut(name, camera)]));
   const siteViews = sites.map((site) => makeSite(scene, site, cuts));
-  const activeMarkers = [];
+  const activeMarkers = {};
   const groundEffects = new Map();
   const enemies = new Map();
   const particles = [];
@@ -531,7 +565,8 @@ export async function createBoard(container, onViewChange) {
       const angle = -tower.facing * Math.PI / 2;
       view.rotor.rotation.y = angle;
       view.impact.position.z = -reach;
-      const length = tower.ray.length - emitterReach;
+      const length = Math.max(.001, tower.ray.length - emitterReach);
+      view.beam.material.uniforms.combined.value = tower.ray.combined;
       view.beam.material.uniforms.beamLength.value = length;
       view.beam.position.z = -emitterReach - length / 2;
       view.beam.scale.set(beamWidth, beamHeight, length);
@@ -541,19 +576,19 @@ export async function createBoard(container, onViewChange) {
   }
 
   function syncCrossingMarkers(tiles, selected) {
-    const pool = activeMarkers;
-    let count = 0;
+    const counts = new Map();
     for (const tile of tiles) {
-      const marker = pool[count] ??= makeCrossingMarker(scene);
-      marker.userData.center.material = reactionColors[tile.reaction];
-      marker.userData.center.scale.setScalar(tile.key === selected ? .45 : .28);
+      const index = counts.get(tile.reaction) ?? 0;
+      const pool = activeMarkers[tile.reaction] ??= [];
+      const marker = pool[index] ??= makeCrossingMarker(scene, tile.reaction);
       marker.visible = true;
-      // Separate overlapping floor indicators even when several pairs meet.
-      marker.position.set(tile.x, .002 * count, tile.z);
-      marker.scale.set(.6, 1, .6);
-      count++;
+      marker.position.set(tile.x, .002 * index, tile.z);
+      marker.userData.wash.opacity = tile.key === selected ? .4 : .18;
+      counts.set(tile.reaction, index + 1);
     }
-    for (let i = count; i < pool.length; i++) pool[i].visible = false;
+    for (const [reaction, pool] of Object.entries(activeMarkers)) {
+      for (let i = counts.get(reaction) ?? 0; i < pool.length; i++) pool[i].visible = false;
+    }
   }
 
   function syncGround(ward) {
@@ -575,6 +610,7 @@ export async function createBoard(container, onViewChange) {
           view.userData.type = type;
           view.userData.cell = key;
           if (type === 'magma') {
+            mesh(view, rangeEdge, reactionColors.magma, 0, -.10, 0).scale.setScalar(reactionRadius);
             const pool = mesh(view, shoulderGeometry, moltenRock, 0, 0, 0);
             pool.scale.set(.47, .045, .41);
             for (const offset of [-.21, .12]) block(view, darkStone, offset, .035, offset, .14, .035, .08);
@@ -598,8 +634,6 @@ export async function createBoard(container, onViewChange) {
       const elapsed = reducedMotion ? 0 : enemy.distance * 18;
       view.root.position.set(enemy.x, 0.02, enemy.z);
       view.plates.forEach((plate, i) => { plate.visible = enemy.armor > i; });
-      const lift = (enemy.heaveFor ?? 0) / heaveDuration;
-      view.model.position.y = 1.6 * lift * (1 - lift);
       view.model.rotation.y = enemy.facing;
       view.model.scale.setScalar(enemy.heavy ? 1.21 : 1);
       view.head.position.y = 0.56 + Math.sin(elapsed) * 0.02;

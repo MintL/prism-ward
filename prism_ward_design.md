@@ -16,7 +16,7 @@ Only Fire, Water, Ice and Earth are in play. The starting inventory, post-wave r
 
 | Role | Crystals | Reaction | What to build for |
 | --- | --- | --- | --- |
-| Crowd damage | Fire + Water | Steam Burst | Put the grate where a leading construct will trigger a blast while its pack is still inside the outer ring. |
+| Crowd damage | Fire + Water | Steam Burst | Place the cloud across a pack’s route. Each arrival triggers a blast that hits every construct in the cloud. |
 | Crowd damage | Fire + Earth | Magma | Catch successive arrivals in a molten pool. It burns briefly after the beams separate. |
 | Control | Water + Ice | Flash Freeze | Soak and stop each arrival so another beam has time to hit it. |
 | Control | Water + Earth | Mud | Slow a procession. Each entry deepens the ruts until the reaction breaks or moves. |
@@ -25,7 +25,7 @@ Only Fire, Water, Ice and Earth are in play. The starting inventory, post-wave r
 
 A free beam passes through a matching element. For competing meetings, resolve a crossing that comes first along both beams, then reconsider the remaining beams. When preferences form a cycle, take the shortest total beam path. Equal distances use stable pedestal order. Aiming, moving or lifting a crystal recomputes all paths. Two pairs can meet independently in the same area.
 
-Range circles follow the exact meeting point. Low steam wisps bubble up across the whole blast circle, with a taller plume on activation. Steam's center grate triggers at 0.65 tiles and its blast reaches 1.35 tiles. For this playtest the other circles have a 0.65-tile radius. Check whether a construct entering the ring reliably shows the effect and whether adjacent reactions stay readable. Reduce the radius if nearby defenses routinely overlap.
+Steam marks its own area with low vapor around the edge and rising wisps inside. Entry and blast share the same 1.35-tile radius around the meeting point. A taller plume signals activation. For this playtest the other circles have a 0.65-tile radius. Check whether a construct entering the ring reliably shows the effect and whether adjacent reactions stay readable. Reduce the radius if nearby defenses routinely overlap.
 
 ## Earlier concepts and future options
 

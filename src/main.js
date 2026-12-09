@@ -252,7 +252,7 @@ const siteButtons = sites.map((_, index) => {
 const crossingInfo = document.querySelector('#crossing-info');
 const crossingButtons = new Map();
 const crossingDetails = {
-  steam: ['Fire × Water', 'Entering the center vents steam that damages enemies inside the outer ring.'],
+  steam: ['Fire × Water', 'Each enemy entering the steam triggers a burst that damages everyone in the cloud.'],
   shock: ['Fire × Ice', 'An enemy entering the crossing takes a burst of damage that bypasses armor.'],
   freeze: ['Water × Ice', 'Water soaks an enemy as it enters, and Ice briefly freezes it in place.'],
   magma: ['Fire × Earth', 'An enemy entering the crossing leaves a molten pool. It keeps burning enemies briefly after a beam turns away.'],

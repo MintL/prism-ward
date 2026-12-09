@@ -21,7 +21,7 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 
 - When different elements meet, both beams end at the first mutually reachable reaction. If the nearest choices form a cycle, prefer the shortest combined travel distance. Recompute the arrangement as the player aims.
 - Limit the furnace to Fire, Water, Ice and Earth. Steam Burst and Magma cover crowd damage, Flash Freeze and Mud provide control, and Thermal Shock and Fracture counter armor. The inspector identifies each role.
-- Show a distinct physical marker and an effect circle for each pair. The small grate triggers Steam and the large circle shows the blast. Start other circles at 0.65 tiles and reduce this if neighboring circles obscure each other.
+- Show a distinct physical marker and an effect circle for each pair. Steam uses the visible vapor for its entire 1.35-tile trigger and damage area. Start other circles at 0.65 tiles and reduce this if neighboring circles obscure each other.
 
 ## Next action
 
@@ -56,3 +56,4 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - On December 9, 2026, the opening pair cleared wave one in 11 of 20 seeded simulations. With Earth on West bridge, Ice on East bridge and Fire upgrades between waves, all 20 runs finished the level with an average of 3.75 core energy remaining.
 - Increased Steam’s trigger radius from 0.32 to 0.65 tiles and scaled the grate to match. The blast reaches 1.35 tiles. Verified both rings on a 390 × 844 phone layout and in boundary tests. On December 9, 2026, the starting pair cleared wave one in 20 of 20 seeded runs. All 33 tests and the build passed.
 - Added a continuous simmer across the Steam blast circle. Checked two frames of the opening wave at 390 × 844 in Chromium. The wisps change shape and position while the grate, beams and outer ring remain visible. All 33 tests and the build passed.
+- Removed Steam’s grate and rings. Verified entry at the cloud edge, repeated entries, damage boundaries, and mobile inspection. All 33 tests and the build passed. On December 9, 2026, Fire and Water with Fire upgrades alone won all 20 seeded runs, averaging 1.9 core energy left. Check whether Steam leaves enough work for downstream defenses.

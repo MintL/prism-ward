@@ -25,7 +25,6 @@ const fireDamage = 12;
 // damage if the pair leaks. Adjust the radius if bursts rarely catch a group.
 const steamDamage = 52;
 export const steamRadius = 1.35;
-export const steamTriggerRadius = .65;
 export const reactionRadius = .65;
 const soakDuration = 1.6;
 const walkingSpeed = 1; // squares per second
@@ -69,7 +68,7 @@ export const reactionRoles = {
 };
 
 function insideReaction(tile, enemy) {
-  const radius = tile.reaction === 'steam' ? steamTriggerRadius : reactionRadius;
+  const radius = tile.reaction === 'steam' ? steamRadius : reactionRadius;
   return Math.hypot(enemy.x - tile.x, enemy.z - tile.z) <= radius;
 }
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import level from '../src/furnace-level.json' with { type: 'json' };
-import { Ward, cellKey, reactionRadius, steamRadius, steamTriggerRadius } from '../src/ward.js';
+import { Ward, cellKey, reactionRadius, steamRadius } from '../src/ward.js';
 import { aimedBeam, beamIntersection, touchesBeam } from '../src/free-beam.js';
 
 function setup(layout = level, startingSites = [5, 1], target = [-2.5, -3.5]) {
@@ -39,7 +39,7 @@ test('sweeping Fire onto a stationary enemy bursts once, including across a save
   ward.update(0);
   ward.spawned = ward.waveSize;
   const enemy = ward.enemies[0];
-  Object.assign(enemy, { x: -2.75, z: -2.75, health: 500 });
+  Object.assign(enemy, { x: -3, z: -2, health: 500 });
   ward.enemies = [enemy];
   assert.equal(ward.update(0).length, 0);
   ward.pointAt(5, enemy.x, enemy.z);
@@ -123,18 +123,24 @@ test('the first crossing consumes both beams and releases them when aim changes'
   assert.equal(fire.length, fire.range);
 });
 
-test('Steam triggers at the grate and reaches only enemies within the outer circle', () => {
+test('Steam triggers at the cloud edge and hits only constructs inside it', () => {
   const ward = setup();
   const [tile] = ward.crossings.values();
   ward.toggleWave();
   ward.update(0);
   ward.spawned = ward.waveSize;
   const [lead] = ward.enemies;
-  ward.enemies = [steamTriggerRadius + .01, steamRadius - .01, steamRadius + .01].map(offset =>
+  ward.enemies = [steamRadius + .01, steamRadius + .05, steamRadius + .1].map(offset =>
     ({ ...lead, x: tile.x + offset, z: tile.z, health: 500 }));
   assert.deepEqual(ward.update(0), []);
-  ward.enemies[0].x = tile.x + steamTriggerRadius - .01;
-  assert.equal(ward.update(0)[0].type, 'steam');
+  ward.enemies[0].x = tile.x + steamRadius - .01;
+  assert.deepEqual(ward.update(0).map(event => event.type), ['steam']);
+  assert.deepEqual(ward.enemies.map(enemy => enemy.health < 500), [true, false, false]);
+  const firstHit = ward.enemies[0].health;
+  ward.enemies[1].x = tile.x - steamRadius + .01;
+  assert.deepEqual(ward.update(0).map(event => event.type), ['steam']);
+  assert.ok(ward.enemies[0].health < firstHit);
+  assert.deepEqual(ward.update(0), []);
   assert.deepEqual(ward.enemies.map(enemy => enemy.health < 500), [true, true, false]);
 });
 

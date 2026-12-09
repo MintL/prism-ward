@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import yardURL from './assets/furnace-yard.glb?url';
 import level from './furnace-level.json';
 import * as THREE from 'three';
-import { elements, reactionRadius, steamRadius, steamTriggerRadius } from './ward.js';
+import { elements, reactionRadius, steamRadius } from './ward.js';
 
 const { route, sites } = level;
 const beamWidth = .5;
@@ -239,14 +239,13 @@ const rangeEdge = new THREE.RingGeometry(.96, 1, 64).rotateX(-Math.PI / 2);
 const rangeInk = new THREE.RingGeometry(.92, 1, 64).rotateX(-Math.PI / 2);
 const darkRim = flat('#292133', { transparent: true, opacity: .8, depthWrite: false });
 
-// A single batch of camera-facing wisps per vent. Stagger lifetimes and
-// distribute their sources by area so the outer ring also appears to boil.
+// Keep a low bank of vapor at the edge while taller wisps rise from the center.
 function makeSimmer(texture) {
-  const count = 64;
+  const count = 120;
   const geometry = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1));
   const seeds = new Float32Array(count * 4);
   for (let i = 0; i < count; i++) {
-    const radius = steamRadius * .88 * Math.sqrt((i + .5) / count);
+    const radius = steamRadius * .96 * Math.sqrt((i + .5) / count);
     const angle = i * 2.4;
     seeds.set([radius * Math.cos(angle), radius * Math.sin(angle), (i * .413) % 1, (i * .723) % 1], i * 4);
   }
@@ -254,22 +253,24 @@ function makeSimmer(texture) {
   geometry.instanceCount = count;
   const material = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { mist: { value: texture }, time: { value: 0 } },
+    uniforms: { mist: { value: texture }, time: { value: 0 }, radius: { value: steamRadius } },
     vertexShader: `
       attribute vec4 source;
-      uniform float time;
+      uniform float time, radius;
       varying vec2 texCoord;
       varying float opacity;
       void main() {
         float age = fract(time * (.65 + source.w * .85) + source.z);
-        vec3 center = vec3(source.x, .13 + age * (.24 + .38 * source.w), source.y);
+        float edge = smoothstep(.60, .93, length(source.xy) / radius);
+        float height = mix(.13 + age * (.24 + .38 * source.w), .09 + age * .12, edge);
+        vec3 center = vec3(source.x, height, source.y);
         center.xz += .09 * age * vec2(sin(time * 3. + source.x * 7.), cos(time * 4. + source.y * 7.));
         vec4 view = modelViewMatrix * vec4(center, 1.);
         float size = (.27 + .48 * age) * (.8 + .5 * source.w);
         view.xy += position.xy * size;
         gl_Position = projectionMatrix * view;
         texCoord = uv;
-        opacity = .52 * smoothstep(0., .18, age) * (1. - smoothstep(.3, 1., age));
+        opacity = mix(.40, .72, edge) * smoothstep(0., .16, age) * (1. - smoothstep(.38, 1., age));
       }`,
     fragmentShader: `
       uniform sampler2D mist;
@@ -290,7 +291,12 @@ function makeCrossingMarker(scene, reaction, steamTexture) {
   const marker = new THREE.Group();
   scene.add(marker);
   const color = reactionColors[reaction];
-  const radius = reaction === 'steam' ? steamRadius : reactionRadius;
+  if (reaction === 'steam') {
+    marker.userData.simmer = makeSimmer(steamTexture);
+    marker.add(marker.userData.simmer);
+    return marker;
+  }
+  const radius = reactionRadius;
   const wash = flat(color.color, { transparent: true, opacity: .18, depthWrite: false });
   mesh(marker, rangeDisk, wash, 0, .055, 0).scale.setScalar(radius);
   mesh(marker, rangeInk, darkRim, 0, .064, 0).scale.setScalar(radius);
@@ -301,16 +307,7 @@ function makeCrossingMarker(scene, reaction, steamTexture) {
   if (reaction === 'shock' || reaction === 'fracture') {
     mesh(marker, rangeDisk, darkStone, 0, .085, 0).scale.setScalar(.46);
   }
-  if (reaction === 'steam') {
-    marker.userData.simmer = makeSimmer(steamTexture);
-    marker.add(marker.userData.simmer);
-    mesh(marker, rangeDisk, darkStone, 0, .085, 0).scale.setScalar(steamTriggerRadius);
-    mesh(marker, ring, color, 0, .10, 0).scale.setScalar(steamTriggerRadius);
-    for (const offset of [-.6, -.3, 0, .3, .6]) {
-      const depth = 1.6 * steamTriggerRadius * Math.sqrt(1 - offset * offset);
-      block(marker, nickel, offset * steamTriggerRadius, .125, 0, .08, .06, depth);
-    }
-  } else if (reaction === 'freeze') {
+  if (reaction === 'freeze') {
     for (let i = 0; i < 6; i++) {
       const angle = i * Math.PI / 3;
       const shard = mesh(marker, octahedron, color, .37 * Math.sin(angle), .15, .37 * Math.cos(angle));
@@ -637,7 +634,7 @@ export async function createBoard(container, onViewChange) {
       if (simmer) simmer.material.uniforms.time.value = reducedMotion ? 0 : time + index * .37;
       marker.visible = true;
       marker.position.set(tile.x, .002 * index, tile.z);
-      marker.userData.wash.opacity = tile.key === selected ? .4 : .18;
+      if (marker.userData.wash) marker.userData.wash.opacity = tile.key === selected ? .4 : .18;
       counts.set(tile.reaction, index + 1);
     }
     for (const [reaction, pool] of Object.entries(activeMarkers)) {

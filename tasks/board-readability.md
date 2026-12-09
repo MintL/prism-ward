@@ -25,3 +25,8 @@ Choose the busiest approved wave and inspect it at default zoom in both lighting
 ## Verification
 
 Capture matching day and night views during play. Use them to verify the road edges, half-cell beams, preview, crossing marker and enemy silhouettes remain distinguishable.
+
+### Furnace prototype feedback
+
+- Kept the steam plume and damage rules intact. Each burst identifies its targets so recent beam contact cannot mask a hit. Defeated constructs briefly flash and break into their own parts at the point of impact. Reduced motion skips the recoil and breakup.
+- Verified the opening preview, lethal hit and breakup in desktop Chromium. The road, beams and vapor boundary remained visible. All 33 tests passed, including repeated hits and lethal target identity. The production build passed. Campaign-wide checks remain open.

@@ -467,6 +467,7 @@ export async function createBoard(container, onViewChange) {
   const activeMarkers = {};
   const groundEffects = new Map();
   const enemies = new Map();
+  const breakups = [];
   const particles = [];
   const steamEffects = [];
   const steamTexture = makeSteamTexture();
@@ -675,7 +676,53 @@ export async function createBoard(container, onViewChange) {
     }
   }
 
-  function syncEnemies(ward, time) {
+  function breakApart(enemy, time) {
+    const view = enemies.get(enemy) ?? makeEnemy(scene, enemy.kind === 'golem');
+    enemies.delete(enemy);
+    view.root.position.set(enemy.x, .02, enemy.z);
+    view.model.rotation.set(0, enemy.facing, 0);
+    view.model.scale.setScalar(enemy.heavy ? 1.21 : 1);
+    view.bar.visible = view.soaked.visible = false;
+    view.plates.forEach((plate, i) => { plate.visible = enemy.armor > i; });
+    view.body.material = view.head.material = hitFlash;
+    const parts = view.model.children.map((mesh, i) => {
+      const angle = i * 2.4;
+      return {
+        mesh, origin: mesh.position.clone(), scale: mesh.scale.clone(),
+        dx: mesh.position.x * 1.7 + Math.cos(angle) * .22,
+        dz: Math.sin(angle) * .36, lift: .12 + .06 * (i % 3),
+      };
+    });
+    breakups.push({ view, parts, start: time, material: enemy.kind === 'golem' ? exposedStone : bodyMaterials[Number(enemy.heavy)] });
+  }
+
+  function syncBreakups(time, reset) {
+    for (let i = breakups.length - 1; i >= 0; i--) {
+      const { view, parts, start, material } = breakups[i];
+      const age = time - start;
+      const t = Math.max(0, (age - .065) / .36);
+      if (reset || t >= 1) {
+        view.root.removeFromParent();
+        breakups.splice(i, 1);
+        continue;
+      }
+      if (age > .09) view.body.material = view.head.material = material;
+      for (const { mesh, origin, scale, dx, dz, lift } of parts) {
+        const y = origin.y * (1 - t * t) + 4 * lift * t * (1 - t);
+        mesh.position.set(origin.x + dx * t, y, origin.z + dz * t);
+        mesh.rotation.set(dz * t * 6, 0, -dx * t * 7);
+        mesh.scale.copy(scale).multiplyScalar(1 - t ** 3);
+      }
+    }
+  }
+
+  function syncEnemies(ward, time, events) {
+    const steamHits = new Set();
+    for (const event of events) {
+      if (event.type === 'steam') for (const target of event.targets) steamHits.add(target);
+      if (event.type === 'banished' && !reducedMotion) breakApart(event.enemy, time);
+    }
+    syncBreakups(time, ward.phase === 'ready');
     const active = new Set();
     for (const enemy of ward.enemies) {
       active.add(enemy);
@@ -693,13 +740,21 @@ export async function createBoard(container, onViewChange) {
       if (enemy.chilled || enemy.frozenFor > 0) view.head.material = frozenStone;
       if (enemy.frozenFor > 0) view.body.material = frozenStone;
       if (enemy.overheated) view.body.material = view.head.material = overheatedMaterial;
-      if (enemy.health < (view.previousHealth ?? enemy.maxHealth) && time >= (view.nextFlash ?? 0)) {
+      const burst = steamHits.has(enemy);
+      if (burst || (enemy.health < (view.previousHealth ?? enemy.maxHealth) && time >= (view.nextFlash ?? 0))) {
+        view.hitTime = time;
+        view.recoil = burst ? .24 : .08;
         view.flashUntil = time + .12;
         view.nextFlash = time + .65;
       }
       view.previousHealth = enemy.health;
       if (!reducedMotion && time < view.flashUntil) {
         view.body.material = view.head.material = hitFlash;
+      }
+      if (!reducedMotion && view.hitTime !== undefined) {
+        const t = Math.min(1, (time - view.hitTime) / .22);
+        view.model.rotation.order = 'YXZ';
+        view.model.rotation.x = -view.recoil * Math.sin(Math.PI * Math.sqrt(t));
       }
       view.soaked.visible = enemy.wetFor > 0;
       view.feet[0].position.z = Math.sin(elapsed) * 0.07;
@@ -731,10 +786,10 @@ export async function createBoard(container, onViewChange) {
           cloud.add(new THREE.Sprite(material));
         }
         steamEffects.push({ cloud, age: 0, heading: Math.random() * Math.PI * 2 });
-      } else if ((event.type === 'banished' || reactionColors[event.type]) && !reducedMotion) {
+      } else if (reactionColors[event.type] && !reducedMotion) {
         for (let index = 0; index < 6; index += 1) {
           const angle = index * Math.PI / 3;
-          const spark = mesh(scene, octahedron, reactionColors[event.type] ?? ember, event.x, 0.3, event.z);
+          const spark = mesh(scene, octahedron, reactionColors[event.type], event.x, 0.3, event.z);
           spark.scale.setScalar(0.046);
           particles.push({ spark, age: 0, dx: Math.cos(angle) * 1.45, dz: Math.sin(angle) * 1.45 });
         }
@@ -804,7 +859,7 @@ export async function createBoard(container, onViewChange) {
       core.position.y = .71 + (reducedMotion ? 0 : Math.sin(time * 2) * .05);
       syncTowers(ward, ui, time);
       syncGround(ward);
-      syncEnemies(ward, time);
+      syncEnemies(ward, time, events);
       showEvents(events, dt);
       renderer.render(scene, camera);
     },

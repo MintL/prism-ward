@@ -637,9 +637,12 @@ export class Ward {
     }
 
     for (const { x, z } of bursts) {
-      events.push({ type: 'steam', x, z });
+      const targets = [];
+      events.push({ type: 'steam', x, z, targets });
       for (const enemy of this.enemies) {
-        if (Math.hypot(enemy.x - x, enemy.z - z) <= steamRadius) damageEnemy(enemy, steamDamage);
+        if (Math.hypot(enemy.x - x, enemy.z - z) > steamRadius) continue;
+        damageEnemy(enemy, steamDamage);
+        targets.push(enemy);
       }
     }
 
@@ -662,7 +665,7 @@ export class Ward {
       enemy.frozenFor = Math.max(0, (enemy.frozenFor ?? 0) - dt);
       if (enemy.health <= 0) {
         this.banished += 1;
-        events.push({ type: 'banished', x: enemy.x, z: enemy.z });
+        events.push({ type: 'banished', enemy, x: enemy.x, z: enemy.z });
         return false;
       }
 

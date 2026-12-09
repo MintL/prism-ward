@@ -138,10 +138,21 @@ test('Steam triggers at the cloud edge and hits only constructs inside it', () =
   assert.deepEqual(ward.enemies.map(enemy => enemy.health < 500), [true, false, false]);
   const firstHit = ward.enemies[0].health;
   ward.enemies[1].x = tile.x - steamRadius + .01;
-  assert.deepEqual(ward.update(0).map(event => event.type), ['steam']);
+  const [burst] = ward.update(0);
+  assert.equal(burst.type, 'steam');
+  assert.deepEqual(burst.targets, ward.enemies.slice(0, 2));
   assert.ok(ward.enemies[0].health < firstHit);
   assert.deepEqual(ward.update(0), []);
   assert.deepEqual(ward.enemies.map(enemy => enemy.health < 500), [true, true, false]);
+
+  const last = ward.enemies[2];
+  last.health = 1;
+  last.x = tile.x;
+  const [finalBurst, death] = ward.update(0);
+  assert.ok(finalBurst.targets.includes(last));
+  assert.equal(death.type, 'banished');
+  assert.equal(death.enemy, last);
+  assert.ok(!ward.enemies.includes(last));
 });
 
 test('Fracture breaks armor at the circle edge even outside the beam segments', () => {

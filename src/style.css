@@ -162,6 +162,7 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
 #draft-options:has(.reward-summary){grid-template-columns:1fr 1fr}
 .reward-summary{grid-column:1/-1;margin-bottom:8px}
 #draft:has(.reward-summary){max-width:380px}
+#draft:has(.reward-summary) #draft-stage{display:none}
 .reward-dps{display:flex;align-items:center;justify-content:space-between;margin:12px 0 6px;padding-block:10px;border-block:1px solid var(--line)}
 #draft-options .reward-dps span{font-size:19px;font-variant-numeric:tabular-nums;color:inherit}
 .reward-dps strong{color:var(--accent)}

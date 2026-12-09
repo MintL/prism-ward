@@ -77,6 +77,7 @@ const phase = document.querySelector('#phase');
 const status = document.querySelector('#status');
 const ui = { selected: -1, hovered: -1, crossing: null };
 let mouseAiming = false;
+const lockedHint = 'Crystals are locked. Restart the wave to adjust them.';
 const readyHint = window.matchMedia('(pointer: coarse)').matches
   ? 'Select a crystal, then drag across the yard to aim.'
   : 'Click a crystal, move the mouse to aim, then click to lock.';
@@ -334,11 +335,12 @@ function updateBeamStatus(crystal) {
 function inspectCrystal(crystal) {
   beamStatusLabel = null;
   if (!crystal) {
-    details.textContent = 'Select a crystal in the inventory or on a pedestal.';
+    details.textContent = ward.canEditCrystals ? 'Select a crystal in the inventory or on a pedestal.' : lockedHint;
     return;
   }
   let hint = beamEffects[crystal.element];
-  if (crystal.site !== null) hint = mouseAiming ? 'Aiming · Move the mouse, then click to lock.' : readyHint;
+  if (!ward.canEditCrystals) hint = lockedHint;
+  else if (crystal.site !== null) hint = mouseAiming ? 'Aiming · Move the mouse, then click to lock.' : readyHint;
   details.innerHTML = `
     <div class="crystal-identity">${gem(specimenFor(crystal.element))}<strong>${elements[crystal.element]} #${crystal.id}</strong>${crystal.site === null ? '' : '<small data-beam-status></small>'}</div>
     ${crystal.cut ? `<p>${crystal.cut.name}</p>` : ''}
@@ -352,7 +354,7 @@ function updateControls() {
   wave.disabled = reset.disabled = lighting.disabled = !board;
   siteButtons.forEach((button, index) => {
     const tower = ward.towers.get(index);
-    button.disabled = !board;
+    button.disabled = !board || (!ward.canEditCrystals && !tower);
     button.setAttribute('aria-pressed', String(ui.selected === index));
     const description = tower ? `${crystalLabel(tower.crystal)}, ${tower.crystal.damage} damage/s, bearing ${Math.round(tower.facing * 90)}°` : 'Empty pedestal';
     button.setAttribute('aria-label', `${sites[index].name}, ${description}`);
@@ -360,12 +362,12 @@ function updateControls() {
   const selected = ward.towers.get(ui.selected);
   inspectCrystal(armed ?? selected?.crystal);
   updateCrossingControls();
-  rotate.disabled = !selected;
-  lift.disabled = !selected || !ward.inventory.includes(null);
+  rotate.disabled = !ward.canEditCrystals || !selected;
+  lift.disabled = !ward.canEditCrystals || !selected || !ward.inventory.includes(null);
   buildButtons.forEach((button, index) => {
     const crystal = ward.inventory[index];
     button.classList.toggle('empty-slot', !crystal);
-    button.disabled = !board || !crystal;
+    button.disabled = !board || !ward.canEditCrystals || !crystal;
     button.setAttribute('aria-pressed', String(Boolean(crystal && armed === crystal)));
     if (!crystal) {
       button.replaceChildren();
@@ -393,7 +395,7 @@ function place(index, crystal) {
 function closeSite(restoreFocus = false) {
   mouseAiming = false;
   armed = null;
-  status.textContent = readyHint;
+  status.textContent = ward.canEditCrystals ? readyHint : lockedHint;
   const button = crossingButtons.get(ui.crossing) ?? siteButtons[ui.selected];
   ui.selected = -1;
   ui.crossing = null;
@@ -402,6 +404,14 @@ function closeSite(restoreFocus = false) {
 }
 
 function selectSite(index, focusAction = false) {
+  if (!ward.canEditCrystals) {
+    if (!ward.towers.has(index) || ui.selected === index) return closeSite(focusAction);
+    ui.selected = index;
+    ui.crossing = null;
+    status.textContent = lockedHint;
+    updateControls();
+    return;
+  }
   if (index >= 0 && armed && !ward.towers.has(index)) {
     place(index, armed);
     return;
@@ -423,7 +433,7 @@ function selectSite(index, focusAction = false) {
 }
 
 function turn(index) {
-  if (!ward.towers.has(index)) return;
+  if (!ward.canEditCrystals || !ward.towers.has(index)) return;
   ward.rotate(index);
   const facing = ward.towers.get(index).facing;
   status.textContent = `${sites[index].name} now faces ${Math.round(facing * 90)}°.`;
@@ -468,6 +478,7 @@ if (board) {
     updateCrossingControls();
   }
   arena.addEventListener('pointerdown', event => {
+    if (!ward.canEditCrystals) return;
     aimedClick = false;
     if (event.pointerType === 'mouse') {
       if (mouseAiming && event.button === 0 && isPlayfield(event.target)) event.stopImmediatePropagation();
@@ -501,6 +512,7 @@ if (board) {
     closeSite();
   });
   arena.addEventListener('click', event => {
+    if (!ward.canEditCrystals) return;
     if (event.pointerType === 'mouse' && event.detail && isPlayfield(event.target)) {
       if (mouseAiming) {
         steer(event);
@@ -579,8 +591,14 @@ if (board) {
   wave.addEventListener('click', () => {
     if (ward.phase === 'lost') return retryWave();
     if (ward.phase === 'won') return restartLevel();
-    if (ward.phase === 'ready') waveStart = ward.snapshot();
+    const starting = ward.phase === 'ready';
+    if (starting) waveStart = ward.snapshot();
     ward.toggleWave();
+    if (starting) {
+      aimPointer = null;
+      aimedClick = false;
+      closeSite();
+    }
     status.textContent = ward.phase === 'paused' ? 'Wave paused.' : 'The constructs are approaching the core.';
     updateScore();
   });
@@ -617,9 +635,9 @@ if (board) {
     board.setNightLighting(session.night === true);
     lighting.setAttribute('aria-pressed', String(session.night === true));
     ui.selected = Number.isInteger(session.selected) && sites[session.selected] ? session.selected : -1;
-    armed = ward.crystals.find(crystal => crystal.id === session.armed) ?? null;
+    armed = ward.canEditCrystals ? ward.crystals.find(crystal => crystal.id === session.armed) ?? null : null;
     ui.crossing = ward.crossings.has(session.crossing) ? session.crossing : null;
-    status.textContent = session.status ?? readyHint;
+    status.textContent = ward.canEditCrystals ? session.status ?? readyHint : lockedHint;
     [...tree.querySelectorAll('[role="tab"]')].find(tab => tab.dataset.path === session.researchTab)?.click();
   }
   if (ward.phase === 'draft') showDraft(session?.draftStep);

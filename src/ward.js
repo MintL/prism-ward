@@ -328,7 +328,7 @@ export class Ward {
       } else {
         const validFacing = level.freeAim ? Number.isFinite(position) && position >= 0 && position < 4 : integer(position, 0, 3);
         requireValid(integer(site, 0, level.sites.length - 1) && !ward.towers.has(site) && validFacing);
-        ward.aim(site, position, crystal);
+        ward.#aim(site, position, crystal);
       }
     }
     const previousScale = data.enemyHealthScale ?? 1;
@@ -438,22 +438,28 @@ export class Ward {
   spawned = 0;
   spawnIn = 0;
 
+  get canEditCrystals() {
+    return !this.level.freeAim || this.phase === 'ready' || this.openingPicks > 0;
+  }
+
   build(index, crystalId) {
+    if (!this.canEditCrystals) return false;
     const crystal = this.crystals.find(item => item.id === crystalId);
     if (!this.level.sites[index] || !crystal || this.towers.has(index)) return false;
     if (crystal.site !== null) this.towers.delete(crystal.site);
     else this.inventory[this.inventory.indexOf(crystal)] = null;
     crystal.site = index;
-    this.aim(index, this.level.sites[index].facing, crystal);
+    this.#aim(index, this.level.sites[index].facing, crystal);
     return true;
   }
 
-  aim(index, facing, crystal) {
+  #aim(index, facing, crystal) {
     this.towers.set(index, { ...makeTower(index, facing, crystal.element, this.level), crystal });
     this.updateCrossings();
   }
 
   pointAt(index, x, z) {
+    if (!this.canEditCrystals) return;
     const tower = this.towers.get(index);
     if (!tower?.ray) return;
     const dx = x - tower.ray.x, dz = z - tower.ray.z;
@@ -464,11 +470,13 @@ export class Ward {
   }
 
   rotate(index) {
+    if (!this.canEditCrystals) return;
     const tower = this.towers.get(index);
-    if (tower) this.aim(index, (tower.facing + 1) % directions.length, tower.crystal);
+    if (tower) this.#aim(index, (tower.facing + 1) % directions.length, tower.crystal);
   }
 
   remove(index) {
+    if (!this.canEditCrystals) return false;
     const tower = this.towers.get(index);
     const slot = this.inventory.indexOf(null);
     if (!tower || slot < 0) return false;

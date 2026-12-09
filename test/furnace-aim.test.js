@@ -32,7 +32,23 @@ test('free aim clips at the yard boundary and rejects parallel or backwards inte
   }
 });
 
-test('sweeping Fire onto a stationary enemy bursts once, including across a save', () => {
+test('running and paused waves lock the layout, including after reload', () => {
+  const ward = setup();
+  const before = ward.snapshot().crystals;
+  for (const phase of ['running', 'paused']) {
+    ward.toggleWave();
+    for (const game of [ward, Ward.restore(ward.snapshot(), level)]) {
+      assert.equal(game.phase, phase);
+      game.pointAt(5, 0, 0);
+      game.rotate(1);
+      assert.equal(game.build(3, 1), false);
+      assert.equal(game.remove(5), false);
+      assert.deepEqual(game.snapshot().crystals, before);
+    }
+  }
+});
+
+test('entering Steam bursts once until the enemy leaves, including across a save', () => {
   const ward = setup();
   const water = ward.towers.get(1).ray;
   ward.toggleWave();
@@ -42,14 +58,14 @@ test('sweeping Fire onto a stationary enemy bursts once, including across a save
   Object.assign(enemy, { x: -3, z: -2, health: 500 });
   ward.enemies = [enemy];
   assert.equal(ward.update(0).length, 0);
-  ward.pointAt(5, enemy.x, enemy.z);
+  Object.assign(enemy, { x: -2.5, z: -3.5 });
   assert.deepEqual(ward.update(0).map(e => e.type), ['steam']);
   assert.equal(ward.towers.get(1).ray, water);
   const resumed = Ward.restore(JSON.parse(JSON.stringify(ward.snapshot())), level);
   assert.equal(resumed.update(0).length, 0);
-  resumed.pointAt(5, -6, 6);
+  resumed.enemies[0].x = -6;
   resumed.update(0);
-  resumed.pointAt(5, enemy.x, enemy.z);
+  resumed.enemies[0].x = enemy.x;
   assert.equal(resumed.update(0)[0].type, 'steam');
 });
 

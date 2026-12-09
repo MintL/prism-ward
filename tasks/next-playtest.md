@@ -11,7 +11,7 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 
 ## Decisions
 
-- Implement limited range and more placement choices first. Keep click-to-steer and lock for this playtest. Pre-wave aiming and automatic tracking are separate design questions.
+- Implement limited range and more placement choices first. Aim while Ready. Starting a wave locks all crystal edits, including while paused. Keep inspection and panning available. Restart wave returns to Ready with the setup intact.
 - Initially tested 4.5 tiles from the center of the pedestal in every direction. Clip at the yard boundary, taper the visible tip and use the same endpoint for beam contact and crossings.
 - Add an intake ledge, east bridge socket, bridge overlook and near gallery socket. Append them after the original five so existing saves keep their pedestal assignments.
 - Start Fire on the intake ledge and Water on the upper gallery with Steam on the road. Ice and Earth remain available to try a second defense.
@@ -58,3 +58,4 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - Added a continuous simmer across the Steam blast circle. Checked two frames of the opening wave at 390 × 844 in Chromium. The wisps change shape and position while the grate, beams and outer ring remain visible. All 33 tests and the build passed.
 - Removed Steam’s grate and rings. Verified entry at the cloud edge, repeated entries, damage boundaries, and mobile inspection. All 33 tests and the build passed. On December 9, 2026, Fire and Water with Fire upgrades alone won all 20 seeded runs, averaging 1.9 core energy left. Check whether Steam leaves enough work for downstream defenses.
 - Added a yellow armor bar above golem health. Checked full, half and depleted armor alongside an ordinary heavy in a staged wave-two save at 390 × 844 and 1100 × 740 in Chromium. All 33 tests and the build passed.
+- Verified the furnace wave lock in Chromium on December 10, 2026. Starting while aiming ended steering. Mouse movement, right-click and R left the setup unchanged during play and pause. After reload, Restart wave preserved the setup and enabled rotation again. The route, Steam cloud and crystal inspector remained readable. All 37 tests and the production build passed.

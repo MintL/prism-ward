@@ -191,18 +191,18 @@ test('Steam drains health in small steps and preserves the timer through a save'
   ward.enemies = [enemy];
   Object.assign(enemy, { x: tile.x + 1, z: tile.z, health: 50, frozenFor: 3 });
   ward.update(.04);
-  assert.equal(enemy.health, 43.75);
+  assert.equal(enemy.health, 43.625);
   const resumed = Ward.restore(JSON.parse(JSON.stringify(ward.snapshot())), level);
   const [target] = resumed.enemies;
   assert.deepEqual(resumed.update(.63), []);
-  assert.equal(target.health, 43.75);
+  assert.equal(target.health, 43.625);
   assert.deepEqual(resumed.update(.01), []);
-  assert.equal(target.health, 37.5);
+  assert.equal(target.health, 37.25);
   resumed.update(1.36);
-  assert.equal(target.health, 25);
+  assert.equal(target.health, 24.5);
   target.x += 1;
   resumed.update(1.36);
-  assert.equal(target.health, 25);
+  assert.equal(target.health, 24.5);
 });
 
 test('the opening steam clears wave one, then needs an upgrade or a third beam', t => {
@@ -229,5 +229,20 @@ test('the opening steam clears wave one, then needs an upgrade or a third beam',
     }
     play(next);
     assert.equal(next.core, choice === 'unused' ? 0 : 5);
+  }
+});
+
+test('Steam follows both permanent beam values through upgrades, cuts and reloads', () => {
+  for (const [id, cut, total] of [[1, 'kiln', 34.5], [2, 'pressure', 46.5]]) {
+    const ward = setup();
+    const damage = game => [...game.crossings.values()][0].steamDamage * 4;
+    assert.equal(damage(ward), 25.5);
+    ward.dealDraft();
+    assert.ok(ward.chooseReward('upgrade', id));
+    assert.equal(damage(ward), 34.5);
+    ward.dealDraft();
+    assert.ok(ward.chooseReward('sharpen', id, cut));
+    assert.equal(damage(ward), total);
+    assert.equal(damage(Ward.restore(ward.snapshot(), level)), total);
   }
 });

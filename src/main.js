@@ -3,7 +3,7 @@ import { renderResearch } from './research.js';
 import { gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
-import { Ward, coreCapacity, cuts, elements, inventorySize, reactionNames, reactionRoles, waveCount } from './ward.js';
+import { Ward, coreCapacity, cuts, elements, inventorySize, reactionNames, reactionRoles, steamMultiplier, waveCount } from './ward.js';
 
 import level from './furnace-level.json';
 const { sites } = level;
@@ -208,7 +208,7 @@ function showDraft(step = null) {
       button.style.setProperty('--gem', 'var(--accent)');
       const descriptions = {
         veiled: 'Receive a random Fire or Water crystal with one damage upgrade.',
-        upgrade: `+${card.bonus} beam DPS. Fire or Water also adds ${card.steamBonus} damage per steam pulse.`,
+        upgrade: `+${card.bonus} beam DPS. Fire or Water adds ${card.bonus * steamMultiplier} damage over four steam hits.`,
         sharpen: 'Choose one of two cuts for an unsharpened crystal.',
       };
       button.innerHTML = `${icon(card.id === 'veiled' ? 'prism' : 'upgrade')}<strong>${card.name}</strong><small>${descriptions[card.id]}</small>`;
@@ -256,7 +256,7 @@ const siteButtons = sites.map((_, index) => {
 const crossingInfo = document.querySelector('#crossing-info');
 const crossingButtons = new Map();
 const crossingDetails = {
-  steam: ['Fire × Water', ({ steamDamage }) => `Steam deals ${steamDamage} damage per pulse. Four hits deal ${4 * steamDamage} damage before armor.`],
+  steam: ['Fire × Water', ({ steamDamage }) => `Four steam hits deal ${4 * steamDamage} damage before armor (${steamMultiplier}× combined beam DPS).`],
   shock: ['Fire × Ice', 'An enemy entering the crossing takes a burst of damage that bypasses armor.'],
   freeze: ['Water × Ice', 'Water soaks an enemy as it enters, and Ice briefly freezes it in place.'],
   magma: ['Fire × Earth', 'An enemy entering the crossing leaves a molten pool. It keeps burning enemies briefly after a beam turns away.'],

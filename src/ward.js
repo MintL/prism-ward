@@ -22,7 +22,7 @@ export const elements = { fire: 'Fire', water: 'Water', ice: 'Ice', earth: 'Eart
 // can't clear the wave or one tower can clear it on its own.
 const fireDamage = 10;
 // At one tile per second a full crossing lasts 2.7 seconds.
-const steamDamage = 6.25;
+export const steamMultiplier = 1.5;
 const steamInterval = .68;
 export const steamRadius = 1.35;
 export const reactionRadius = .65;
@@ -76,7 +76,7 @@ function damageEnemy(enemy, amount) {
   enemy.health -= amount * (1 - .5 * (enemy.armor ?? 0) / golemArmor);
 }
 const veiled = { id: 'veiled', name: 'Veiled crystal' };
-const upgrade = { id: 'upgrade', name: 'Upgrade a crystal', bonus: 6, steamBonus: 3 };
+const upgrade = { id: 'upgrade', name: 'Upgrade a crystal', bonus: 6 };
 const sharpen = { id: 'sharpen', name: 'Sharpen a crystal' };
 export const cuts = {
   fire: [
@@ -244,8 +244,8 @@ function resolveCrossings(towers, freeAim, previewTower) {
       if (!freeAim && previewTower && tower !== previewTower) continue;
       for (const tile of reactionsBetween(tower, other)) {
         if (tile.reaction === 'steam') {
-          const upgrades = (tower.crystal?.upgrades ?? 0) + (other.crystal?.upgrades ?? 0);
-          tile.steamDamage = steamDamage + upgrades * upgrade.steamBonus;
+          // Crystal damage includes permanent cuts and upgrades. Kiln heat is per enemy.
+          tile.steamDamage = (tower.crystal.damage + other.crystal.damage) * steamMultiplier / 4;
         }
         candidates.push(identifyCrossing(tile, site, otherSite));
       }
@@ -410,13 +410,13 @@ export class Ward {
       if (card === upgrade) {
         target.damage += card.bonus;
         target.upgrades++;
-        this.updateCrossings();
       } else {
         const cut = cuts[target.element]?.find(option => option.id === cutId);
         if (target.cut || !cut) return false;
         target.cut = cut;
         target.damage += cut.bonus ?? 0;
       }
+      this.updateCrossings();
     }
     if (this.openingPicks) this.openingPicks--;
     else this.waveIndex++;
@@ -497,6 +497,8 @@ export class Ward {
 
   previewCrossings(index, facing, element, movingFrom = null) {
     const proposed = makeTower(index, facing, element, this.level);
+    const source = this.towers.get(movingFrom ?? index)?.crystal;
+    proposed.crystal = source?.element === element ? source : pickups.find(card => card.crystal === element);
     const preview = new Map();
     for (const [site, tower] of this.towers) {
       if (site === index || site === movingFrom) continue;

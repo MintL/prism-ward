@@ -12,13 +12,13 @@ Open on the intake road and its first bend. On phones, frame the intake arch and
 
 ## Furnace reactions
 
-Opening light constructs have 19–22 HP and heavies have 23–25 HP. Base beam damage per second is 10 for Fire, 7 for Water, 5 for Ice and 8 for Earth. Each damage upgrade adds 6 DPS and boosts Steam by 3 damage per pulse if the upgraded crystal powers it. The opening steam cloud clears Wave 1 on its own. Wave 2 requires an upgrade or another crystal. Its introductory golems have half base HP because full armor halves damage.
+Opening light constructs have 19–22 HP and heavies have 23–25 HP. Base beam damage per second is 10 for Fire, 7 for Water, 5 for Ice and 8 for Earth. Each damage upgrade adds 6 DPS. Four Steam pulses deal 1.5 times the combined permanent DPS of the two contributing crystals, including Pressure and excluding temporary Kiln heat. The starting pair deals 25.5 damage, increasing to 34.5 with one damage upgrade and 43.5 with two. The opening steam cloud clears Wave 1 on its own. Wave 2 requires an upgrade or another crystal. Its introductory golems have half base HP because full armor halves damage.
 
 Only Fire, Water, Ice and Earth are in play. The post-wave rewards and research preview use these four elements. Each role has two recipes with different placement incentives. Select a meeting point to inspect its role and effect.
 
 | Role | Crystals | Reaction | What to build for |
 | --- | --- | --- | --- |
-| Crowd damage | Fire + Water | Steam Burst | Place the cloud across a pack’s route. Each construct takes 6.25 damage on entry and every 0.68 seconds while inside. A full crossing deals 25 damage in four hits before armor. |
+| Crowd damage | Fire + Water | Steam Burst | Place the cloud across a pack’s route. Each construct takes a quarter of the crossing’s damage on entry and every 0.68 seconds while inside. Armor reduces each hit. |
 | Crowd damage | Fire + Earth | Magma | Catch successive arrivals in a molten pool. It burns briefly after the beams separate. |
 | Control | Water + Ice | Flash Freeze | Soak and stop each arrival so another beam has time to hit it. |
 | Control | Water + Earth | Mud | Slow a procession. Each entry deepens the ruts until the reaction breaks or moves. |

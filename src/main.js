@@ -48,6 +48,7 @@ const aim = document.querySelector('#aim');
 const cancelAction = document.querySelector('#cancel-action');
 let moving = false;
 const lighting = document.querySelector('#lighting');
+let nightLighting = false;
 const fullscreen = document.querySelector('#fullscreen');
 fullscreen.hidden = !document.fullscreenEnabled;
 function syncFullscreen() {
@@ -73,6 +74,10 @@ function setDoubleSpeed(active) {
   fastForward.setAttribute('aria-pressed', String(active));
   fastForward.title = active ? 'Return to normal speed (F)' : 'Fast forward 2× (F)';
 }
+const menu = document.querySelector('#game-menu');
+const menuButton = document.querySelector('#open-menu');
+const menuOptions = document.querySelector('#menu-options');
+const confirmation = document.querySelector('#confirm-reset');
 const reset = document.querySelector('#reset');
 const restartWave = document.querySelector('#restart-wave');
 const core = document.querySelector('#core');
@@ -102,8 +107,8 @@ let waveStart = null;
 let ward;
 try {
   const saved = JSON.parse(localStorage.getItem(saveKey));
-  if ([1, 2].includes(saved?.version)) {
-    // Drop unused starter extras from old openings, preserving placed crystals and earned rewards.
+  if ([1, 2, 3].includes(saved?.version)) {
+    // Only legacy openings had spare Ice and Earth. Wave selection can now bring earned crystals back to wave 1.
     if (saved.version === 2 && saved.ward.waveIndex === 0) {
       for (const state of [saved.ward, saved.waveStart]) {
         if (state?.crystals.length !== 4) continue;
@@ -137,8 +142,8 @@ function saveRun() {
   if (!board) return;
   try {
     localStorage.setItem(saveKey, JSON.stringify({
-      version: 2, ward: ward.snapshot(), waveStart, doubleSpeed, view: board.view,
-      night: lighting.getAttribute('aria-pressed') === 'true',
+      version: 3, ward: ward.snapshot(), waveStart, doubleSpeed, view: board.view,
+      night: nightLighting,
       selected: ui.selected, armed: armed?.id, crossing: ui.crossing,
       status: status.textContent, draftStep,
       researchTab: tree.querySelector('[aria-selected="true"]')?.dataset.path,
@@ -391,11 +396,11 @@ function inspectCrystal(crystal) {
     <div class="stats">
       <div title="Damage per second of contact, compared with your strongest crystal">
         <span>Attack</span> <b>${crystal.damage}</b>
-        <meter aria-label="Attack" max="${strongest}" value="${crystal.damage}"></meter>
+        <meter class="hud-meter" aria-label="Attack" max="${strongest}" value="${crystal.damage}"></meter>
       </div>
       <div class="fire-rate" title="The beam deals damage throughout contact">
         <span>Rate of fire</span> <b>Continuous</b>
-        <meter aria-label="Rate of fire" aria-valuetext="Continuous" value="1"></meter>
+        <meter class="hud-meter" aria-label="Rate of fire" aria-valuetext="Continuous" value="1"></meter>
       </div>
     </div>
     ${crystalPortrait(specimenFor(crystal.element))}
@@ -403,7 +408,7 @@ function inspectCrystal(crystal) {
 }
 
 function updateControls() {
-  wave.disabled = reset.disabled = lighting.disabled = !board;
+  wave.disabled = menuButton.disabled = !board;
   siteButtons.forEach((button, index) => {
     const tower = ward.towers.get(index);
     button.disabled = !board || (targeting ? !targeting.eligible.includes(tower?.crystal) : !ward.canEditCrystals && !tower);
@@ -522,7 +527,6 @@ function rightClick(event, index) {
 }
 
 function updateHud() {
-  restartWave.hidden = !waveStart || !['running', 'paused', 'won'].includes(ward.phase);
   core.value = ward.core;
   coreValue.textContent = `${ward.core}/${coreCapacity}`;
   waveNumber.textContent = `Wave ${ward.waveIndex + 1} of ${waveCount}`;
@@ -686,7 +690,7 @@ if (board) {
     };
   }
 
-  bindCameraInput(arena, board, () => {
+  const cancelCameraInput = bindCameraInput(arena, board, () => {
     ui.hovered = -1;
     if (!moving && !armed) closeSite();
   }, beginCrystalDrag);
@@ -748,24 +752,67 @@ if (board) {
     updateControls();
   };
 
-  lighting.addEventListener('click', () => {
-    const night = lighting.getAttribute('aria-pressed') !== 'true';
+  function setLighting(night) {
     board.setNightLighting(night);
-    lighting.setAttribute('aria-pressed', String(night));
+    nightLighting = night;
+    lighting.querySelector('i').innerHTML = icon(night ? 'sun' : 'moon');
+    lighting.querySelector('span').textContent = night ? 'Day lighting' : 'Night lighting';
+  }
+  lighting.onclick = () => setLighting(!nightLighting);
+
+  const waveChoices = document.querySelector('#wave-choices');
+  for (let index = 0; index < waveCount; index++) {
+    const button = document.createElement('button');
+    button.className = 'hud-button';
+    button.textContent = index + 1;
+    button.setAttribute('aria-label', `Wave ${index + 1}`);
+    button.onclick = () => prepareWave(index);
+    waveChoices.append(button);
+  }
+
+  function showMenu() {
+    if (mouseAiming || aimPointer !== null) cancelAim();
+    cancelCameraInput();
+    menuOptions.hidden = false;
+    confirmation.hidden = true;
+    restartWave.disabled = waveStart?.waveIndex !== ward.waveIndex;
+    Array.from(waveChoices.children).forEach((button, index) => {
+      button.setAttribute('aria-current', String(index === ward.waveIndex));
+    });
+    menu.showModal();
+  }
+  menuButton.onclick = showMenu;
+  document.querySelector('#return-game').onclick = () => menu.close();
+  document.querySelector('#close-menu').onclick = () => menu.close();
+  const keepGame = document.querySelector('#keep-game');
+  reset.onclick = () => {
+    menuOptions.hidden = true;
+    confirmation.hidden = false;
+    keepGame.focus();
+  };
+  keepGame.onclick = () => {
+    confirmation.hidden = true;
+    menuOptions.hidden = false;
+    reset.focus();
+  };
+  menu.addEventListener('cancel', event => {
+    if (confirmation.hidden) return;
+    event.preventDefault();
+    keepGame.click();
   });
+
   window.addEventListener('keydown', (event) => {
-    if (tree.open || draft.open) return;
-    if (targeting) {
-      if (event.key === 'Escape') cancelPick.click();
-      return;
-    }
-    if (event.key === 'Escape' && (ui.selected >= 0 || armed || ui.crossing)) {
+    if (event.key === 'Escape' && event.repeat) return event.preventDefault();
+    if (tree.open || menu.open) return;
+    if (event.key === 'Escape') {
+      if (draft.open && choices.querySelector('.draft-back')) return;
       event.preventDefault();
+      if (targeting) return cancelPick.click();
       if (mouseAiming || aimPointer !== null) return cancelAim();
       if (moving) return cancelAction.click();
-      if (armed) return;
-      closeSite(true);
+      return showMenu();
     }
+    if (targeting || draft.open) return;
     if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key.toLowerCase() === 'f') fastForward.click();
     if (event.key.toLowerCase() === 'r') turn(ui.selected);
@@ -775,7 +822,7 @@ if (board) {
 
   wave.addEventListener('click', () => {
     if (targeting) return showDraft();
-    if (ward.phase === 'lost') return retryWave();
+    if (ward.phase === 'lost') return prepareWave(ward.waveIndex);
     if (ward.phase === 'won') return restartLevel();
     const starting = ward.phase === 'ready';
     if (starting) waveStart = ward.snapshot();
@@ -788,39 +835,40 @@ if (board) {
     status.textContent = ward.phase === 'paused' ? 'Wave paused.' : 'The constructs are approaching the core.';
     updateHud();
   });
-  function retryWave() {
-    if (!waveStart) return;
-    const crystals = ward.snapshot().crystals;
-    ward = Ward.restore({ ...waveStart, crystals }, level);
+  function returnToBoard() {
+    menu.close();
+    draft.close();
+    draftStep = null;
+    if (targeting) setTargeting(null);
     waveStart = null;
-    closeSite();
     ui.hovered = -1;
+    closeSite();
     updateHud();
-    status.textContent = 'Wave reset. Adjust your crystals, then start the wave.';
     wave.focus({ preventScroll: true });
   }
-  restartWave.addEventListener('click', retryWave);
+  function prepareWave(index) {
+    const checkpoint = waveStart?.waveIndex === ward.waveIndex ? waveStart : null;
+    const pending = armed?.id;
+    ward = ward.prepareWave(index, checkpoint);
+    returnToBoard();
+    if (pending) {
+      armed = ward.crystals.find(crystal => crystal.id === pending);
+      updateControls();
+      arena.focus({ preventScroll: true });
+    }
+  }
+  restartWave.onclick = () => prepareWave(ward.waveIndex);
   function restartLevel() {
     setDoubleSpeed(false);
-    waveStart = null;
-    closeSite();
     ward = freshWard();
     board.showIntake();
-    ui.hovered = -1;
-    status.textContent = readyHint;
-    updateControls();
-    updateHud();
+    returnToBoard();
   }
-  reset.addEventListener('click', () => {
-    if (!window.confirm('Start a new game at wave 1? Your progress and upgrades will be lost. You’ll start with Fire and Water.')) return;
-    restartLevel();
-    wave.focus({ preventScroll: true });
-  });
+  document.querySelector('#start-over').onclick = restartLevel;
   if (session) {
     setDoubleSpeed(session.doubleSpeed === true);
     board.restoreView(session.view);
-    board.setNightLighting(session.night === true);
-    lighting.setAttribute('aria-pressed', String(session.night === true));
+    setLighting(session.night === true);
     ui.selected = Number.isInteger(session.selected) && sites[session.selected] ? session.selected : -1;
     armed = ward.canEditCrystals && ward.towers.size < sites.length ? ward.crystals.find(crystal => crystal.site === null && crystal.id === session.armed) ?? null : null;
     ui.crossing = ward.crossings.has(session.crossing) ? session.crossing : null;
@@ -847,6 +895,11 @@ if (board) {
     const frameSeconds = (now - previous) / 1000;
     const dt = Math.min(frameSeconds, 0.06);
     previous = now;
+    if (menu.open) {
+      board.draw(ward, ui, [], 0, elapsed);
+      requestAnimationFrame(frame);
+      return;
+    }
     let gameTime = dt;
     const { phase: previousPhase, core: previousCore } = ward;
     const steering = (mouseAiming || aimPointer !== null) && ward.towers.has(ui.selected);

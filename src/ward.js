@@ -581,6 +581,18 @@ export class Ward {
     return this.phase === 'running' ? this.towers.get(site)?.contactReach ?? 0 : 0;
   }
 
+  // Retry from the checkpoint, or carry the current build into a different wave.
+  prepareWave(waveIndex, checkpoint) {
+    const state = this.snapshot();
+    if (checkpoint?.waveIndex === waveIndex) {
+      return Ward.restore({ ...checkpoint, crystals: state.crystals }, this.level);
+    }
+    return Ward.restore({
+      ...state, waveIndex, phase: 'ready', core: checkpoint?.core ?? this.core,
+      offer: [], openingPicks: 0, enemies: [], spawned: 0, banished: 0, spawnIn: 0, magma: [], mud: [],
+    }, this.level);
+  }
+
   toggleWave() {
     if (this.phase === 'running') {
       this.phase = 'paused';

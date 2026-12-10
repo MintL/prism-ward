@@ -19,22 +19,22 @@
 </head><body>
 <div id="loading-screen" role="status">Loading Prism Ward…</div>
 <main class="game">
-  <header class="resources" aria-label="Ward status">
+  <header class="hud-panel resources" aria-label="Ward status">
     <i data-icon="heart"></i>
-    <meter id="core" aria-label="Core health"></meter>
+    <meter class="hud-meter" id="core" aria-label="Core health"></meter>
     <b id="core-value" aria-hidden="true"></b>
   </header>
   <section class="wave-hud" aria-label="Current wave">
-    <div class="wave-info">
-      <strong id="wave-number"></strong>
+    <div class="hud-panel wave-info">
+      <strong id="wave-number" class="hud-title"></strong>
       <div class="wave-enemies" aria-label="Enemies in this wave">
         <span data-kind="clay" title="Normal"><i data-icon="clay" role="img" aria-label="Normal"></i><b></b></span>
         <span data-kind="golem" title="Armored"><i data-icon="golem" role="img" aria-label="Armored"></i><b></b></span>
         <span data-kind="runner" title="Fast"><i data-icon="runner" role="img" aria-label="Fast"></i><b></b></span>
       </div>
     </div>
-    <button id="wave" class="wave-action"><i data-icon="play"></i><span>Start wave</span></button>
-    <button id="fast-forward" class="wave-action" type="button" aria-label="Fast forward 2×" aria-keyshortcuts="F" aria-pressed="false" title="Fast forward 2× (F)">
+    <button id="wave" class="hud-button hud-primary"><i data-icon="play"></i><span>Start wave</span></button>
+    <button id="fast-forward" class="hud-button hud-icon" type="button" aria-label="Fast forward 2×" aria-keyshortcuts="F" aria-pressed="false" title="Fast forward 2× (F)">
       <i data-icon="fastForward"></i>
     </button>
   </section>
@@ -42,35 +42,60 @@
     <div id="viewport"></div><div id="site-hotspots"></div>
     <div id="pack-reticle" hidden aria-hidden="true"></div>
     <div class="board-controls">
-      <div class="view-controls"><button id="restart-wave" type="button" hidden>Restart wave</button><button id="fullscreen" title="Enter fullscreen" aria-label="Enter fullscreen" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button><button id="lighting" title="Night lighting" aria-pressed="false" data-icon="moon"></button><button id="reset" type="button" title="Restart at wave 1 with fresh crystals">New game</button></div>
+      <div class="view-controls">
+        <button id="fullscreen" class="hud-button hud-icon" title="Enter fullscreen" data-icon="fullscreen" aria-pressed="false" hidden></button>
+        <button id="open-menu" class="hud-button hud-icon" type="button" title="Game menu (Esc)" aria-haspopup="dialog" aria-controls="game-menu" aria-keyshortcuts="Escape" data-icon="menu"></button>
+      </div>
     </div>
     <p id="board-error" hidden>WebGL 2 is required to display the board.</p>
   </section>
-  <footer id="shelf">
+  <footer id="shelf" class="hud-panel">
     <aside id="crossing-info" aria-live="polite" hidden>
       <h2></h2><strong></strong><p></p>
     </aside>
-    <div id="reward-picker" hidden><span role="status"></span><button type="button">Cancel</button></div>
+    <div id="reward-picker" hidden><span role="status"></span><button type="button" class="hud-button">Cancel</button></div>
     <div id="build-options" aria-label="Unplaced crystals"></div>
     <div id="crystal-details" aria-live="polite"></div>
     <div class="actions" hidden>
-      <button id="move"><i data-icon="move"></i>Move</button>
-      <button id="aim"><i data-icon="aim"></i>Aim</button>
-      <button id="cancel-action"><i data-icon="close"></i>Cancel</button>
+      <button id="move" class="hud-button"><i data-icon="move"></i>Move</button>
+      <button id="aim" class="hud-button"><i data-icon="aim"></i>Aim</button>
+      <button id="cancel-action" class="hud-button"><i data-icon="close"></i>Cancel</button>
     </div>
     <p id="status" role="status"></p>
   </footer>
 </main>
-<dialog id="draft" aria-labelledby="draft-title">
+<dialog class="hud-panel" id="game-menu" aria-labelledby="menu-title">
+  <header>
+    <h2 id="menu-title" class="hud-title">Game menu</h2>
+    <button id="close-menu" class="hud-button hud-icon" title="Close menu" data-icon="close"></button>
+  </header>
+  <div id="menu-options">
+    <button id="return-game" class="hud-button hud-primary" autofocus><i data-icon="play"></i>Return to game</button>
+    <button id="restart-wave" class="hud-button"><i data-icon="reset"></i>Restart wave</button>
+    <button id="lighting" class="hud-button"><i data-icon="moon"></i><span>Night lighting</span></button>
+    <section aria-labelledby="select-wave">
+      <h3 id="select-wave" class="hud-title">Select wave</h3>
+      <div id="wave-choices"></div>
+      <p>Keep your crystals and upgrades.</p>
+    </section>
+    <button id="reset" class="hud-button"><i data-icon="prism"></i>New game</button>
+  </div>
+  <div id="confirm-reset" hidden>
+    <p>Start over at wave 1 with Fire and Water? Your current progress and upgrades will be lost.</p>
+    <button id="start-over" class="hud-button hud-primary">Start new game</button>
+    <button id="keep-game" class="hud-button">Cancel</button>
+  </div>
+</dialog>
+<dialog class="hud-panel" id="draft" aria-labelledby="draft-title">
   <div class="label" id="draft-stage"></div>
-  <h2 id="draft-title">Choose a crystal</h2>
+  <h2 id="draft-title" class="hud-title">Choose a crystal</h2>
   <div id="draft-options"></div>
 </dialog>
-<dialog id="tree" aria-labelledby="research-title">
+<dialog class="hud-panel" id="tree" aria-labelledby="research-title">
   <div class="tree-heading">
-    <div><div class="label">Knowledge · 0</div><h2 id="research-title">Skill tree</h2></div>
+    <div><div class="label">Knowledge · 0</div><h2 id="research-title" class="hud-title">Skill tree</h2></div>
     <div class="research-state"><i data-icon="lock"></i> Preview</div>
-    <button id="close-tree" title="Close skill tree" data-icon="close" autofocus></button>
+    <button id="close-tree" class="hud-button hud-icon" title="Close skill tree" data-icon="close" autofocus></button>
   </div>
   <div class="research-tabs" role="tablist" aria-label="Research categories">
     <button role="tab" id="energy-tab" data-path="energy" aria-controls="energy-path"><i data-icon="prism"></i>Energy</button>

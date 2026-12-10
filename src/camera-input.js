@@ -82,4 +82,8 @@ export function bindCameraInput(arena, board, closeMenu, beginCrystalDrag) {
     closeMenu();
     board.panBy(...offset);
   });
+
+  return function cancelCameraInput() {
+    for (const pointerId of pointers.keys()) endPointer({ pointerId, type: 'pointercancel' });
+  };
 }

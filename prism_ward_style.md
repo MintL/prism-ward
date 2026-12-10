@@ -51,8 +51,16 @@ Keep the road, beam endpoints and crossings visible. Put persistent information 
 - **Top left.** Pair the rose heart with a horizontal health meter and a tabular value such as `15/15`. Leave out the logo, score, Essence, Skills and visible icon captions. Keep the meter and inspector aligned by sharing `--inspector-width`.
 - **Top center.** Lead with the wave number. A single vertical rule separates it from the Normal, Armored and Fast icons. Show each type’s total for the wave and dim zero counts to 52% opacity. Keep names available on hover and to screen readers.
 - **Wave controls.** Place the primary button and square fast-forward toggle beside the wave panel. Keep the primary button’s width steady as its action changes. Use faceted symbols for play, pause and fast-forward. A dark face means normal speed. A copper face and `aria-pressed="true"` indicate 2× speed. Keep the F shortcut in the tooltip.
-- **Top right.** Group view and reset controls here. Let Restart wave move to a separate row when space runs short.
+- **Top right.** Place Fullscreen and Game menu here. The menu holds Restart wave, day/night lighting, wave selection and New game. Use two columns on short landscape screens.
 - **Inspector.** Lead with the crystal or reaction name. For a crystal, pair its portrait with Attack and Rate of Fire, then give a short effect description and the available actions. For a crossing, show the element pair and explain what happens to an enemy. Hide the idle panel while preserving the camera inset so selecting a crystal keeps the road still.
+
+### Shared HUD components
+
+Use the classes in [the stylesheet](src/style.css) for both the board and its dialogs. Keep sizing and placement in the surrounding layout. Add line symbols to [HUD artwork](src/hud-art.js) and use `data-icon` in the markup.
+
+- Use `hud-panel` for the shared slate surface and `hud-title` for Georgia headings.
+- Use `hud-button` for secondary actions. Add `hud-primary` for the main action or `hud-icon` for a square button with an accessible name. Pressed toggles and the current wave use the copper face through `aria-pressed` and `aria-current`.
+- Use `hud-meter` for life and stats. Set `--fill` to change the value color.
 
 ### Surfaces, type and color
 
@@ -66,7 +74,7 @@ Keep the road, beam endpoints and crossings visible. Put persistent information 
 
 ### Compact layouts
 
-At 960 × 580 px and above, dock the inspector on the left. Its base width is `clamp(282px, 24vw, 334px)`. Scale the health bar, wave group, view controls and inspector together as the viewport grows beyond 1300 × 700 px. Use the smaller of the width and height ratios, capped at 2×. Below 960 px wide or 580 px tall, move the inspector to the bottom, replace the portrait with a small gem and keep actions beside the details. Respect the device’s safe areas.
+At 960 × 580 px and above, dock the inspector on the left. Its base width is `clamp(282px, 24vw, 334px)`. Scale the health bar, wave group, view controls, game menu and inspector together as the viewport grows beyond 1300 × 700 px. Use the smaller of the width and height ratios, capped at 2×. Below 960 px wide or 580 px tall, move the inspector to the bottom, replace the portrait with a small gem and keep actions beside the details. Respect the device’s safe areas.
 
 Below 960 px wide, move the wave group to a second row. At 575 px and below, fit that row between the screen margins. Below 365 px, show only the primary action icon and retain its accessible label.
 

@@ -14,6 +14,10 @@ The playable foundry uses a square-grid S-bend around an open furnace shaft. Fol
 
 Open on the intake road and its first bend. On phones, frame the intake arch and the starting Fire and Water crossing more closely. The game sets the zoom for the screen size. Drag to pan along the route. Resetting the ward returns to the intake. Restart wave restores the core to its wave-start health and returns the current wave to Ready. Keep the latest crystal placements, inventory and headings so the player can revise the defense before starting again. Use an elevated perspective view that shows the walking surface, the depth of the shaft and both ends of each beam. The grid governs road construction and pedestal placement. The following intake, opening draft and quarter-turn guidance records the earlier design for comparison during this playtest.
 
+### Game menu
+
+Press Escape or use the top-right menu button to suspend play. Escape cancels an active aim or move first. Closing the menu returns to the previous speed and pause state. Restart wave restores the wave checkpoint. For playtesting, Select wave loads any furnace wave in Ready with the current defense and wave-start life. Skipping waves grants no rewards. New game asks for confirmation before replacing the run. Lighting can be switched in the menu.
+
 ## Furnace waves
 
 The furnace runs for ten waves. The first three introduce clay constructs and armored golems. Waves 4–10 grow from 24 to 48 enemies in steps of four, with tougher walkers and shorter gaps between packs. Small clay runners appear from wave 4 and become more frequent in wave 7. They move 70% faster than walkers and have 65% of light construct health. They can overtake golems and spend less time in Steam. Aim along a straightaway or slow them to extend contact.

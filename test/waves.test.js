@@ -145,3 +145,39 @@ test('wave preview counts match every enemy spawned, including runners and golem
     }
   }
 });
+
+test('wave selection keeps the defense and restores wave-start life without carrying combat forward', () => {
+  const ward = new Ward();
+  ward.chooseReward('fire');
+  ward.chooseReward('water');
+  ward.build(0, 1);
+  ward.dealDraft();
+  ward.chooseReward('upgrade', 1);
+  ward.core = 12;
+  const checkpoint = ward.snapshot();
+  ward.toggleWave();
+  ward.update(.1);
+  ward.core = 7;
+
+  const last = ward.prepareWave(9, checkpoint);
+  assert.equal(last.phase, 'ready');
+  assert.equal(last.core, 12);
+  assert.equal(last.waveIndex, 9);
+  assert.deepEqual(last.snapshot().crystals, checkpoint.crystals);
+  assert.equal(last.enemies.length, 0);
+  assert.equal(last.spawned, 0);
+  assert.equal(last.banished, 0);
+  assert.equal(last.spawnIn, 0);
+  assert.deepEqual(ward.prepareWave(1, checkpoint).snapshot(), checkpoint);
+
+  const lastCheckpoint = last.snapshot();
+  last.toggleWave();
+  last.update(.1);
+  last.spawned = last.waveSize;
+  last.phase = 'lost';
+  last.core = 0;
+  const first = last.prepareWave(0, lastCheckpoint);
+  assert.equal(first.waveIndex, 0);
+  assert.equal(first.core, 12);
+  assert.deepEqual(Ward.restore(first.snapshot()).snapshot(), first.snapshot());
+});

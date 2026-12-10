@@ -11,6 +11,8 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 
 ## Decisions
 
+- Put wave retries, wave selection, lighting and New game in the Escape menu. Keep the current defense and wave-start life when changing waves. Preserve the previous pause and speed settings when returning to play.
+
 - Show core life as a bar aligned with the desktop inspector. Keep the heart and value without a caption. Leave score, Essence and Skills out.
 
 - Dock the desktop inspector on the left. Compare Attack with the strongest owned crystal. All beams deal continuous damage, so Rate of Fire reads Continuous. Keep the compact bottom panel on phones.
@@ -45,6 +47,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - Does watching a local defense resolve feel rewarding enough to leave the crystals aimed during a pack?
 
 ## Implementation
+
+- [x] Add the top-right menu button and Escape menu. Share the HUD panel, heading, button, icon button and meter components across the board and dialogs. Document their use in the HUD guide.
 
 - [x] Scale the desktop HUD with available width and height up to 2×. Keep the compact layout unchanged.
 
@@ -84,6 +88,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- Checked the menu in Chromium on desktop, phone and short landscape layouts. Verified Escape, aim cancellation, touch selection of wave 10, reload, lighting, frozen combat, manual pause, 2× speed, restart and New game confirmation. Reviewed the road, beam preview and Steam crossing. All 48 tests and the production build passed.
 
 - Checked eight desktop sizes from 960 × 580 to 2560 × 1440 in Chromium. The health bar matched the inspector and the longest wave label cleared both adjacent groups. At 1920 × 1080 the wave controls measured 65 px tall. Checked Fire, aiming, cancellation, Steam Burst, night combat at 2× and the compact 390 × 844 layout. The route and crossing stayed visible.
 

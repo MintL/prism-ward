@@ -14,7 +14,8 @@ const paths = {
   aim: 'M12 4a8 8 0 1 0 .01 0M12 1v6m0 10v6M1 12h6m10 0h6M12 11v2',
   upgrade: 'm5 14 7-7 7 7m-14 5 7-7 7 7',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', close:'m6 6 12 12M18 6 6 18',
-  play:'m8 4 12 8-12 8Z', pause:'M8 5v14M16 5v14',
+  play: 'M5 3 21 12 5 21Z M5 3l6 9-6 9 M11 12h10',
+  pause: 'M4 6 7 3h2v15l-3 3H4Z M15 6l3-3h2v15l-3 3h-2Z',
   lock:'M6 11h12v10H6Z M8 11V8a4 4 0 0 1 8 0v3',
 };
 export function icon(name) {

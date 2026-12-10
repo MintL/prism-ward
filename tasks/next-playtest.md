@@ -46,6 +46,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Implementation
 
+- [x] Draw the wave button’s play and pause symbols with the same angular outlines as the other HUD icons.
+
 - [x] Show the run total beside life and preserve it across saves. Restarting a wave rolls back that wave’s banishments.
 
 - [x] Remove wave status and banished progress from the panel. Keep enemy totals and place a fixed-width button outside the panel. Use a flat copper fill, bold text and a dark inset frame. Show enemy icons and counts with names available on hover or by screen reader.
@@ -74,6 +76,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- Verified both symbols through start, pause and resume in Chromium at 1100 and 320 px. All 47 tests and the production build passed.
 
 - On December 10, 2026, checked the top-left counters in Chromium during aiming, Steam inspection and combat. The route and beams stayed visible. Score advanced on banishment, survived a paused reload and returned to its starting value on wave restart.
 - Verified the caption-free heart and trophy on desktop and phone, including a save with the skill tree previously open. Checked the largest score and long wave labels at 38 widths from 320 to 1440 px. All 47 tests and the production build passed.

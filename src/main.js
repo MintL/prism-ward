@@ -526,7 +526,12 @@ function updateScore() {
     item.classList.toggle('absent', count === 0);
   }
   wave.querySelector('span').textContent = waveActions[ward.phase];
-  wave.querySelector('i').innerHTML = icon(ward.phase === 'running' ? 'pause' : 'play');
+  const symbol = wave.querySelector('i');
+  const actionIcon = ward.phase === 'running' ? 'pause' : 'play';
+  if (symbol.dataset.icon !== actionIcon) {
+    symbol.dataset.icon = actionIcon;
+    symbol.innerHTML = icon(actionIcon);
+  }
 }
 
 try {

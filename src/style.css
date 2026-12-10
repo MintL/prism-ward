@@ -109,7 +109,7 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
   content:"";position:absolute;inset:1px;z-index:-1;clip-path:inherit;background:#513221;
 }
 #wave::after{inset:3px;background:#e4ad76}
-#wave svg{width:15px;fill:currentColor}
+#wave svg{width:20px;height:20px}
 #wave:enabled:hover{filter:none}
 #wave:enabled:hover::after{background:#f0bf8c}
 #wave:enabled:active::after{background:#d6985d}
@@ -249,7 +249,9 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
 @media(max-width:370px){
   #wave-number{font-size:13px}
   .wave-hud #wave{width:98px;padding-inline:3px}
-  .wave-hud #wave i{display:none}
+  .wave-hud #wave{font-size:11px;gap:2px}
+  #wave svg{width:15px;height:15px}
+  #wave:disabled i{display:none}
   .wave-info{padding-inline:4px}
   .wave-enemies{gap:2px;padding-inline:2px 0}
   .wave-enemies span{min-width:33px}

@@ -74,6 +74,16 @@ const phase = document.querySelector('#phase');
 const status = document.querySelector('#status');
 const ui = { selected: -1, hovered: -1, crossing: null };
 let mouseAiming = false;
+let aimPointer = null;
+let snappedPack = null;
+let lastAim = null;
+const reticle = document.querySelector('#pack-reticle');
+const aimSpeed = document.querySelector('#aim-speed');
+const aimingTimeScale = 1 / 3;
+function clearSnap() {
+  snappedPack = lastAim = null;
+  reticle.hidden = true;
+}
 const lockedHint = 'Crystals are locked. Restart the wave to adjust them.';
 const readyHint = window.matchMedia('(pointer: coarse)').matches
   ? 'Select a crystal, then drag across the yard to aim.'
@@ -383,7 +393,7 @@ function inspectCrystal(crystal) {
   }
   let hint = beamEffects[crystal.element];
   if (!ward.canEditCrystals) hint = lockedHint;
-  else if (crystal.site !== null) hint = mouseAiming ? 'Aiming · Move the mouse, then click to lock.' : readyHint;
+  else if (crystal.site !== null) hint = mouseAiming ? 'Aiming · Point near a pack to snap. Click to lock.' : readyHint;
   details.innerHTML = `
     <div class="crystal-identity">${gem(specimenFor(crystal.element))}<strong>${elements[crystal.element]} #${crystal.id}</strong>${crystal.site === null ? '' : '<small data-beam-status></small>'}</div>
     ${crystal.cut ? `<p>${crystal.cut.name}</p>` : ''}
@@ -437,6 +447,7 @@ function place(index, crystal) {
 
 function closeSite(restoreFocus = false) {
   mouseAiming = false;
+  clearSnap();
   armed = null;
   status.textContent = ward.canEditCrystals ? readyHint : lockedHint;
   const button = crossingButtons.get(ui.crossing) ?? siteButtons[ui.selected];
@@ -511,14 +522,52 @@ try {
 
 if (board) {
   layoutBoard();
-  let aimPointer = null;
   let aimedClick = false;
   const isPlayfield = target => target === board.canvas || target.matches('.site-hotspot');
+  function trackPack() {
+    if (snappedPack === null) return;
+    const members = ward.enemies.filter(enemy => (enemy.packId ?? enemy) === snappedPack);
+    if (!members.length) return clearSnap();
+    const x = members.reduce((sum, enemy) => sum + enemy.x, 0) / members.length;
+    const z = members.reduce((sum, enemy) => sum + enemy.z, 0) / members.length;
+    // Keep the shot on a construct if the group spreads out around a corner.
+    const distance = enemy => Math.hypot(enemy.x - x, enemy.z - z);
+    const target = members.reduce((best, enemy) => distance(enemy) < distance(best) ? enemy : best);
+    ward.pointAt(ui.selected, target.x, target.z);
+    const screen = board.boardPosition(target.x, target.z, .34);
+    reticle.hidden = !screen.visible;
+    reticle.style.left = screen.x + 'px';
+    reticle.style.top = screen.y + 'px';
+    updateCrossingControls();
+  }
+
   function steer(event) {
     if (mouseAiming && event.target === siteButtons[ui.selected]) return;
+    const rect = viewport.getBoundingClientRect();
+    const x = event.clientX - rect.left, y = event.clientY - rect.top;
+    // A stationary pointer keeps following its pack until the player locks.
+    if (snappedPack !== null && lastAim && Math.hypot(x-lastAim.x, y-lastAim.y) < 3) return;
+    lastAim = { x, y };
+    let nearest = null, nearestDistance = Infinity;
+    for (const enemy of ward.enemies) {
+      const pack = enemy.packId ?? enemy;
+      const screen = board.boardPosition(enemy.x, enemy.z, .34);
+      const edge = board.boardPosition(enemy.x + .50, enemy.z, .34);
+      const radius = Math.max(10, Math.min(28, Math.hypot(edge.x-screen.x, edge.y-screen.y)));
+      const distance = Math.hypot(screen.x-x, screen.y-y);
+      const retained = snappedPack === pack;
+      if (!screen.visible || distance > radius * (retained ? 1.4 : 1)) continue;
+      const score = distance / (retained ? 1.4 : 1);
+      if (score < nearestDistance) {
+        nearest = pack;
+        nearestDistance = score;
+      }
+    }
+    snappedPack = nearest;
+    if (nearest !== null) return trackPack();
+    reticle.hidden = true;
     const point = board.aimPoint(event.clientX, event.clientY);
-    if (!point) return;
-    ward.pointAt(ui.selected, point.x, point.z);
+    if (point) ward.pointAt(ui.selected, point.x, point.z);
     updateCrossingControls();
   }
   arena.addEventListener('pointerdown', event => {
@@ -545,6 +594,7 @@ if (board) {
   function releaseAim(event) {
     if (event.pointerId !== aimPointer) return;
     aimPointer = null;
+    clearSnap();
     updateControls();
     saveRun();
   }
@@ -561,6 +611,7 @@ if (board) {
       if (mouseAiming) {
         steer(event);
         mouseAiming = false;
+        clearSnap();
         status.textContent = 'Crystal direction locked.';
       } else {
         const index = siteButtons.includes(event.target) ? siteButtons.indexOf(event.target) : board.siteAt(event.clientX, event.clientY);
@@ -568,6 +619,7 @@ if (board) {
         ui.selected = index;
         ui.crossing = null;
         armed = ward.towers.get(index).crystal;
+        clearSnap();
         mouseAiming = true;
         status.textContent = 'Move the mouse to aim. Click to lock.';
       }
@@ -713,7 +765,12 @@ if (board) {
     previous = now;
     elapsed += dt;
     const before = [ward.phase, ward.core, ward.banished];
-    const events = ward.update(dt);
+    const steering = (mouseAiming || aimPointer !== null) && ward.towers.has(ui.selected);
+    const slow = steering && ward.phase === 'running' && !tree.open && !draft.open;
+    aimSpeed.hidden = !slow;
+    if (steering && !tree.open && !draft.open) trackPack();
+    else if (!reticle.hidden) clearSnap();
+    const events = ward.update(slow ? dt * aimingTimeScale : dt);
     if (before[0] !== ward.phase || before[1] !== ward.core || before[2] !== ward.banished) updateScore();
     if (before[0] !== ward.phase) {
       const messages = {
@@ -723,8 +780,12 @@ if (board) {
         lost: 'The core has fallen.',
       };
       status.textContent = messages[ward.phase];
-      if (ward.phase === 'draft') {
+      if (['draft', 'won', 'lost'].includes(ward.phase)) {
         mouseAiming = false;
+        aimPointer = null;
+        clearSnap();
+      }
+      if (ward.phase === 'draft') {
         armed = null;
         ui.selected = -1;
         ui.crossing = null;

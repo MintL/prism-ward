@@ -564,6 +564,7 @@ export class Ward {
     if (this.spawned < waveSize && this.spawnIn <= 0) {
       const offsets = [-(.28 + Math.random() * .10), (Math.random() - .5) * .06, .28 + Math.random() * .10];
       const count = Math.min(waveSize - this.spawned, 1 + Math.floor(Math.random() * offsets.length));
+      const packId = this.spawned;
       const groupDrift = Array.from(this.roadCells, () => (Math.random() - .5) * .26);
       for (let i = 0; i < count; i++) {
         const [offset] = offsets.splice(Math.floor(Math.random() * offsets.length), 1);
@@ -582,7 +583,7 @@ export class Ward {
         const armorScale = golem && this.waveIndex === 1 ? .5 : 1;
         const health = Math.max(1, Math.round(baseHealth * (runner ? .65 : armorScale) * (this.level.enemyHealthScale ?? 1)));
         this.enemies.push({
-          ...path[0], path, waypoint: 1, facing: 0, health, maxHealth: health, distance: 0,
+          ...path[0], path, packId, waypoint: 1, facing: 0, health, maxHealth: health, distance: 0,
           kind: runner ? 'runner' : golem ? 'golem' : 'clay', armor: golem ? golemArmor : 0, heavy, burning: false, wetFor: 0, lastCrossing: null,
         });
         this.spawned++;

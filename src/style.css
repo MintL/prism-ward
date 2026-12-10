@@ -154,6 +154,9 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
 }
 .view-controls #restart-wave,.view-controls #reset{width:auto;padding-inline:8px;font-size:12px;white-space:nowrap}
 
+#pack-reticle{position:absolute;width:26px;height:26px;border:2px dashed #eefff6;border-radius:50%;box-shadow:0 0 0 1px #283f3a;transform:translate(-50%,-50%);pointer-events:none}
+#aim-speed:not([hidden]){display:block;color:var(--accent)}
+
 .targeting .crossing-hotspot{display:none}
 .targeting #build-options button:enabled .gem{filter:drop-shadow(0 0 2px #cfffe9) drop-shadow(0 0 1px white)}
 .targeting .site-hotspot:disabled{pointer-events:none}

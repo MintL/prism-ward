@@ -11,8 +11,7 @@ const savedPanScale = new THREE.Vector3(1.7, 10, 16).normalize().y;
 // Fit the actual outline of the encounter. An enclosing box would include
 // empty space beside the near bridge, shrinking the road in perspective.
 const intake = [[-7.3, 1.35, -5.3], [-7.3, 0, -4.1], [-2, 1.35, -5.3]];
-const firstBend = [...intake, [-6.55, 0, .55], [6.5, 0, 1.5], [7.5, .4, -1.5]];
-const firstCrossing = [...intake, [-4.5, 0, -1.5], [.1, 0, -1.6]];
+const distance = 16;
 
 export function createYardCamera(bounds, onViewChange) {
   const camera = new THREE.PerspectiveCamera(36, 1, .5, 160);
@@ -22,7 +21,6 @@ export function createYardCamera(bounds, onViewChange) {
   const dragStart = new THREE.Vector3();
   const dragEnd = new THREE.Vector3();
   const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  let distance = 16;
   let atOpening = true;
   camera.position.copy(target).addScaledVector(sightline, distance);
   camera.lookAt(target);
@@ -43,21 +41,30 @@ export function createYardCamera(bounds, onViewChange) {
 
   function resize(width, height, leftInset, bottomInset, topInset = 0) {
     camera.setViewOffset(width, height, -leftInset / 2, (bottomInset - topInset) / 2, width, height);
-    const horizontalFit = (width - leftInset) / width;
-    const verticalFit = (height - topInset - bottomInset) / height;
-    // Keep the eye close to the bridges even in portrait. Fit the opening
-    // with the lens alone so narrow screens retain the depth of the works.
-    const phone = Math.min(width, height) <= 540 && Math.max(width, height) <= 1000;
-    distance = phone ? 12 : 16;
-    opening.set(phone ? -3.6 : .1, .35, phone ? -3.8 : -3.15);
-    let zoom = 3;
-    for (const [x, y, z] of phone ? firstCrossing : firstBend) {
+    const clearWidth = width - leftInset;
+    const clearHeight = height - topInset - bottomInset;
+    // Reveal more of the road as space opens up. Keep eye height and pitch
+    // fixed so a narrow desktop window has the same perspective as a wide one.
+    const { lerp, clamp } = THREE.MathUtils;
+    const reach = clamp((clearWidth / height - .54) / .65, 0, 1);
+    const wide = clamp((camera.aspect - 1.6) / .7, 0, 1);
+    opening.set(lerp(-3.6, .1, reach), .35, lerp(lerp(-3.8, -3.15, reach), -1.6, wide));
+    // Measure the vertical span at the focal plane in tiles. Base the lens
+    // on the window so switching inspector docks doesn't magnify the road.
+    const span = lerp(13.5, 9.5, wide);
+    let zoom = 2 * distance * tangent / span;
+    function fit(x, y, z) {
       offset.set(x, y, z).sub(opening);
       const depth = distance - offset.dot(sightline);
       zoom = Math.min(zoom,
-        depth * tangent * camera.aspect * horizontalFit / Math.abs(offset.dot(right)),
-        depth * tangent * verticalFit / Math.abs(offset.dot(up)));
+        depth * tangent * clearWidth / (height * Math.abs(offset.dot(right))),
+        depth * tangent * clearHeight / (height * Math.abs(offset.dot(up))));
     }
+    for (const point of intake) fit(...point);
+    // Extend the near and right edges of the fit from the crossing to the bend.
+    fit(lerp(-4.5, -6.55, reach), 0, lerp(-1.5, .55, reach));
+    fit(lerp(.1, 6.5, reach), 0, lerp(-1.6, 1.5, reach));
+    fit(lerp(.1, 7.5, reach), .4, -1.5);
     camera.zoom = zoom * .97;
     camera.updateProjectionMatrix();
     if (atOpening) showIntake();
@@ -88,7 +95,7 @@ export function createYardCamera(bounds, onViewChange) {
 
   return {
     camera, resize, showIntake, panBy,
-    get distance() { return distance; },
+    distance,
     get view() {
       offset.copy(focus).sub(target);
       return { panX: offset.dot(right), panY: offset.dot(forward) * savedPanScale, zoom: camera.zoom, atOpening };

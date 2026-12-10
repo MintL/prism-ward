@@ -77,12 +77,12 @@ Use the classes in [the stylesheet](src/style.css) for both the board and its di
 
 At 960 × 580 px and above, dock the inspector on the left. Its base width is `clamp(282px, 24vw, 334px)`. Scale the health bar, wave group, view controls, game menu and inspector together as the viewport grows beyond 1300 × 700 px. Use half the proportional increase in the limiting dimension, capped at 1.5× total scale. Below 960 px wide or 580 px tall, move the inspector to the bottom, replace the portrait with a small gem and keep actions beside the details. Respect the device’s safe areas.
 
-Below 960 px wide, move the wave group to a second row. At 575 px and below, fit that row between the screen margins. Below 365 px, show only the primary action icon and retain its accessible label.
+Keep health, wave information, playback and view controls on one row. Center the wave group when space permits. Let the health meter shrink while keeping the heart, life total and enemy counts visible. Below 650 px wide, show the primary action as an icon with its accessible label. Below 560 px, shorten the visible wave title to a fraction such as `10/10`. Keep the full title available to screen readers.
 
 <img src="docs/art/hud-phone.png" width="290" alt="Phone layout with Fire selected in the bottom inspector and 2× speed enabled">
 
 ### Checking a change
 
-Compare the empty board, a selected crystal and a selected crossing at desktop and phone sizes. Preview an aim, cancel it and start a wave. Check the road edges, moving enemies, beam tips and crossing in both lighting modes. Try the longest wave label, a damaged core and both speed states. Watch for shifting controls or a camera jump when the inspector opens.
+Check tall split views, square windows, short landscape windows and ultrawide desktops. Resize across 960 px wide and 580 px tall with a crystal selected. Check that the crossing stays at a similar scale as the inspector changes sides. Preview an aim, cancel it and start a wave. Check the road edges, moving enemies, beam tips and crossing in both lighting modes. Try the longest wave label, a damaged core and both speed states. Watch for shifting controls or a camera jump when the inspector opens.
 
 Use [the stylesheet](src/style.css) for dimensions and states, [HUD artwork](src/hud-art.js) for symbols and [the design document](prism_ward_design.md) for gameplay rules.

@@ -11,10 +11,9 @@ svg{display:block;width:21px;height:21px}i{display:inline-flex}
 #viewport,#site-hotspots{position:absolute;inset:0}
 #viewport canvas{display:block;width:100%;height:100%;touch-action:none}
 #site-hotspots{pointer-events:none}.site-hotspot{position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:auto;touch-action:none}.arena[data-panning] :is(canvas,.site-hotspot){cursor:grabbing}
-.board-controls{position:absolute;top:var(--hud-top)}.label,h2{font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:650;color:var(--accent)}
+.label,h2{font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:650;color:var(--accent)}
 #status{color:var(--muted);font-size:12px}
-.board-controls{right:var(--hud-right);display:grid;justify-items:end;gap:7px;pointer-events:none}
-.board-controls button{pointer-events:auto}
+.board-controls{justify-self:end}
 .view-controls{display:flex;gap:6px}
 button:enabled:hover{filter:brightness(1.25)}
 #board-error{position:absolute;top:48%;width:100%;text-align:center}
@@ -142,7 +141,7 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
 
 @media(max-width:720px){
   #shelf{display:grid;grid-template-columns:1fr auto;gap:10px;padding:11px 13px;min-height:72px}
-  .actions button,#wave{height:40px;padding:0 10px}
+  .actions button{height:40px;padding:0 10px}
   .identity strong,#crossing-info h2{font-size:19px}
   #crystal-details,#crossing-info{font-size:12px}
   #crystal-details{column-gap:8px}
@@ -152,7 +151,7 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
   .identity{flex-wrap:wrap;gap:2px 6px}
 }
 @media(max-width:400px){
-  .actions button,#wave{font-size:13px;padding:0 8px;gap:4px}
+  .actions button{font-size:13px;padding:0 8px;gap:4px}
   .actions svg{width:15px}
   #crystal-details p{grid-column:1/-1}
   #crystal-details .gem{grid-row:1/3}
@@ -194,7 +193,7 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
 .drag-crystal .gem { width: 30px; height: 34px; }
 
 .stats meter,.portrait{display:none}
-.stats .fire-rate{margin-top:4px}
+.stats{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
 .stats .fire-rate b{font-size:inherit}
 @media (min-width: 960px) and (min-height: 580px) {
   .game{--inspector-width:clamp(282px,24vw,334px)}
@@ -226,77 +225,89 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
   #build-options{bottom:auto;top:calc(100% + 6px)}
 }
 
-.resources,.wave-hud {
-  position:absolute;z-index:2;top:var(--hud-top);
-  display:flex;align-items:center;
-  white-space:nowrap;font-variant-numeric:tabular-nums;
+/* Keep the wave controls centered while space permits. The two outside
+   tracks can give up space independently without moving to another row. */
+.hud-row{
+  --control-size:44px;
+  position:absolute;z-index:2;top:var(--hud-top);left:var(--hud-left);right:var(--hud-right);
+  display:grid;align-items:center;gap:12px;
+  grid-template-columns:minmax(var(--inspector-width,150px),1fr) max-content minmax(max-content,1fr);
+  white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none;
 }
-.resources{left:var(--hud-left);width:var(--inspector-width,200px);height:44px;gap:10px;padding:0 12px}
+.hud-row>*{pointer-events:auto}
+.hud-row .hud-icon{width:var(--control-size);height:var(--control-size)}
+.resources,.wave-hud{display:flex;align-items:center;gap:10px}
+.resources{min-width:0;width:min(100%,var(--inspector-width,240px));height:var(--control-size);padding:0 12px}
 .resources i{color:#ffa1aa}
-#core{flex:1;min-width:0;height:16px;--fill:#ed7880}
+#core{flex:1;width:0;min-width:0;height:16px;--fill:#ed7880}
 /* Stretch the native bar and let the border snap both insets to equal device pixels. */
 @supports selector(::-webkit-meter-bar){
   #core{padding:0}
   #core::-webkit-meter-inner-element{display:flex}
   #core::-webkit-meter-bar{box-sizing:border-box;border:2px solid #090e13}
 }
-.wave-hud{left:50%;transform:translateX(-50%);gap:10px}
-.wave-info{display:flex;align-items:center;gap:14px;padding:0 12px;height:44px}
-.wave-enemies{display:flex;padding-inline:12px;gap:12px;border-left:1px solid var(--line);padding-right:0}
-.wave-enemies span{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:2px 4px;min-width:49px}
+#wave-compact{display:none}
+.wave-info{display:flex;align-items:center;gap:14px;padding:0 12px;height:var(--control-size)}
+.wave-enemies{display:flex;padding-left:12px;gap:12px;border-left:1px solid var(--line)}
+.wave-enemies span{display:flex;align-items:center;justify-content:center;gap:4px;min-width:49px}
 .wave-enemies i{color:#ebb781}
 .wave-enemies [data-kind=golem] i{color:#a7caff}
 .wave-enemies [data-kind=runner] i{color:var(--accent)}
 .wave-enemies .absent{opacity:.52}
 .resources b,.wave-enemies b{font-size:16px}
-.wave-hud #wave{flex:none;width:152px;height:44px}
+.wave-hud #wave{flex:none;width:152px;height:var(--control-size);padding-inline:6px}
 #fast-forward svg{width:24px;height:24px}
-@media(min-width:960px) and (max-width:1179px){
+@media(max-width:1179px){
   .wave-hud{gap:6px}
-  .wave-hud #wave{width:132px;padding-inline:5px}
-}
-@media(min-width:960px) and (max-width:1179px) and (min-height:580px){
-  .wave-hud{left:max(50%,calc(var(--hud-left) + var(--inspector-width) + 249px))}
+  .wave-hud #wave{gap:4px;padding-inline:5px}
   .wave-info{gap:8px;padding-inline:8px}
   .wave-enemies{gap:8px;padding-left:8px}
   .wave-enemies span{min-width:40px}
   #wave-number{font-size:18px}
 }
-@media(max-width:959px){
-  .resources{height:40px}
-  .view-controls .hud-icon{width:40px;height:40px}
-  .wave-hud{top:calc(var(--hud-top) + 48px)}
-}
-@media(max-width:575px){
-  #fast-forward{width:40px;height:40px}
-  .resources{height:40px;width:min(200px,calc(100% - var(--hud-left) - var(--hud-right) - 94px));gap:6px;padding-inline:8px}
+@media(max-width:819px){
+  .hud-row{--control-size:40px;gap:6px;grid-template-columns:minmax(120px,1fr) max-content minmax(max-content,1fr)}
+  .resources{gap:6px;padding-inline:8px}
   .resources svg{width:18px;height:18px}
   .resources b{font-size:14px}
-  .wave-hud{left:var(--hud-left);right:var(--hud-right);transform:none;gap:6px}
-  .wave-info{height:40px;flex:1;justify-content:space-between;gap:4px;padding:0 6px}
+  .wave-info{gap:5px;padding-inline:6px}
   #wave-number{font-size:15px}
-  .wave-enemies{gap:5px;padding-inline:5px 0}
-  .wave-enemies span{min-width:35px;column-gap:2px}
+  .wave-enemies{gap:5px;padding-left:5px}
+  .wave-enemies span{min-width:33px;gap:2px}
   .wave-enemies svg{width:16px;height:18px}
   .wave-enemies b{font-size:13px}
-  .wave-hud #wave{width:120px;height:40px;font-size:12px;padding:0 5px;gap:3px}
+  .wave-hud #wave{width:132px;font-size:12px;padding:0 4px;gap:3px}
 }
-@media(max-width:405px){
-  #wave-number{font-size:13px}
-  .wave-hud #wave{width:98px;padding-inline:3px}
-  .wave-hud #wave{font-size:11px;gap:2px}
-  #wave svg{width:15px;height:15px}
-  #wave:disabled i{display:none}
-  .wave-info{padding-inline:4px}
-  .wave-enemies{gap:2px;padding-inline:2px 0}
-  .wave-enemies span{min-width:33px}
-}
-
-@media(max-width:364px){
-  .wave-hud #wave{width:44px}
+@media(max-width:649px){
+  .hud-row{grid-template-columns:minmax(0,1fr) max-content max-content}
+  .wave-hud #wave{width:var(--control-size)}
   #wave span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-  #wave svg{width:20px;height:20px}
-  #wave:disabled i{display:flex}
+}
+@media(max-width:559px){
+  .hud-row{--control-size:36px;gap:4px}
+  .resources,.wave-hud,.view-controls{gap:4px}
+  .resources,.wave-info{padding-inline:5px}
+  #wave-number{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #wave-compact{display:block;font-size:14px}
+  .wave-enemies{gap:2px;padding-left:4px}
+  .wave-enemies span{min-width:0}
+  .wave-enemies b,.resources b{font-size:12px}
+}
+@media(max-width:429px){
+  .hud-row{--control-size:30px;gap:3px}
+  .resources,.wave-hud,.view-controls,.wave-info{gap:3px}
+  .resources,.wave-info{padding-inline:3px}
+  .resources svg,.wave-enemies svg{width:13px;height:16px}
+  #wave-compact{font-size:12px}
+  .wave-enemies{padding-left:2px}
+  .wave-enemies span{gap:1px}
+  .hud-icon svg,#wave svg,#fast-forward svg{width:18px;height:18px}
+}
+@media(max-width:359px){
+  .hud-row{--control-size:27px;gap:2px}
+  .resources,.wave-hud,.view-controls,.wave-info{gap:2px}
+  .resources,.wave-info{padding-inline:2px}
+  .resources b,.wave-enemies b,#wave-compact{font-size:11px}
 }
 
 /* Scale the HUD together, leaving the board and its pointer targets at native size. */
@@ -304,7 +315,7 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
   :root {
     --hud-scale:clamp(1, (1 + min(100vw / 1300px, 100vh / 700px)) / 2, 1.5);
   }
-  .resources,.wave-hud,.board-controls,#shelf,#game-menu {
+  .hud-row,#shelf,#game-menu {
     zoom:var(--hud-scale);
   }
 }

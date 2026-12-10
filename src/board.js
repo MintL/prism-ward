@@ -577,18 +577,17 @@ export async function createBoard(container, onViewChange) {
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.028);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const panel = document.querySelector('#shelf');
-  const waveHud = document.querySelector('.wave-hud');
+  const hud = document.querySelector('.hud-row');
 
   function resize() {
     const { width, height } = container.getBoundingClientRect();
     if (!width || !height) return;
-    const shelf = panel.getBoundingClientRect();
-    const side = getComputedStyle(panel).getPropertyValue('--dock').trim() === 'left';
-    const leftInset = side ? shelf.right + 6 : 0;
-    const bottomInset = side ? 0 : Math.min(height - 1, height - shelf.top + 6);
-    // On short screens the intake sits between two rows of controls.
-    const topInset = !side && width > height
-      ? Math.min(height - bottomInset - 1, waveHud.getBoundingClientRect().bottom + 6) : 0;
+    const style = getComputedStyle(panel);
+    const side = style.getPropertyValue('--dock').trim() === 'left';
+    const leftInset = side ? panel.getBoundingClientRect().right + 6 : 0;
+    // Reserve the same space for an idle inspector and its changing contents.
+    const bottomInset = side ? 0 : Math.min(height - 1, parseFloat(style.bottom) + parseFloat(style.minHeight) + 6);
+    const topInset = Math.min(height - bottomInset - 1, hud.getBoundingClientRect().bottom + 6);
     yardCamera.resize(width, height, leftInset, bottomInset, topInset);
     scene.fog.near = yardCamera.distance + 2;
     scene.fog.far = yardCamera.distance + 25;
@@ -597,7 +596,7 @@ export async function createBoard(container, onViewChange) {
   const observer = new ResizeObserver(resize);
   observer.observe(container);
   observer.observe(panel);
-  observer.observe(waveHud);
+  observer.observe(hud);
   resize();
 
   function pointerRay(clientX, clientY) {

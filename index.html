@@ -19,34 +19,37 @@
 </head><body>
 <div id="loading-screen" role="status">Loading Prism Ward…</div>
 <main class="game">
-  <header class="hud-panel resources" aria-label="Ward status">
-    <i data-icon="heart"></i>
-    <meter class="hud-meter" id="core" aria-label="Core health"></meter>
-    <b id="core-value" aria-hidden="true"></b>
-  </header>
-  <section class="wave-hud" aria-label="Current wave">
-    <div class="hud-panel wave-info">
-      <strong id="wave-number" class="hud-title"></strong>
-      <div class="wave-enemies" aria-label="Enemies in this wave">
-        <span data-kind="clay" title="Normal"><i data-icon="clay" role="img" aria-label="Normal"></i><b></b></span>
-        <span data-kind="golem" title="Armored"><i data-icon="golem" role="img" aria-label="Armored"></i><b></b></span>
-        <span data-kind="runner" title="Fast"><i data-icon="runner" role="img" aria-label="Fast"></i><b></b></span>
+  <div class="hud-row">
+    <header class="hud-panel resources" aria-label="Ward status">
+      <i data-icon="heart"></i>
+      <meter class="hud-meter" id="core" aria-label="Core health"></meter>
+      <b id="core-value" aria-hidden="true"></b>
+    </header>
+    <section class="wave-hud" aria-label="Current wave">
+      <div class="hud-panel wave-info">
+        <strong id="wave-number" class="hud-title"></strong>
+        <strong id="wave-compact" class="hud-title" aria-hidden="true"></strong>
+        <div class="wave-enemies" aria-label="Enemies in this wave">
+          <span data-kind="clay" title="Normal"><i data-icon="clay" role="img" aria-label="Normal"></i><b></b></span>
+          <span data-kind="golem" title="Armored"><i data-icon="golem" role="img" aria-label="Armored"></i><b></b></span>
+          <span data-kind="runner" title="Fast"><i data-icon="runner" role="img" aria-label="Fast"></i><b></b></span>
+        </div>
       </div>
-    </div>
-    <button id="wave" class="hud-button hud-primary"><i data-icon="play"></i><span>Start wave</span></button>
-    <button id="fast-forward" class="hud-button hud-icon" type="button" aria-label="Fast forward 2×" aria-keyshortcuts="F" aria-pressed="false" title="Fast forward 2× (F)">
-      <i data-icon="fastForward"></i>
-    </button>
-  </section>
-  <section class="arena" tabindex="0" aria-label="Game board">
-    <div id="viewport"></div><div id="site-hotspots"></div>
-    <div id="pack-reticle" hidden aria-hidden="true"></div>
+      <button id="wave" class="hud-button hud-primary"><i data-icon="play"></i><span>Start wave</span></button>
+      <button id="fast-forward" class="hud-button hud-icon" type="button" aria-label="Fast forward 2×" aria-keyshortcuts="F" aria-pressed="false" title="Fast forward 2× (F)">
+        <i data-icon="fastForward"></i>
+      </button>
+    </section>
     <div class="board-controls">
       <div class="view-controls">
         <button id="fullscreen" class="hud-button hud-icon" title="Enter fullscreen" data-icon="fullscreen" aria-pressed="false" hidden></button>
         <button id="open-menu" class="hud-button hud-icon" type="button" title="Game menu (Esc)" aria-haspopup="dialog" aria-controls="game-menu" aria-keyshortcuts="Escape" data-icon="menu"></button>
       </div>
     </div>
+  </div>
+  <section class="arena" tabindex="0" aria-label="Game board">
+    <div id="viewport"></div><div id="site-hotspots"></div>
+    <div id="pack-reticle" hidden aria-hidden="true"></div>
     <p id="board-error" hidden>WebGL 2 is required to display the board.</p>
   </section>
   <footer id="shelf" class="hud-panel">

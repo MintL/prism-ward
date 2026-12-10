@@ -84,6 +84,7 @@ const core = document.querySelector('#core');
 const coreValue = document.querySelector('#core-value');
 core.max = coreCapacity;
 const waveNumber = document.querySelector('#wave-number');
+const compactWave = document.querySelector('#wave-compact');
 const enemyCounts = document.querySelectorAll('.wave-enemies [data-kind]');
 const status = document.querySelector('#status');
 const ui = { selected: -1, hovered: -1, crossing: null };
@@ -530,6 +531,7 @@ function updateHud() {
   core.value = ward.core;
   coreValue.textContent = `${ward.core}/${coreCapacity}`;
   waveNumber.textContent = `Wave ${ward.waveIndex + 1} of ${waveCount}`;
+  compactWave.textContent = `${ward.waveIndex + 1}/${waveCount}`;
   const counts = ward.waveComposition;
   for (const item of enemyCounts) {
     const count = counts[item.dataset.kind];

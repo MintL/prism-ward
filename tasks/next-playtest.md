@@ -11,6 +11,8 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 
 ## Decisions
 
+- Keep the top HUD on one row, shrinking the health meter first. Preserve the raised camera angle and tile scale in narrow desktop windows by showing less of the road beyond the opening crossing.
+
 - Keep panels flat with square corners and a single copper border. Use clipped corners and a dark inset rim on HUD buttons. Reserve the copper fill for primary and selected actions.
 
 - Use the wave title’s Georgia typeface for titles and numeric readouts throughout the HUD and dialogs.
@@ -51,6 +53,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - Does watching a local defense resolve feel rewarding enough to leave the crystals aimed during a pack?
 
 ## Implementation
+
+- [x] Fit the intake and first bend to the space around the HUD. Keep the inspector space stable through selection and let the horizontal health meter contract beside the wave controls.
 
 - [x] Stretch the core meter fill to the available height and keep equal insets above and below it at fractional HUD scales.
 
@@ -100,6 +104,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- Checked 34 window sizes in Chromium, including 610 × 1024, 960 × 579, 960 × 580, 1480 × 510 and 3440 × 1440. Selecting Fire left the camera still in each. Checked wave 10 at 70 widths with full and damaged health and the longest action label. Verified aiming, Steam Burst inspection, day and night combat, pause and panning at nine sizes. Updated both HUD examples. All 49 tests and the production build passed.
 
 - Chromium pixel checks found equal top and bottom gaps at 15, 7 and 1 life across 12 widths from 390 to 2880 px at both 1× and 2× pixel density. Checked the full desktop and damaged phone views in game. All 48 tests and the build passed.
 

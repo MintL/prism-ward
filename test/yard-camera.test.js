@@ -18,11 +18,13 @@ function project(camera, x, y, z) {
 
 test('the raised opening keeps the intake, starting crystals and crossing clear of the inspector', () => {
   const rig = createYardCamera(level.bounds, () => {});
-  for (const size of [desktop, portrait, landscape]) {
+  const tall = [1024, 1440, 298, 0, 60];
+  const shallow = [1480, 510, 0, 112, 60];
+  for (const size of [desktop, portrait, landscape, tall, shallow]) {
     const [width, height, left, bottom, top = 0] = size;
     rig.resize(...size);
     const points = [[-7.3, 1.35, -5.3], [-4, 0, -2], [-2, 1, -5], [-2.5, .15, -3.5]];
-    if (size === desktop) points.push([6.5, 0, 1.5], [7, 0, -2]);
+    if (size === desktop || size === shallow) points.push([6.5, 0, 1.5], [7, 0, -2]);
     for (const point of points) {
       const { x, y } = project(rig.camera, ...point);
       assert.ok(x > left && x < width && y > top && y < height - bottom, point.join(', '));
@@ -30,6 +32,27 @@ test('the raised opening keeps the intake, starting crystals and crossing clear 
     const direction = rig.camera.getWorldDirection(new Vector3());
     assert.ok(-direction.y > Math.sin(40 * Math.PI / 180));
   }
+});
+
+test('resizing across desktop layout boundaries keeps the crossing at a consistent scale', () => {
+  const rig = createYardCamera(level.bounds, () => {});
+  function tileWidth(size) {
+    rig.resize(...size);
+    return project(rig.camera, -2, .15, -3.5).x - project(rig.camera, -3, .15, -3.5).x;
+  }
+  for (const [before, after] of [
+    [[540, 1000, 0, 84, 48], [541, 1000, 0, 84, 48]],
+    [[959, 850, 0, 112, 60], [960, 850, 298, 0, 60]],
+    [[960, 579, 0, 112, 60], [960, 580, 298, 0, 60]],
+    [[1640, 579, 0, 112, 60], [1640, 580, 350, 0, 60]],
+  ]) {
+    const width = tileWidth(before);
+    const eyeHeight = rig.camera.position.y;
+    assert.ok(Math.abs(tileWidth(after) / width - 1) < .05, before.join(', '));
+    assert.equal(rig.camera.position.y, eyeHeight);
+  }
+  // A tall split window should show less road without miniaturizing the tiles.
+  assert.ok(tileWidth([610, 1024, 0, 84, 52]) > tileWidth(desktop));
 });
 
 test('dragging tracks the grabbed paving while each farther layer moves less', () => {

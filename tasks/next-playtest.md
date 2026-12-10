@@ -41,7 +41,7 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Implementation
 
-- [x] Place DPS, upgrades and beam state below the crystal type. Remove player-facing IDs and location names.
+- [x] Show only DPS below the crystal type. Removed upgrade count and beam state after checking desktop and mobile layouts. Remove player-facing IDs and location names.
 
 - [x] Replace the inventory grid with crystal and reaction details, Move and Aim controls, and direct reward placement.
 

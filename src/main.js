@@ -369,16 +369,7 @@ function layoutBoard() {
   }
 }
 
-let beamStatusLabel = null;
-
-function updateBeamStatus(crystal) {
-  if (!beamStatusLabel) return;
-  const state = ward.firingReach(crystal?.site) ? 'Firing' : 'Ready';
-  if (beamStatusLabel.textContent !== state) beamStatusLabel.textContent = state;
-}
-
 function inspectCrystal(crystal) {
-  beamStatusLabel = null;
   if (!crystal) {
     details.textContent = readyHint;
     return;
@@ -391,14 +382,8 @@ function inspectCrystal(crystal) {
     ${gem(specimenFor(crystal.element))}
     <div class="identity"><strong>${elements[crystal.element]}</strong>
       ${crystal.cut ? `<small>${crystal.cut.name}</small>` : ''}</div>
-    <div class="stats">
-      <span><b>${crystal.damage}</b> DPS</span>
-      <span><b>${crystal.upgrades}</b> ${crystal.upgrades === 1 ? 'upgrade' : 'upgrades'}</span>
-      ${placed ? '<span data-beam-status></span>' : ''}
-    </div>
+    <div class="stats"><b>${crystal.damage}</b> DPS</div>
     <p>${hint}</p>`;
-  beamStatusLabel = details.querySelector('[data-beam-status]');
-  updateBeamStatus(crystal);
 }
 
 function updateControls() {
@@ -433,7 +418,7 @@ function updateControls() {
       const specimen = specimenFor(crystal.element);
       button.dataset.element = crystal.element;
       button.style.setProperty('--gem', specimen[1]);
-      button.innerHTML = `${gem(specimen)}<span>${elements[crystal.element]}</span><b class="quantity">${crystal.upgrades ? '+' + crystal.upgrades : ''}</b>`;
+      button.innerHTML = `${gem(specimen)}<span>${elements[crystal.element]}</span>`;
       button.title = `${crystalLabel(crystal)} · ${crystal.damage} damage/s`;
     }
     button.setAttribute('aria-label', button.title);
@@ -868,7 +853,6 @@ if (board) {
       saveRun();
       lastCheckpoint = now;
     }
-    updateBeamStatus(armed ?? ward.towers.get(ui.selected)?.crystal);
     board.draw(ward, ui, events, dt, elapsed);
     requestAnimationFrame(frame);
   }

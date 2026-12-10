@@ -52,6 +52,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Implementation
 
+- [x] Disable Tab and Shift+Tab selection across the game and dialogs. Bind Space to start, pause and resume through the existing wave button.
+
 - [x] Keep panel and dialog frames square. Restore the bevel on shared HUD buttons.
 
 - [x] Share the display font across headings, inspector names, counters, stat values and wave choices.
@@ -96,6 +98,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- Verified in Chromium that Tab and Shift+Tab clear button focus without cycling. Space started, paused and resumed once per press, left fast-forward unchanged and respected Aim and the Escape menu. The production build and all 48 tests passed.
 
 - Checked the restored button bevels and square panels in Chromium at 1280 × 800 and 390 × 844. Updated both style guide examples. All 48 tests and the build passed.
 

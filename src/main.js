@@ -536,13 +536,21 @@ function updateHud() {
     item.querySelector('b').textContent = count;
     item.classList.toggle('absent', count === 0);
   }
-  wave.querySelector('span').textContent = waveActions[ward.phase];
+  const action = waveActions[ward.phase];
+  wave.querySelector('span').textContent = action;
+  const shortcut = canToggleWave();
+  wave.title = shortcut ? `${action} (Space)` : action;
+  wave.ariaKeyShortcuts = shortcut ? 'Space' : null;
   const symbol = wave.querySelector('i');
   const actionIcon = ward.phase === 'running' ? 'pause' : 'play';
   if (symbol.dataset.icon !== actionIcon) {
     symbol.dataset.icon = actionIcon;
     symbol.innerHTML = icon(actionIcon);
   }
+}
+
+function canToggleWave() {
+  return ['ready', 'running', 'paused'].includes(ward.phase);
 }
 
 try {
@@ -802,6 +810,13 @@ if (board) {
   });
 
   window.addEventListener('keydown', (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === 'Tab' || event.key === ' ') {
+      // Keep browser focus off the last clicked control, including on key repeat.
+      event.preventDefault();
+      if (event.target instanceof HTMLButtonElement) event.target.blur();
+      if (event.key === 'Tab') return;
+    }
     if (event.key === 'Escape' && event.repeat) return event.preventDefault();
     if (tree.open || menu.open) return;
     if (event.key === 'Escape') {
@@ -813,7 +828,8 @@ if (board) {
       return showMenu();
     }
     if (targeting || draft.open) return;
-    if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.repeat) return;
+    if (event.key === ' ' && canToggleWave()) wave.click();
     if (event.key.toLowerCase() === 'f') fastForward.click();
     if (event.key.toLowerCase() === 'r') turn(ui.selected);
   });

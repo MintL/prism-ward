@@ -234,6 +234,12 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
 .resources{left:var(--hud-left);width:var(--inspector-width,200px);height:44px;gap:10px;padding:0 12px}
 .resources i{color:#ffa1aa}
 #core{flex:1;min-width:0;height:16px;--fill:#ed7880}
+/* Stretch the native bar and let the border snap both insets to equal device pixels. */
+@supports selector(::-webkit-meter-bar){
+  #core{padding:0}
+  #core::-webkit-meter-inner-element{display:flex}
+  #core::-webkit-meter-bar{box-sizing:border-box;border:2px solid #090e13}
+}
 .wave-hud{left:50%;transform:translateX(-50%);gap:10px}
 .wave-info{display:flex;align-items:center;gap:14px;padding:0 12px;height:44px}
 .wave-enemies{display:flex;padding-inline:12px;gap:12px;border-left:1px solid var(--line);padding-right:0}

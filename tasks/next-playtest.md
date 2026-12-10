@@ -52,6 +52,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Implementation
 
+- [x] Stretch the core meter fill to the available height and keep equal insets above and below it at fractional HUD scales.
+
 - [x] Disable Tab and Shift+Tab selection across the game and dialogs. Bind Space to start, pause and resume through the existing wave button.
 
 - [x] Keep panel and dialog frames square. Restore the bevel on shared HUD buttons.
@@ -98,6 +100,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- Chromium pixel checks found equal top and bottom gaps at 15, 7 and 1 life across 12 widths from 390 to 2880 px at both 1× and 2× pixel density. Checked the full desktop and damaged phone views in game. All 48 tests and the build passed.
 
 - Verified in Chromium that Tab and Shift+Tab clear button focus without cycling. Space started, paused and resumed once per press, left fast-forward unchanged and respected Aim and the Escape menu. The production build and all 48 tests passed.
 

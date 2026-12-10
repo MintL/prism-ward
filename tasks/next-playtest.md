@@ -11,7 +11,7 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 
 ## Decisions
 
-- Dock the desktop inspector on the left. Compare beam DPS with the strongest owned crystal and show live reach up to the nearest crossing or range limit. Keep the compact bottom panel on phones.
+- Dock the desktop inspector on the left. Compare Attack with the strongest owned crystal. All beams deal continuous damage, so Rate of Fire reads Continuous. Keep the compact bottom panel on phones.
 
 - Use the same bottom inspector for crystals and reactions. Select before using Move or Aim. Keep direct dragging for quick moves.
 - Apply rewards directly. New crystals wait for an empty pedestal, upgrades apply on selection and sharpening applies on cut choice. Keep old unplaced crystals accessible for saved runs.
@@ -47,7 +47,7 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 - [x] Place crystal actions in the top-right corner of the bottom inspector, above Start wave.
 
-- [x] Show only DPS below the crystal type. Removed upgrade count and beam state after checking desktop and mobile layouts. Remove player-facing IDs and location names.
+- [x] Show Attack and Rate of Fire below the crystal type. Removed upgrade count and beam state after checking desktop and mobile layouts. Remove player-facing IDs and location names.
 
 - [x] Replace the inventory grid with crystal and reaction details, Move and Aim controls, and direct reward placement.
 
@@ -62,6 +62,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- Checked Attack, continuous fire and reaction selection in Chromium at 980×640 and 390×844. All 41 tests and the build passed.
 
 - Chromium checked Fire, aim and cancellation, Steam and Water at 1280×800 and 980×600, plus the compact layout at 390×844. The build and all 41 tests passed.
 

@@ -46,6 +46,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Implementation
 
+- [x] Start with no crystal selected and hide the inspector when the selection clears. Keep reward targeting available.
+
 - [x] Draw the wave button’s play and pause symbols with the same angular outlines as the other HUD icons.
 
 - [x] Show the run total beside life and preserve it across saves. Restarting a wave rolls back that wave’s banishments.

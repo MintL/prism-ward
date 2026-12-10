@@ -122,7 +122,6 @@ try {
   console.warn('Could not load the saved ward.', error);
 }
 ward ??= freshWard();
-ui.selected = ward.crystals[0]?.site ?? -1;
 let draftStep = null;
 let storageWarningShown = false;
 
@@ -369,7 +368,7 @@ function layoutBoard() {
 
 function inspectCrystal(crystal) {
   if (!crystal) {
-    details.textContent = readyHint;
+    details.replaceChildren();
     return;
   }
   const placed = crystal.site !== null;
@@ -795,7 +794,6 @@ if (board) {
     closeSite();
     ward = freshWard();
     board.showIntake();
-    ui.selected = ward.crystals[0].site;
     ui.hovered = -1;
     status.textContent = readyHint;
     updateControls();

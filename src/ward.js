@@ -34,6 +34,13 @@ const waves = [
   { count: 12, light: [68, 78], heavy: [82, 89], interval: 1.05 },
   { count: 16, light: [84, 100], heavy: [116, 132], interval: .95 },
   { count: 20, light: [105, 130], heavy: [145, 205], interval: .85 },
+  { count: 24, light: [125, 150], heavy: [165, 225], interval: .80, runnerEvery: 6 },
+  { count: 28, light: [145, 170], heavy: [185, 245], interval: .75, runnerEvery: 6 },
+  { count: 32, light: [165, 190], heavy: [205, 265], interval: .70, runnerEvery: 6 },
+  { count: 36, light: [185, 210], heavy: [225, 285], interval: .66, runnerEvery: 3 },
+  { count: 40, light: [205, 230], heavy: [245, 305], interval: .62, runnerEvery: 3 },
+  { count: 44, light: [225, 250], heavy: [265, 325], interval: .58, runnerEvery: 3 },
+  { count: 48, light: [245, 270], heavy: [285, 345], interval: .54, runnerEvery: 3 },
 ];
 export const waveCount = waves.length;
 const openingPool = [
@@ -170,7 +177,7 @@ function walkingPath(route, nextCell, offset, groupDrift, entryDepth) {
 }
 
 function advance(enemy, dt) {
-  let travel = walkingSpeed * dt;
+  let travel = walkingSpeed * dt * (enemy.kind === 'runner' ? 1.7 : 1);
   while (enemy.waypoint < enemy.path.length && travel > 0) {
     const target = enemy.path[enemy.waypoint];
     const dx = target.x - enemy.x, dz = target.z - enemy.z;
@@ -554,17 +561,19 @@ export class Ward {
         // the depth of the intake cell, leaving a margin at both ends.
         const entryDepth = count === 1 ? 0 : .37 - .74 * i / (count - 1) + (Math.random() - .5) * .10;
         const path = walkingPath(this.level.route, this.nextCell, offset, groupDrift, entryDepth);
-        const heavy = this.spawned >= waveSize / 2;
         const half = waveSize / 2;
+        // Offset runners from golem slots so they can overtake the armored line.
+        const runner = wave.runnerEvery && this.spawned % wave.runnerEvery === 1;
+        const heavy = !runner && this.spawned >= half;
         const [min, max] = heavy ? wave.heavy : wave.light;
         const baseHealth = min + (max - min) * (this.spawned % half) / (half - 1);
         const golem = this.waveIndex > 0 && heavy && this.spawned % 3 === 0;
         // Wave two introduces armor. Keep its effective HP within one upgraded crossing.
         const armorScale = golem && this.waveIndex === 1 ? .5 : 1;
-        const health = Math.max(1, Math.round(baseHealth * armorScale * (this.level.enemyHealthScale ?? 1)));
+        const health = Math.max(1, Math.round(baseHealth * (runner ? .65 : armorScale) * (this.level.enemyHealthScale ?? 1)));
         this.enemies.push({
           ...path[0], path, waypoint: 1, facing: 0, health, maxHealth: health, distance: 0,
-          kind: golem ? 'golem' : 'clay', armor: golem ? golemArmor : 0, heavy, burning: false, wetFor: 0, lastCrossing: null,
+          kind: runner ? 'runner' : golem ? 'golem' : 'clay', armor: golem ? golemArmor : 0, heavy, burning: false, wetFor: 0, lastCrossing: null,
         });
         this.spawned++;
       }

@@ -97,6 +97,8 @@ try {
       }
     }
     ward = Ward.restore(saved.ward, level);
+    // Completed runs from the shorter furnace can continue with their earned reward.
+    if (ward.phase === 'won' && ward.waveIndex + 1 < waveCount) ward.dealDraft();
     session = saved;
     if (saved.waveStart?.phase === 'ready' && saved.waveStart.waveIndex === ward.waveIndex) {
       waveStart = Ward.restore(saved.waveStart, level).snapshot();
@@ -717,7 +719,7 @@ if (board) {
       const messages = {
         draft: `Wave ${ward.waveIndex + 1} cleared. Choose a reward.`,
         running: `Wave ${ward.waveIndex + 1} is approaching the core.`,
-        won: 'All three waves cleared. The core is defended.',
+        won: `All ${waveCount} waves cleared. The core is defended.`,
         lost: 'The core has fallen.',
       };
       status.textContent = messages[ward.phase];

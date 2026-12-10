@@ -346,6 +346,10 @@ function setBarFill(fill, fraction) {
   fill.position.x = -(1 - fraction) * barWidth / 2;
 }
 
+function enemyScale(enemy) {
+  return enemy.kind === 'runner' ? .68 : enemy.heavy ? 1.21 : 1;
+}
+
 function makeEnemy(scene, golem) {
   const root = new THREE.Group();
   root.scale.setScalar(1.16);
@@ -700,7 +704,7 @@ export async function createBoard(container, onViewChange) {
     enemies.delete(enemy);
     view.root.position.set(enemy.x, .02, enemy.z);
     view.model.rotation.set(0, enemy.facing, 0);
-    view.model.scale.setScalar(enemy.heavy ? 1.21 : 1);
+    view.model.scale.setScalar(enemyScale(enemy));
     view.bar.visible = view.soaked.visible = false;
     view.plates.forEach((plate, i) => { plate.visible = enemy.armor > i; });
     view.body.material = view.head.material = hitFlash;
@@ -748,11 +752,11 @@ export async function createBoard(container, onViewChange) {
       if (!enemies.has(enemy)) enemies.set(enemy, makeEnemy(scene, enemy.kind === 'golem'));
       const view = enemies.get(enemy);
       const type = Number(enemy.heavy);
-      const elapsed = reducedMotion ? 0 : enemy.distance * 18;
+      const elapsed = reducedMotion ? 0 : enemy.distance * (enemy.kind === 'runner' ? 24 : 18);
       view.root.position.set(enemy.x, 0.02, enemy.z);
       view.plates.forEach((plate, i) => { plate.visible = enemy.armor > i; });
       view.model.rotation.y = enemy.facing;
-      view.model.scale.setScalar(enemy.heavy ? 1.21 : 1);
+      view.model.scale.setScalar(enemyScale(enemy));
       view.head.position.y = 0.56 + Math.sin(elapsed) * 0.02;
       view.body.material = view.head.material = enemy.burning ? burningMaterials[type] : bodyMaterials[type];
       if (enemy.kind === 'golem' && !enemy.burning) view.body.material = view.head.material = exposedStone;
@@ -778,7 +782,7 @@ export async function createBoard(container, onViewChange) {
       view.soaked.visible = enemy.wetFor > 0;
       view.feet[0].position.z = Math.sin(elapsed) * 0.07;
       view.feet[1].position.z = -view.feet[0].position.z;
-      view.bar.position.y = enemy.heavy ? .90 : .76;
+      view.bar.position.y = enemy.kind === 'runner' ? .54 : enemy.heavy ? .90 : .76;
       view.bar.quaternion.copy(camera.quaternion);
       view.bar.visible = enemy.armor > 0 || enemy.health < enemy.maxHealth;
       setBarFill(view.fill, Math.max(0, enemy.health / enemy.maxHealth));

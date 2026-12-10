@@ -20,7 +20,7 @@ test('two opening picks, one reward between waves, and a fresh level inventory',
     const firstDamage = first.damage;
     assert.equal(ward.chooseReward('ember'), false);
 
-    for (let wave = 0; wave < 3; wave++) {
+    for (let wave = 0; wave < 10; wave++) {
       assert.equal(ward.waveIndex, wave);
       assert.equal(ward.phase, 'ready');
       ward.toggleWave();
@@ -28,7 +28,7 @@ test('two opening picks, one reward between waves, and a fresh level inventory',
       ward.spawned = ward.waveSize;
       for (const enemy of ward.enemies) enemy.health = 0;
       ward.update(0);
-      if (wave === 2) break;
+      if (wave === 9) break;
       ward.update(120);
       ward.toggleWave();
       assert.equal(ward.phase, 'draft');
@@ -89,5 +89,37 @@ test('each elemental cut survives moves and upgrades in either order', () => {
     assert.ok(ward.build(3, target.id));
     assert.equal(ward.towers.has(0), false);
     assert.equal(ward.towers.get(3).crystal, target);
+  }
+});
+
+test('later waves grow in size and durability, with fast unarmored runners from wave four', () => {
+  const ward = new Ward();
+  ward.chooseReward('fire');
+  ward.chooseReward('water');
+  let previousSize = 0;
+  let previousAverage = 0;
+  for (let wave = 0; wave < 10; wave++) {
+    ward.waveIndex = wave;
+    ward.phase = 'ready';
+    ward.toggleWave();
+    while (ward.spawned < ward.waveSize) {
+      ward.spawnIn = 0;
+      ward.update(0);
+    }
+    const average = ward.enemies.reduce((sum, enemy) => sum + enemy.maxHealth, 0) / ward.waveSize;
+    assert.ok(ward.waveSize > previousSize);
+    assert.ok(average > previousAverage);
+    previousSize = ward.waveSize;
+    previousAverage = average;
+    const runners = ward.enemies.filter(enemy => enemy.kind === 'runner');
+    assert.equal(runners.length > 0, wave >= 3);
+    if (!runners.length) continue;
+    assert.ok(runners.every(enemy => !enemy.heavy && !enemy.armor));
+    const resumed = Ward.restore(ward.snapshot());
+    resumed.update(.25);
+    const runner = resumed.enemies.find(enemy => enemy.kind === 'runner');
+    const walker = resumed.enemies[0];
+    assert.ok(runner.distance > walker.distance);
+    assert.ok(runner.maxHealth < walker.maxHealth);
   }
 });

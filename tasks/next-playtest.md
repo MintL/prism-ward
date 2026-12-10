@@ -11,6 +11,9 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 
 ## Decisions
 
+- Use the same bottom inspector for crystals and reactions. Select before using Move or Aim. Keep direct dragging for quick moves.
+- Apply rewards directly. New crystals wait for an empty pedestal, upgrades apply on selection and sharpening applies on cut choice. Keep old unplaced crystals accessible for saved runs.
+
 - Allow direct pedestal moves and swaps before removing inventory. Swaps preserve both beam headings. Empty pedestals use their default facing.
 
 - Extend this furnace playtest to ten waves. Keep the opening three intact and introduce small, fast clay runners in wave four. Starting values are 1.7× walking speed and 65% light health. If runners routinely slip through a well-aimed bridge beam, lower their health.
@@ -38,6 +41,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Implementation
 
+- [x] Replace the inventory grid with crystal and reaction details, Move and Aim controls, and direct reward placement.
+
 - [x] Escape or right-click cancels aiming and restores the previous heading and crossings.
 
 - [x] Drag a crystal to move or swap it while Ready, keeping upgrades and cuts attached.
@@ -49,6 +54,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- Inspector and rewards passed 41 Node tests and the production build. Chromium checked the desktop crystal and Steam views, Move to occupied and empty pedestals, Aim cancellation, and a phone-sized reward placement after an occupied tap. Test drafts applied a Fire upgrade to 16 DPS and a Kiln cut directly.
 
 - Aim cancellation passed 41 Node tests and the production build. Chromium confirmed Escape, right-click on the yard or another crystal, left-click lock and normal right-click rotation.
 

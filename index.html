@@ -39,14 +39,15 @@
       <h2></h2><strong></strong><p></p>
     </aside>
     <div id="reward-picker" hidden><span role="status"></span><button type="button">Cancel</button></div>
-    <section class="catalog"><div class="shelf-heading"><h2>Inventory</h2></div><div id="build-options"></div></section>
-    <section class="modify"><div class="shelf-heading"><h2>Pedestal</h2></div><div class="actions"><button id="rotate" title="Rotate clockwise (R)" data-icon="rotate"></button><button id="lift" title="Return crystal to inventory" data-icon="lift"></button></div></section>
+    <div id="build-options" aria-label="Unplaced crystals"></div>
+    <div id="crystal-details" aria-live="polite"></div>
+    <div class="actions" hidden>
+      <button id="move"><i data-icon="move"></i>Move</button>
+      <button id="aim"><i data-icon="aim"></i>Aim</button>
+      <button id="cancel-action"><i data-icon="close"></i>Cancel</button>
+    </div>
     <button id="wave"><i data-icon="play"></i><span>Start wave</span></button>
-    <aside id="crystal-inspector" aria-labelledby="inspector-heading">
-      <h2 id="inspector-heading">Crystal control</h2>
-      <div id="crystal-details" aria-live="polite"></div>
-    </aside>
-    <p id="status" role="status">Click a crystal, move the mouse to aim, then click to lock.</p>
+    <p id="status" role="status"></p>
   </footer>
 </main>
 <dialog id="draft" aria-labelledby="draft-title">

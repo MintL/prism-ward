@@ -700,7 +700,7 @@ export async function createBoard(container, onViewChange) {
     siteViews.forEach((view, index) => {
       const tower = ward.towers.get(index);
       view.crystal.visible = view.rotor.visible = Boolean(tower);
-      view.outline.material = index === ui.selected ? selectedRing : index === ui.hovered ? hoverRing : idleRing;
+      view.outline.material = index === ui.selected || (ui.placing && !tower) ? selectedRing : index === ui.hovered ? hoverRing : idleRing;
       view.highlight.visible = Boolean(tower) && (ui.rewardTargets
         ? ui.rewardTargets.includes(tower.crystal)
         : index === ui.selected);

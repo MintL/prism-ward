@@ -31,3 +31,28 @@ export const specimens = [
 export function gem([,color,outline,facets]) {
   return `<svg class="gem" viewBox="0 0 32 36" aria-hidden="true" style="color:${color}"><polygon points="${outline}" fill="currentColor" stroke="currentColor"/><polyline points="${facets}" fill="#101722" fill-opacity=".29" stroke="#fff" stroke-opacity=".7" stroke-width=".8"/></svg>`;
 }
+
+// Enlarged specimen on the inspector's metal socket.
+export function crystalPortrait([, color, outline, facets]) {
+  return `<svg class="portrait" viewBox="0 0 94 112" aria-hidden="true" style="color:${color}">
+    <defs>
+      <linearGradient id="stone-face" x2=".8" y2="1">
+        <stop stop-color="#fff"/><stop offset=".42" stop-color="currentColor"/><stop offset="1" stop-color="#263444"/>
+      </linearGradient>
+      <linearGradient id="brass">
+        <stop stop-color="#69422c"/><stop offset=".32" stop-color="#f8d398"/><stop offset=".6" stop-color="#a7643b"/><stop offset="1" stop-color="#513426"/>
+      </linearGradient>
+    </defs>
+    <path d="M10 88 23 74H71L84 88V98L68 106H26L10 98Z" fill="#121820" stroke="#080e13" stroke-width="3"/>
+    <path d="M10 88 23 74H71L84 88 68 96H26Z" fill="#53616a"/>
+    <path d="M10 89 26 97H68L84 89V94L68 102H26L10 94Z" fill="url(#brass)"/>
+    <path d="M19 79 30 67H64L75 79V86L63 92H31L19 86Z" fill="#26313b" stroke="#101720" stroke-width="2"/>
+    <ellipse cx="47" cy="76" rx="26" ry="10" fill="#101821" stroke="url(#brass)" stroke-width="4"/>
+    <ellipse cx="47" cy="76" rx="18" ry="6" fill="currentColor"/>
+    <g transform="translate(9 1) scale(2.375)" stroke-linejoin="round">
+      <polygon points="${outline}" fill="url(#stone-face)" stroke="currentColor" stroke-width=".8"/>
+      <polyline points="${facets}" fill="#101722" fill-opacity=".26" stroke="#fff4d8" stroke-opacity=".8" stroke-width=".55"/>
+    </g>
+    <path d="M22 72 33 79 37 87 26 83ZM72 72 61 79 57 87 68 83Z" fill="url(#brass)"/>
+  </svg>`;
+}

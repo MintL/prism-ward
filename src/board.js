@@ -613,15 +613,19 @@ export async function createBoard(container, onViewChange) {
     if (!width || !height) return;
     camera.aspect = width / height;
     const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const shelf = document.querySelector('#shelf').getBoundingClientRect();
-    const bottomInset = Math.min(height - 1, height - shelf.top + 6);
-    camera.setViewOffset(width, height, 0, bottomInset / 2, width, height);
+    const panel = document.querySelector('#shelf');
+    const shelf = panel.getBoundingClientRect();
+    const side = getComputedStyle(panel).getPropertyValue('--dock').trim() === 'left';
+    const leftInset = side ? shelf.right + 6 : 0;
+    const bottomInset = side ? 0 : Math.min(height - 1, height - shelf.top + 6);
+    camera.setViewOffset(width, height, -leftInset / 2, bottomInset / 2, width, height);
+    const horizontalFit = (width - leftInset) / width;
     const verticalFit = (height - bottomInset) / height;
     let distance = 0;
     for (const x of [-7.8, 8.3]) for (const z of [-5.6, 6.7]) for (const y of [-.35, 1.2]) {
       const corner = new THREE.Vector3(x, y, z).sub(target);
       distance = Math.max(distance, corner.dot(sightline) + Math.max(
-        Math.abs(corner.dot(cameraRight)) / (tangent * camera.aspect),
+        Math.abs(corner.dot(cameraRight)) / (tangent * camera.aspect * horizontalFit),
         Math.abs(corner.dot(cameraUp)) / (tangent * verticalFit)));
     }
     distance *= 0.99;
@@ -641,7 +645,7 @@ export async function createBoard(container, onViewChange) {
       const corner = new THREE.Vector3(x, y, z).sub(openingTarget);
       const depth = distance - corner.dot(sightline);
       openingZoom = Math.min(openingZoom,
-        depth * tangent * camera.aspect / Math.abs(corner.dot(cameraRight)),
+        depth * tangent * camera.aspect * horizontalFit / Math.abs(corner.dot(cameraRight)),
         depth * tangent * verticalFit / Math.abs(corner.dot(cameraUp)));
     }
     camera.zoom = openingZoom * .97;

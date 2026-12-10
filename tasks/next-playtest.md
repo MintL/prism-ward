@@ -11,6 +11,8 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 
 ## Decisions
 
+- Dock the desktop inspector on the left. Compare beam DPS with the strongest owned crystal and show live reach up to the nearest crossing or range limit. Keep the compact bottom panel on phones.
+
 - Use the same bottom inspector for crystals and reactions. Select before using Move or Aim. Keep direct dragging for quick moves.
 - Apply rewards directly. New crystals wait for an empty pedestal, upgrades apply on selection and sharpening applies on cut choice. Keep old unplaced crystals accessible for saved runs.
 
@@ -41,6 +43,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Implementation
 
+- [x] Add a framed desktop inspector, socket illustration, live meters and left camera inset.
+
 - [x] Place crystal actions in the top-right corner of the bottom inspector, above Start wave.
 
 - [x] Show only DPS below the crystal type. Removed upgrade count and beam state after checking desktop and mobile layouts. Remove player-facing IDs and location names.
@@ -58,6 +62,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- Chromium checked Fire, aim and cancellation, Steam and Water at 1280×800 and 980×600, plus the compact layout at 390×844. The build and all 41 tests passed.
 
 - Checked placement relative to the inspector’s top-right corner, cancellation and reaction selection in Chromium at 1100×740 and 390×844. All 41 tests and the build passed.
 

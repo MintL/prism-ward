@@ -1,6 +1,6 @@
 import './style.css';
 import { renderResearch } from './research.js';
-import { gem, icon, specimens } from './hud-art.js';
+import { crystalPortrait, gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
 import { Ward, coreCapacity, cuts, elements, inventorySize, reactionNames, reactionRoles, steamMultiplier, waveCount } from './ward.js';
@@ -309,6 +309,13 @@ const crossingDetails = {
 };
 
 function updateCrossingControls() {
+  const reach = details.querySelector('[data-reach]');
+  if (reach) {
+    const length = ward.towers.get(ui.selected)?.ray.length ?? level.beamRange;
+    const tiles = Number(length.toFixed(1));
+    reach.querySelector('b').textContent = tiles === 1 ? '1 tile' : `${tiles} tiles`;
+    reach.querySelector('meter').value = length;
+  }
   const selected = ward.crossings.get(ui.crossing);
   if (!selected) ui.crossing = null;
   crossingInfo.hidden = !selected;
@@ -375,6 +382,7 @@ function inspectCrystal(crystal) {
     return;
   }
   const placed = crystal.site !== null;
+  const strongest = Math.max(...ward.crystals.map(item => item.damage));
   const hint = moving ? 'Choose a pedestal to move or swap.' :
     mouseAiming ? (matchMedia('(pointer: coarse)').matches ? 'Drag on the board and release to lock.' : 'Click to lock. Esc or right-click to cancel.') :
     !placed ? 'Select an empty pedestal to place this crystal.' : beamEffects[crystal.element];
@@ -383,6 +391,17 @@ function inspectCrystal(crystal) {
     <div class="identity"><strong>${elements[crystal.element]}</strong>
       ${crystal.cut ? `<small>${crystal.cut.name}</small>` : ''}</div>
     <div class="stats"><b>${crystal.damage}</b> DPS</div>
+    <div class="gauges">
+      <div title="Compared with your strongest crystal">
+        <span>Beam DPS</span><b>${crystal.damage}</b>
+        <meter aria-label="Beam damage per second" max="${strongest}" value="${crystal.damage}"></meter>
+      </div>
+      <div data-reach>
+        <span>${placed ? 'Reach' : 'Max reach'}</span><b></b>
+        <meter aria-label="Beam reach in tiles" max="${level.beamRange}"></meter>
+      </div>
+    </div>
+    ${crystalPortrait(specimenFor(crystal.element))}
     <p>${hint}</p>`;
 }
 

@@ -66,6 +66,13 @@ fullscreen.addEventListener('click', async () => {
   }
 });
 const wave = document.querySelector('#wave');
+const fastForward = document.querySelector('#fast-forward');
+let doubleSpeed = false;
+function setDoubleSpeed(active) {
+  doubleSpeed = active;
+  fastForward.setAttribute('aria-pressed', String(active));
+  fastForward.title = active ? 'Return to normal speed (F)' : 'Fast forward 2× (F)';
+}
 const reset = document.querySelector('#reset');
 const restartWave = document.querySelector('#restart-wave');
 const core = document.querySelector('#core');
@@ -130,7 +137,7 @@ function saveRun() {
   if (!board) return;
   try {
     localStorage.setItem(saveKey, JSON.stringify({
-      version: 2, ward: ward.snapshot(), waveStart, view: board.view,
+      version: 2, ward: ward.snapshot(), waveStart, doubleSpeed, view: board.view,
       night: lighting.getAttribute('aria-pressed') === 'true',
       selected: ui.selected, armed: armed?.id, crossing: ui.crossing,
       status: status.textContent, draftStep,
@@ -759,9 +766,12 @@ if (board) {
       if (armed) return;
       closeSite(true);
     }
-    if (event.key.toLowerCase() !== 'r' || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
-    turn(ui.selected);
+    if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key.toLowerCase() === 'f') fastForward.click();
+    if (event.key.toLowerCase() === 'r') turn(ui.selected);
   });
+
+  fastForward.addEventListener('click', () => setDoubleSpeed(!doubleSpeed));
 
   wave.addEventListener('click', () => {
     if (targeting) return showDraft();
@@ -791,6 +801,7 @@ if (board) {
   }
   restartWave.addEventListener('click', retryWave);
   function restartLevel() {
+    setDoubleSpeed(false);
     waveStart = null;
     closeSite();
     ward = freshWard();
@@ -806,6 +817,7 @@ if (board) {
     wave.focus({ preventScroll: true });
   });
   if (session) {
+    setDoubleSpeed(session.doubleSpeed === true);
     board.restoreView(session.view);
     board.setNightLighting(session.night === true);
     lighting.setAttribute('aria-pressed', String(session.night === true));
@@ -835,13 +847,20 @@ if (board) {
     const frameSeconds = (now - previous) / 1000;
     const dt = Math.min(frameSeconds, 0.06);
     previous = now;
-    elapsed += dt;
+    let gameTime = dt;
     const { phase: previousPhase, core: previousCore } = ward;
     const steering = (mouseAiming || aimPointer !== null) && ward.towers.has(ui.selected);
     const slow = steering && ward.phase === 'running' && !tree.open && !draft.open;
     if (steering && !tree.open && !draft.open) trackPack();
     else if (!reticle.hidden) clearSnap();
-    const events = ward.update(slow ? dt * aimingTimeScale : dt);
+    const step = slow ? dt * aimingTimeScale : dt;
+    const events = ward.update(step);
+    // Keep collision and reaction checks at normal intervals, even at 2×.
+    if (doubleSpeed && ward.phase === 'running') {
+      events.push(...ward.update(step));
+      gameTime += dt;
+    }
+    elapsed += gameTime;
     if (previousPhase !== ward.phase || previousCore !== ward.core) updateHud();
     if (previousPhase !== ward.phase) {
       const messages = {
@@ -868,7 +887,7 @@ if (board) {
       saveRun();
       lastCheckpoint = now;
     }
-    board.draw(ward, ui, events, dt, elapsed);
+    board.draw(ward, ui, events, gameTime, elapsed);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(now => {

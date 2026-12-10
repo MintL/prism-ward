@@ -46,6 +46,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Implementation
 
+- [x] Add fast-forward beside Play with F as its shortcut. Use two normal simulation steps per frame at 2×. Keep the double arrow visible in both states and use the Play button’s copper fill at 2×. Match the inspector border and background to the wave panel.
+
 - [x] Start with no crystal selected and hide the inspector when the selection clears. Keep reward targeting available.
 
 - [x] Replace score with a 15-life bar matching the inspector width. Preserve damage in older saves.
@@ -80,6 +82,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- Verified idle inspector dismissal, crossing selection, Escape and mobile wave start in Chromium. Checked the simplified inspector and speed controls from 320 to 1180 px. F and click toggled speed without unpausing. A measured frame at 2× ran two 0.06 s steps versus one normal step. Checked both button states at 1100 and 390 px. All 47 tests and the build passed.
 
 - Verified the 15-life bar at 38 widths in Chromium. Desktop bar and inspector widths matched. A previous 4/5 save loaded at 14/15 and kept that value on wave restart. All 47 tests and the build passed.
 

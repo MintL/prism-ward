@@ -262,3 +262,28 @@ test('Steam follows both permanent beam values through upgrades, cuts and reload
     assert.equal(damage(Ward.restore(ward.snapshot(), level)), total);
   }
 });
+
+test('Magma burns continuously across the Steam radius and keeps its strength after loading', () => {
+  const ward = setup();
+  ward.remove(1);
+  ward.addCrystal('earth');
+  ward.build(1, 3);
+  ward.pointAt(1, -2.5, -3.5);
+  const [tile] = ward.crossings.values();
+  assert.equal(tile.magmaDps, 10);
+  ward.toggleWave();
+  ward.update(0);
+  ward.spawned = ward.waveSize;
+  const [lead] = ward.enemies;
+  ward.enemies = [steamRadius - .01, steamRadius + .01].map(offset => ({
+    ...lead, x: tile.x + offset, z: tile.z, frozenFor: 4, health: 100,
+  }));
+  assert.deepEqual(ward.update(.1).map(event => event.type), ['magma']);
+  assert.deepEqual(ward.enemies.map(enemy => enemy.health), [99, 100]);
+  const restored = Ward.restore(JSON.parse(JSON.stringify(ward.snapshot())), level);
+  assert.deepEqual(restored.update(.4), []);
+  assert.deepEqual(restored.enemies.map(enemy => enemy.health), [95, 100]);
+  restored.enemies[0].x += .05;
+  restored.update(.5);
+  assert.equal(restored.enemies[0].health, 95);
+});

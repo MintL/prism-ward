@@ -289,6 +289,86 @@ function makeSimmer(texture) {
   return simmer;
 }
 
+// The same pool marks a live crossing and the molten patch left after it breaks.
+function makeMagma(marker) {
+  const time = { value: 0 };
+  marker.userData.magmaTime = time;
+  const surface = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { time },
+    vertexShader: `
+      varying vec2 point;
+      void main() {
+        point = position.xz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }`,
+    fragmentShader: `
+      uniform float time;
+      varying vec2 point;
+      void main() {
+        // Warped cells form drifting crust with hot seams between the plates.
+        vec2 p = point * 4.7 + .25 * sin(point.yx * 7. + time * .8);
+        vec2 cell = floor(p);
+        vec2 nearest = vec2(5.);
+        for (int x = -1; x <= 1; x++) {
+          for (int y = -1; y <= 1; y++) {
+            vec2 id = cell + vec2(float(x), float(y));
+            vec2 phase = vec2(dot(id, vec2(13.7, 45.3)), dot(id, vec2(71.1, 23.7)));
+            float d = length(id + .5 + .37 * sin(phase + time * .76) - p);
+            nearest = vec2(min(nearest.x, d), min(nearest.y, max(nearest.x, d)));
+          }
+        }
+        float seam = 1. - smoothstep(.015, .27, nearest.y - nearest.x);
+        float heat = .5 + .25 * sin(p.x * 2. + time) + .25 * cos(p.y * 1.7 - time);
+        vec3 lava = mix(vec3(.115,.012,.008), vec3(.93,.082,.005), heat);
+        lava = mix(lava, vec3(1.,.32 + .39 * heat,.025), seam);
+        float edge = length(point) + .037 * sin(4. * p.x) * cos(3. * p.y);
+        gl_FragColor = vec4(lava, .9 * (1. - smoothstep(.84, 1., edge)));
+        #include <colorspace_fragment>
+      }`,
+  });
+  mesh(marker, rangeDisk, surface, 0, .055, 0).scale.setScalar(steamRadius);
+
+  // Bubbles swell through the surface, then break into small ballistic drops.
+  const count = 64;
+  const geometry = new THREE.InstancedBufferGeometry().copy(new THREE.SphereGeometry(1, 10, 7));
+  const seeds = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) {
+    const radius = steamRadius * .91 * Math.sqrt((i + .5) / count);
+    seeds.set([radius * Math.cos(i * 2.4), radius * Math.sin(i * 2.4), i * .381 % 1, i * .713 % 1], i * 4);
+  }
+  geometry.setAttribute('source', new THREE.InstancedBufferAttribute(seeds, 4));
+  geometry.instanceCount = count;
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), steamRadius + .5);
+  const bubbles = new THREE.ShaderMaterial({
+    uniforms: { time },
+    vertexShader: `
+      attribute vec4 source;
+      uniform float time;
+      varying float glow;
+      void main() {
+        float age = fract(time * (.48 + .55 * source.w) + source.z);
+        float flight = max(0., (age - .72) / .28);
+        float rise = smoothstep(.2, .72, age);
+        float size = (.055 + .085 * source.w) * rise;
+        vec3 center = vec3(source.x, .052, source.y);
+        center.y += 4. * flight * (1. - flight) * (.13 + .36 * source.w);
+        center.xz += flight * .13 * vec2(sin(source.z * 50.), cos(source.z * 50.));
+        size *= mix(1., .32, smoothstep(.69, .77, age)) * (1. - flight * flight);
+        vec3 pos = center + position * size * vec3(1., .68 + flight, 1.);
+        glow = dot(normal, normalize(vec3(-.4,.85,.35))) * .5 + .5 + flight * .45;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.);
+      }`,
+    fragmentShader: `
+      varying float glow;
+      void main() {
+        vec3 color = mix(vec3(.55,.018,.002), vec3(1.,.32,.006), smoothstep(.2,.87,glow));
+        gl_FragColor = vec4(mix(color, vec3(1.,.89,.32), smoothstep(.87,1.,glow)), 1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+  marker.add(new THREE.Mesh(geometry, bubbles));
+}
+
 function makeCrossingMarker(scene, reaction, steamTexture) {
   const marker = new THREE.Group();
   scene.add(marker);
@@ -296,6 +376,10 @@ function makeCrossingMarker(scene, reaction, steamTexture) {
   if (reaction === 'steam') {
     marker.userData.simmer = makeSimmer(steamTexture);
     marker.add(marker.userData.simmer);
+    return marker;
+  }
+  if (reaction === 'magma') {
+    makeMagma(marker);
     return marker;
   }
   const radius = reactionRadius;
@@ -317,9 +401,6 @@ function makeCrossingMarker(scene, reaction, steamTexture) {
     }
   } else if (reaction === 'mud') {
     for (const x of [-.18, .18]) block(marker, rutStone, x, .09, 0, .13, .06, .76);
-  } else if (reaction === 'magma') {
-    mesh(marker, rangeDisk, moltenRock, 0, .09, 0).scale.setScalar(.43);
-    for (const x of [-.21, .08, .24]) block(marker, darkStone, x, .113, x * .55, .13, .05, .11);
   } else if (reaction === 'shock') {
     for (let i = 0; i < 4; i++) {
       const spoke = block(marker, color, 0, .155, 0, .082, .06, .86);
@@ -340,7 +421,6 @@ const armorStone = stone('#84948f');
 const frozenStone = stone('#afdfff', { emissive: '#5381a4', emissiveIntensity: .65 });
 const exposedStone = stone('#585860');
 const rutStone = stone('#73583f');
-const moltenRock = stone('#e46526', { emissive: '#fd6625', emissiveIntensity: .65 });
 function setBarFill(fill, fraction) {
   fill.scale.x = barWidth * fraction;
   fill.position.x = -(1 - fraction) * barWidth / 2;
@@ -645,7 +725,13 @@ export async function createBoard(container, onViewChange) {
       view.beam.scale.set(beamWidth, beamHeight, length);
     });
 
-    syncCrossingMarkers(ward.crossings.values(), ui.crossing, time);
+    const markers = [...ward.crossings.values()];
+    for (const key of ward.magma.keys()) {
+      if (ward.hasGroundCrossing(key, 'magma')) continue;
+      const [x, z] = key.split(',').map(Number);
+      markers.push({ reaction: 'magma', x, z });
+    }
+    syncCrossingMarkers(markers, ui.crossing, time);
   }
 
   function syncCrossingMarkers(tiles, selected, time) {
@@ -656,6 +742,7 @@ export async function createBoard(container, onViewChange) {
       const marker = pool[index] ??= makeCrossingMarker(scene, tile.reaction, steamTexture);
       const simmer = marker.userData.simmer;
       if (simmer) simmer.material.uniforms.time.value = reducedMotion ? 0 : time + index * .37;
+      if (marker.userData.magmaTime) marker.userData.magmaTime.value = reducedMotion ? 0 : time + index * .37;
       marker.visible = true;
       marker.position.set(tile.x, .002 * index, tile.z);
       if (marker.userData.wash) marker.userData.wash.opacity = tile.key === selected ? .4 : .18;
@@ -668,34 +755,22 @@ export async function createBoard(container, onViewChange) {
 
   function syncGround(ward) {
     for (const [key, view] of groundEffects) {
-      if (!ward[view.userData.type].has(view.userData.cell)) {
+      if (!ward.mud.has(key)) {
         view.removeFromParent();
         groundEffects.delete(key);
       }
     }
-    for (const type of ['magma', 'mud']) {
-      for (const [key, strength] of ward[type]) {
-        const id = type + ':' + key;
-        let view = groundEffects.get(id);
-        if (!view) {
-          const [x, z] = key.split(',').map(Number);
-          view = new THREE.Group();
-          scene.add(view);
-          view.position.set(x, .18, z);
-          view.userData.type = type;
-          view.userData.cell = key;
-          if (type === 'magma') {
-            mesh(view, rangeEdge, reactionColors.magma, 0, -.10, 0).scale.setScalar(reactionRadius);
-            const pool = mesh(view, shoulderGeometry, moltenRock, 0, 0, 0);
-            pool.scale.set(.47, .045, .41);
-            for (const offset of [-.21, .12]) block(view, darkStone, offset, .035, offset, .14, .035, .08);
-          } else {
-            for (let i = 0; i < 4; i++) block(view, rutStone, -.29 + i * .19, 0, 0, .085, .042, .78);
-          }
-          groundEffects.set(id, view);
-        }
-        if (type === 'mud') view.children.forEach((rut, i) => { rut.visible = i < strength; });
+    for (const [key, strength] of ward.mud) {
+      let view = groundEffects.get(key);
+      if (!view) {
+        const [x, z] = key.split(',').map(Number);
+        view = new THREE.Group();
+        scene.add(view);
+        view.position.set(x, .18, z);
+        for (let i = 0; i < 4; i++) block(view, rutStone, -.29 + i * .19, 0, 0, .085, .042, .78);
+        groundEffects.set(key, view);
       }
+      view.children.forEach((rut, i) => { rut.visible = i < strength; });
     }
   }
 

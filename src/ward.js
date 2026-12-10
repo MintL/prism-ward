@@ -60,7 +60,8 @@ const armorStrippedPerSecond = 1.5;
 const shockDamage = 38;
 const freezeDuration = 1.1;
 const magmaDuration = 2.4;
-const magmaDamagePerSecond = 22;
+const magmaCrossingTime = 2 * steamRadius / walkingSpeed;
+const magmaDps = combinedDps => combinedDps * steamMultiplier / magmaCrossingTime;
 const maxMudDepth = 4;
 const mudSlowPerEntry = .13;
 const reactionPairs = {
@@ -75,7 +76,7 @@ export const reactionRoles = {
 };
 
 function insideReaction(tile, enemy) {
-  const radius = tile.reaction === 'steam' ? steamRadius : reactionRadius;
+  const radius = tile.reaction === 'steam' || tile.reaction === 'magma' ? steamRadius : reactionRadius;
   return Math.hypot(enemy.x - tile.x, enemy.z - tile.z) <= radius;
 }
 
@@ -253,6 +254,8 @@ function resolveCrossings(towers, freeAim, previewTower) {
         if (tile.reaction === 'steam') {
           // Crystal damage includes permanent cuts and upgrades. Kiln heat is per enemy.
           tile.steamDamage = (tower.crystal.damage + other.crystal.damage) * steamMultiplier / 4;
+        } else if (tile.reaction === 'magma') {
+          tile.magmaDps = magmaDps(tower.crystal.damage + other.crystal.damage);
         }
         candidates.push(identifyCrossing(tile, site, otherSite));
       }
@@ -363,11 +366,16 @@ export class Ward {
       }
       return enemy;
     });
-    for (const [key, remaining] of data.magma ?? []) {
+    for (const [key, saved] of data.magma ?? []) {
+      // Older saves stored only the time left in a pool.
+      const remaining = saved.remaining ?? saved;
+      const live = [...ward.crossings.values()].find(tile => tile.cell === key && tile.reaction === 'magma');
+      const dps = live?.magmaDps ?? saved.dps ?? magmaDps(fireDamage + pickups.find(card => card.id === 'earth').damage);
+      requireValid(Number.isFinite(dps) && dps > 0);
       const [x, z] = key.split(',').map(Number);
       const inside = x >= level.bounds.minX && x <= level.bounds.maxX && z >= level.bounds.minZ && z <= level.bounds.maxZ;
       requireValid((level.freeAim ? inside : ward.roadCells.has(key)) && Number.isFinite(remaining) && remaining > 0);
-      ward.magma.set(key, remaining);
+      ward.magma.set(key, { remaining, dps });
     }
     for (const [key, depth] of data.mud ?? []) {
       requireValid(integer(depth, 1, maxMudDepth));
@@ -663,7 +671,7 @@ export class Ward {
               if (tile.rays) enemy.wetFor = soakDuration;
               if (enemy.wetFor > 0) enemy.frozenFor = freezeDuration;
               break;
-            case 'magma': this.magma.set(reactionCell, magmaDuration); break;
+            case 'magma': this.magma.set(reactionCell, { remaining: magmaDuration, dps: tile.magmaDps }); break;
             case 'mud': {
               const depth = Math.min(maxMudDepth, (this.mud.get(reactionCell) ?? 0) + 1);
               this.mud.set(reactionCell, depth);
@@ -686,17 +694,17 @@ export class Ward {
 
     const pools = [];
     if (this.level.freeAim) {
-      for (const [key, remaining] of this.magma) {
+      for (const [key, pool] of this.magma) {
         const [x, z] = key.split(',').map(Number);
-        pools.push({ x, z, remaining });
+        pools.push({ reaction: 'magma', x, z, ...pool });
       }
     }
     this.enemies = this.enemies.filter((enemy) => {
       const pool = this.level.freeAim
-        ? pools.find(area => insideReaction(area, enemy))?.remaining
+        ? pools.find(area => insideReaction(area, enemy))
         : this.magma.get(cellKey(Math.round(enemy.x), Math.round(enemy.z)));
       if (pool) {
-        damageEnemy(enemy, magmaDamagePerSecond * Math.min(dt, pool));
+        damageEnemy(enemy, pool.dps * Math.min(dt, pool.remaining));
         enemy.burning = true;
       }
       const held = enemy.frozenFor ?? 0;
@@ -717,10 +725,10 @@ export class Ward {
       return true;
     });
 
-    for (const [key, remaining] of this.magma) {
+    for (const [key, pool] of this.magma) {
       if (this.hasGroundCrossing(key, 'magma')) continue;
-      if (remaining <= dt) this.magma.delete(key);
-      else this.magma.set(key, remaining - dt);
+      if (pool.remaining <= dt) this.magma.delete(key);
+      else this.magma.set(key, { ...pool, remaining: pool.remaining - dt });
     }
     if (this.core === 0) this.phase = 'lost';
     else if (this.spawned === waveSize && this.enemies.length === 0) {

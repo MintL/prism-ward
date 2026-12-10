@@ -249,7 +249,7 @@ function showDraft(step = null) {
       button.style.setProperty('--gem', 'var(--accent)');
       const descriptions = {
         veiled: 'Receive a random Fire or Water crystal with one damage upgrade.',
-        upgrade: `+${card.bonus} beam DPS. Fire or Water adds ${card.bonus * steamMultiplier} damage over four steam hits.`,
+        upgrade: `+${card.bonus} beam DPS. Adds ${card.bonus * steamMultiplier} damage over a full Steam or Magma crossing.`,
         sharpen: 'Choose one of two cuts for an unsharpened crystal.',
       };
       button.innerHTML = `${icon(card.id === 'veiled' ? 'prism' : 'upgrade')}<strong>${card.name}</strong><small>${descriptions[card.id]}</small>`;
@@ -303,7 +303,7 @@ const crossingDetails = {
   steam: ['Fire × Water', ({ steamDamage }) => `Four steam hits deal ${4 * steamDamage} damage before armor (${steamMultiplier}× combined beam DPS).`],
   shock: ['Fire × Ice', 'An enemy entering the crossing takes a burst of damage that bypasses armor.'],
   freeze: ['Water × Ice', 'Water soaks an enemy as it enters, and Ice briefly freezes it in place.'],
-  magma: ['Fire × Earth', 'An enemy entering the crossing leaves a molten pool. It keeps burning enemies briefly after a beam turns away.'],
+  magma: ['Fire × Earth', ({ magmaDps }) => `Burns enemies in the pool for ${Number(magmaDps.toFixed(2))} damage per second. Lingers for 2.4 seconds after the beams separate.`],
   mud: ['Water × Earth', 'Each arrival deepens the ruts, slowing followers. The ruts last while the beams cross.'],
   fracture: ['Ice × Earth', 'Breaks all armor on entry. Later hits deal full damage.'],
 };

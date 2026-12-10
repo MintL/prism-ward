@@ -23,7 +23,7 @@ Only Fire, Water, Ice and Earth are in play. The post-wave rewards and research 
 | Role | Crystals | Reaction | What to build for |
 | --- | --- | --- | --- |
 | Crowd damage | Fire + Water | Steam Burst | Place the cloud across a pack’s route. Each construct takes a quarter of the crossing’s damage on entry and every 0.68 seconds while inside. Armor reduces each hit. |
-| Crowd damage | Fire + Earth | Magma | Catch successive arrivals in a molten pool. It burns briefly after the beams separate. |
+| Crowd damage | Fire + Earth | Magma | Burn every construct in the pool continuously. A 2.7-second crossing deals 1.5 times combined permanent DPS before armor. The pool lingers for 2.4 seconds after the beams separate. |
 | Control | Water + Ice | Flash Freeze | Soak and stop each arrival so another beam has time to hit it. |
 | Control | Water + Earth | Mud | Slow a procession. Each entry deepens the ruts until the reaction breaks or moves. |
 | Armor penetration | Fire + Ice | Thermal Shock | Deal a burst through intact armor, even at the last bend. |
@@ -31,7 +31,7 @@ Only Fire, Water, Ice and Earth are in play. The post-wave rewards and research 
 
 A free beam passes through a matching element. For competing meetings, resolve a crossing that comes first along both beams, then reconsider the remaining beams. When preferences form a cycle, take the shortest total beam path. Equal distances use stable pedestal order. Aiming, moving or lifting a crystal recomputes all paths. Two pairs can meet independently in the same area.
 
-Steam marks its own area with low vapor around the edge and rising wisps inside. Damage stops outside the 1.35-tile radius. A taller plume signals entry. New arrivals and overlapping clouds do not multiply damage. For this playtest the other circles have a 0.65-tile radius. Check whether a construct entering the ring reliably shows the effect and whether adjacent reactions stay readable. Reduce the radius if nearby defenses routinely overlap.
+Steam marks its own area with low vapor around the edge and rising wisps inside. Damage stops outside the 1.35-tile radius. A taller plume signals entry. New arrivals and overlapping clouds do not multiply damage. Magma shares the 1.35-tile radius for entry and lingering damage. A boiling surface and popping molten droplets show its reach without a ring or symbol. For this playtest the other circles have a 0.65-tile radius. Check whether a construct entering the ring reliably shows the effect and whether adjacent reactions stay readable. Reduce the radius if nearby defenses routinely overlap.
 
 ## Earlier concepts and future options
 

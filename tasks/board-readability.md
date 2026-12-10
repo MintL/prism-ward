@@ -30,3 +30,9 @@ Capture matching day and night views during play. Use them to verify the road ed
 
 - Kept the steam plume and damage rules intact. Each burst identifies its targets so recent beam contact cannot mask a hit. Defeated constructs briefly flash and break into their own parts at the point of impact. Reduced motion skips the recoil and breakup.
 - Verified the opening preview, lethal hit and breakup in desktop Chromium. The road, beams and vapor boundary remained visible. All 33 tests passed, including repeated hits and lethal target identity. The production build passed. Campaign-wide checks remain open.
+
+### Magma
+
+- [x] Use drifting molten seams, swelling bubbles and falling droplets for both the crossing and lingering pool. Remove the symbol and range rings. Match the 1.35-tile Steam radius for entry and damage.
+- [x] Apply continuous damage inside the pool. A 2.7-second crossing deals 1.5 times combined permanent beam DPS. Base Fire and Earth deal 10 DPS. The pool keeps its strength for 2.4 seconds after separation.
+- Verified the Fire and Earth preview, inspector and active wave in Chromium. The road, beams and HP bars remained visible. Tested boundary damage, leaving the pool and save restoration. All 39 tests and the build passed.

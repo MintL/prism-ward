@@ -321,8 +321,13 @@ function makeMagma(marker) {
         float heat = .5 + .25 * sin(p.x * 2. + time * .36) + .25 * cos(p.y * 1.7 - time * .36);
         vec3 lava = mix(vec3(.115,.012,.008), vec3(.60,.065,.008), heat);
         lava = mix(lava, vec3(.91,.13 + .19 * heat,.012), seam);
-        float edge = length(point) + .037 * sin(4. * p.x) * cos(3. * p.y);
-        gl_FragColor = vec4(lava, .84 * (1. - smoothstep(.84, 1., edge)));
+        // Let the hot seams cool into a translucent scorch before the road shows through.
+        float radius = length(point);
+        float edge = radius + .05 * sin(4. * p.x) * cos(3. * p.y);
+        float cooling = smoothstep(.54, .93, edge);
+        lava = mix(lava, vec3(.19, .053, .022), cooling * .82);
+        float fade = 1. - smoothstep(.56, 1., mix(edge, radius, smoothstep(.8, 1., radius)));
+        gl_FragColor = vec4(lava, .84 * fade);
         #include <colorspace_fragment>
       }`,
   });
@@ -340,10 +345,10 @@ function makeMagma(marker) {
   geometry.instanceCount = count;
   geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), magmaRadius + .5);
   const stones = new THREE.ShaderMaterial({
-    uniforms: { time },
+    uniforms: { time, radius: { value: magmaRadius } },
     vertexShader: `
       attribute vec4 source;
-      uniform float time;
+      uniform float time, radius;
       varying float height;
       varying float light;
       mat2 turn(float a) {
@@ -352,7 +357,8 @@ function makeMagma(marker) {
       void main() {
         float phase = time * (1.05 + .58 * source.w) + source.z * 6.283;
         float lift = .5 + .5 * sin(phase);
-        float size = .125 + .107 * source.w;
+        float shore = smoothstep(.54, .91, length(source.xy) / radius);
+        float size = (.125 + .107 * source.w) * (1. - .64 * shore);
         vec3 rock = position * vec3(1., .66, .8);
         vec3 face = normal / vec3(1., .66, .8);
         mat2 roll = turn(.45 * cos(phase));
@@ -361,7 +367,7 @@ function makeMagma(marker) {
         face.xy = roll * face.xy;
         rock.xz = yaw * rock.xz;
         face.xz = yaw * face.xz;
-        vec3 center = vec3(source.x, .055 + size * mix(-.72, .24, lift), source.y);
+        vec3 center = vec3(source.x, .055 + size * (mix(-.72, .24, lift) - .42 * shore), source.y);
         center.xz += .032 * vec2(cos(phase), sin(phase));
         vec3 pos = center + rock * size;
         height = (pos.y - .055) / size;

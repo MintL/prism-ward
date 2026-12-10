@@ -41,3 +41,5 @@ Capture matching day and night views during play. Use them to verify the road ed
 
 - [x] Reduced the pool and damage radius to 1.2 tiles. Kept the 10 DPS base rate, giving 24 damage on a center crossing. Steam remains at 1.35 tiles.
 - [x] Replaced flying drops and entry sparks with dark, faceted stones that slowly roll through a softer glow. Verified the preview and active wave in Chromium with visible road edges, beams and HP bars. All 39 tests and the build passed.
+
+- Softened the Magma boundary with a gradual fade into the paving and smaller, lower stones at the edge. Verified the preview and active wave in Chromium, all 39 tests and the build. Damage and radius are unchanged.

@@ -72,6 +72,7 @@ const restartWave = document.querySelector('#restart-wave');
 const core = document.querySelector('#core');
 const banished = document.querySelector('#banished');
 const waveNumber = document.querySelector('#wave-number');
+const enemyCounts = document.querySelectorAll('.wave-enemies [data-kind]');
 const phase = document.querySelector('#phase');
 const status = document.querySelector('#status');
 const ui = { selected: -1, hovered: -1, crossing: null };
@@ -522,6 +523,12 @@ function updateScore() {
   banished.textContent = `${ward.banished}/${ward.waveSize}`;
   const [state, action] = phaseLabels[ward.phase];
   waveNumber.textContent = `Wave ${ward.waveIndex + 1} of ${waveCount}`;
+  const counts = ward.waveComposition;
+  for (const item of enemyCounts) {
+    const count = counts[item.dataset.kind];
+    item.querySelector('b').textContent = count;
+    item.classList.toggle('absent', count === 0);
+  }
   phase.textContent = state;
   wave.querySelector('span').textContent = action;
   wave.querySelector('i').innerHTML = icon(ward.phase === 'running' ? 'pause' : 'play');

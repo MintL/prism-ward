@@ -44,6 +44,15 @@ const waves = [
   { count: 48, light: [245, 270], heavy: [285, 345], interval: .54, runnerEvery: 3 },
 ];
 export const waveCount = waves.length;
+
+function enemyKind(waveIndex, slot) {
+  const wave = waves[waveIndex];
+  // Offset runners from golem slots so they can overtake the armored line.
+  if (wave.runnerEvery && slot % wave.runnerEvery === 1) return 'runner';
+  if (waveIndex > 0 && slot >= wave.count / 2 && slot % 3 === 0) return 'golem';
+  return 'clay';
+}
+
 const openingPool = [
   { id: 'fire', name: 'Fire crystal', crystal: 'fire', damage: fireDamage },
   { id: 'water', name: 'Water crystal', crystal: 'water', damage: 7 },
@@ -446,6 +455,12 @@ export class Ward {
     return true;
   }
 
+  get waveComposition() {
+    const counts = { clay: 0, golem: 0, runner: 0 };
+    for (let slot = 0; slot < this.waveSize; slot++) counts[enemyKind(this.waveIndex, slot)]++;
+    return counts;
+  }
+
   get waveSize() {
     return waves[this.waveIndex].count;
   }
@@ -594,18 +609,18 @@ export class Ward {
         const entryDepth = count === 1 ? 0 : .37 - .74 * i / (count - 1) + (Math.random() - .5) * .10;
         const path = walkingPath(this.level.route, this.nextCell, offset, groupDrift, entryDepth);
         const half = waveSize / 2;
-        // Offset runners from golem slots so they can overtake the armored line.
-        const runner = wave.runnerEvery && this.spawned % wave.runnerEvery === 1;
+        const kind = enemyKind(this.waveIndex, this.spawned);
+        const runner = kind === 'runner';
         const heavy = !runner && this.spawned >= half;
         const [min, max] = heavy ? wave.heavy : wave.light;
         const baseHealth = min + (max - min) * (this.spawned % half) / (half - 1);
-        const golem = this.waveIndex > 0 && heavy && this.spawned % 3 === 0;
+        const golem = kind === 'golem';
         // Wave two introduces armor. Keep its effective HP within one upgraded crossing.
         const armorScale = golem && this.waveIndex === 1 ? .5 : 1;
         const health = Math.max(1, Math.round(baseHealth * (runner ? .65 : armorScale) * (this.level.enemyHealthScale ?? 1)));
         this.enemies.push({
           ...path[0], path, packId, waypoint: 1, facing: 0, health, maxHealth: health, distance: 0,
-          kind: runner ? 'runner' : golem ? 'golem' : 'clay', armor: golem ? golemArmor : 0, heavy, burning: false, wetFor: 0, lastCrossing: null,
+          kind, armor: golem ? golemArmor : 0, heavy, burning: false, wetFor: 0, lastCrossing: null,
         });
         this.spawned++;
       }

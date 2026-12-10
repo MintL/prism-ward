@@ -43,6 +43,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Implementation
 
+- [x] Center wave controls and show Normal, Armored and Fast totals from the spawn rules. Dim absent types.
+
 - [x] Lead with the reaction name and simplify all six descriptions.
 
 - [x] Add a framed desktop inspector, socket illustration, live meters and left camera inset.
@@ -64,6 +66,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- All 46 tests and the build passed. Verified enemy counts against spawns for all waves. Chromium checked wave controls at desktop and phone widths, including wave 10 with 24 normal, 8 armored and 16 fast enemies.
 
 - Chromium confirmed Steam Burst above Fire + Water and the plain-language effect at 980×640 and 390×844. All 41 tests and the build passed.
 

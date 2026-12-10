@@ -123,3 +123,25 @@ test('later waves grow in size and durability, with fast unarmored runners from 
     assert.ok(runner.maxHealth < walker.maxHealth);
   }
 });
+
+test('wave preview counts match every enemy spawned, including runners and golems', () => {
+  const ward = new Ward();
+  ward.chooseReward('fire');
+  ward.chooseReward('water');
+  for (let index = 0; index < 10; index++) {
+    ward.waveIndex = index;
+    ward.phase = 'running';
+    ward.enemies = [];
+    ward.spawned = 0;
+    const counts = ward.waveComposition;
+    assert.equal(counts.golem > 0, index > 0);
+    assert.equal(counts.runner > 0, index >= 3);
+    while (ward.spawned < ward.waveSize) {
+      ward.spawnIn = 0;
+      ward.update(0);
+    }
+    for (const [kind, count] of Object.entries(counts)) {
+      assert.equal(ward.enemies.filter(enemy => enemy.kind === kind).length, count);
+    }
+  }
+});

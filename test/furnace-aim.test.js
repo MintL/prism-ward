@@ -312,3 +312,14 @@ test('relocation swaps crystals at fixed bearings or moves to a vacant socket wi
   ward.toggleWave();
   assert.equal(ward.relocate(3, 1), false);
 });
+
+test('restoring the exact pre-aim bearing brings back the original crossing', () => {
+  const ward = setup();
+  const { facing } = ward.towers.get(5);
+  const crossings = [...ward.crossings.keys()];
+  ward.pointAt(5, -7, 2);
+  assert.equal(ward.crossings.size, 0);
+  ward.setBearing(5, facing);
+  assert.equal(ward.towers.get(5).facing, facing);
+  assert.deepEqual([...ward.crossings.keys()], crossings);
+});

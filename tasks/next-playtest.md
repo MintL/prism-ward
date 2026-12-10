@@ -38,6 +38,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Implementation
 
+- [x] Escape or right-click cancels aiming and restores the previous heading and crossings.
+
 - [x] Drag a crystal to move or swap it while Ready, keeping upgrades and cuts attached.
 
 - [x] Limit furnace beam reach in setup, aiming, combat and crossing detection.
@@ -47,6 +49,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- Aim cancellation passed 41 Node tests and the production build. Chromium confirmed Escape, right-click on the yard or another crystal, left-click lock and normal right-click rotation.
 
 - Direct relocation passed all 40 Node tests and the production build. Chromium verified mouse and simulated touch swaps, moving to the west bridge, reloading, aiming and starting combat. The route, beams and Steam crossing remained visible.
 

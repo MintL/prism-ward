@@ -75,6 +75,7 @@ const status = document.querySelector('#status');
 const ui = { selected: -1, hovered: -1, crossing: null };
 let mouseAiming = false;
 let aimPointer = null;
+let originalFacing;
 let snappedPack = null;
 let lastAim = null;
 const reticle = document.querySelector('#pack-reticle');
@@ -393,7 +394,7 @@ function inspectCrystal(crystal) {
   }
   let hint = beamEffects[crystal.element];
   if (!ward.canEditCrystals) hint = lockedHint;
-  else if (crystal.site !== null) hint = mouseAiming ? 'Aiming · Point near a pack to snap. Click to lock.' : readyHint;
+  else if (crystal.site !== null) hint = mouseAiming ? 'Click to lock. Esc or right-click to cancel.' : readyHint;
   details.innerHTML = `
     <div class="crystal-identity">${gem(specimenFor(crystal.element))}<strong>${elements[crystal.element]} #${crystal.id}</strong>${crystal.site === null ? '' : '<small data-beam-status></small>'}</div>
     ${crystal.cut ? `<p>${crystal.cut.name}</p>` : ''}
@@ -581,6 +582,7 @@ if (board) {
     if (event.button !== 0 || !event.isPrimary || !ward.towers.has(ui.selected)) return;
     if (event.target !== board.canvas && !event.target.matches('.crossing-hotspot')) return;
     if (board.siteAt(event.clientX, event.clientY) >= 0) return;
+    originalFacing = ward.towers.get(ui.selected).facing;
     aimPointer = event.pointerId;
     aimedClick = true;
     board.canvas.setPointerCapture(aimPointer);
@@ -591,8 +593,25 @@ if (board) {
     if (event.pointerId === aimPointer ||
         (mouseAiming && event.pointerType === 'mouse' && isPlayfield(event.target))) steer(event);
   });
+  function cancelAim() {
+    ward.setBearing(ui.selected, originalFacing);
+    const pointer = aimPointer;
+    aimPointer = null;
+    if (pointer !== null && board.canvas.hasPointerCapture(pointer)) board.canvas.releasePointerCapture(pointer);
+    closeSite();
+    saveRun();
+  }
+
+  arena.addEventListener('contextmenu', event => {
+    if (!mouseAiming && aimPointer === null) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    cancelAim();
+  }, true);
+
   function releaseAim(event) {
     if (event.pointerId !== aimPointer) return;
+    if (event.type !== 'pointerup') return cancelAim();
     aimPointer = null;
     clearSnap();
     updateControls();
@@ -663,8 +682,9 @@ if (board) {
         ui.crossing = null;
         armed = ward.towers.get(index).crystal;
         clearSnap();
+        originalFacing = ward.towers.get(index).facing;
         mouseAiming = true;
-        status.textContent = 'Move the mouse to aim. Click to lock.';
+        status.textContent = 'Click to lock. Esc or right-click to cancel.';
       }
       event.stopImmediatePropagation();
       updateControls();
@@ -726,6 +746,7 @@ if (board) {
     }
     if (event.key === 'Escape' && (ui.selected >= 0 || armed || ui.crossing)) {
       event.preventDefault();
+      if (mouseAiming || aimPointer !== null) return cancelAim();
       closeSite(true);
     }
     if (event.key.toLowerCase() !== 'r' || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;

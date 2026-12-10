@@ -496,7 +496,13 @@ export class Ward {
     if (!tower?.ray) return;
     const dx = x - tower.ray.x, dz = z - tower.ray.z;
     if (Math.hypot(dx, dz) < .05) return;
-    tower.facing = (Math.atan2(dx, -dz) * 2 / Math.PI + 4) % 4;
+    this.setBearing(index, (Math.atan2(dx, -dz) * 2 / Math.PI + 4) % 4);
+  }
+
+  setBearing(index, facing) {
+    const tower = this.towers.get(index);
+    if (!this.canEditCrystals || !tower?.ray || !Number.isFinite(facing)) return;
+    tower.facing = facing;
     tower.ray = aimedBeam(this.level.sites[index], tower.facing, this.level);
     this.updateCrossings();
   }

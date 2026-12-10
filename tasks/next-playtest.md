@@ -25,6 +25,7 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 - Add an intake ledge, east bridge socket, bridge overlook and near gallery socket. Append them after the original five so existing saves keep their pedestal assignments.
 - Start Fire on the intake ledge and Water on the upper gallery with Steam on the road. Ice and Earth remain available to try a second defense.
 - Open the camera on the intake road and first bend. Use a closer intake-and-crossing view on phones. Fix zoom for each screen size and let the player pan downstream. Try this framing on the existing furnace before deciding how much longer a future level should be.
+- Raise the viewing angle so the two starting crystals and the road between them are easier to distinguish. Keep the camera close enough for the bridges to move past the pipe gallery, boiler hall and north wall at different rates. Dragging follows the paving and stops at the yard bounds.
 - Reduce furnace enemy health to one quarter of the earlier values. Keep beam damage and armor rules intact. Existing runs retain each enemy’s remaining health percentage.
 - Extend reach to six tiles and restore the broad elemental beam in Ready. On contact, send brighter pulses down its full length.
 
@@ -50,6 +51,7 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Lead with the reaction name and simplify all six descriptions.
 
 - [x] Add a framed desktop inspector, socket illustration, live meters and left camera inset.
+- [x] Fit the intake between the controls, preserve the ground position of old saves and extend the foundry beyond the edges of a pan.
 
 - [x] Place crystal actions in the top-right corner of the bottom inspector, above Start wave.
 
@@ -68,6 +70,9 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- On December 10, 2026, checked the raised camera in Chromium on desktop and emulated phones. Aiming, Steam selection, day and night combat, touch dragging, reload and reset passed. Both starting crystals and the crossing were selectable in landscape at 844×390. The production build and all 46 Node tests passed.
+- Measured one 80 px horizontal drag per layout on December 10, 2026. At 1280×800 the pipe, flue and wall moved 51, 44 and 40 px. At 390×844 and 844×390 they moved 44, 37 and 33 px. If the wall moves more than 60% as far as the paving, bring the camera closer and recheck the first bend and beam endpoints.
 
 - Verified the simplified panel and copper button in Chromium at desktop and mobile widths, including start, pause, resume and restart. All 46 tests and the build passed.
 

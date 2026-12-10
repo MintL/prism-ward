@@ -59,12 +59,13 @@ def tube(start,end,radius,c,n=10,r2=None):
         rings.append([tuple(p+r*(math.cos(i*math.tau/n)*u+math.sin(i*math.tau/n)*v)) for i in range(n)])
     solid(rings,c)
 
-def finish(name):
+def finish(name, elevation=0):
     mesh=bpy.data.meshes.new(name)
     mesh.from_pydata(verts,[],faces)
     mesh.shade_smooth()
     mesh.update()
     obj=bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(obj)
+    obj.location.z=elevation
     for m in materials: mesh.materials.append(m)
     for polygon,col in zip(mesh.polygons,colors): polygon.material_index=col
     # Restrict the bevel to rims and corners. Shallow turns around a pipe
@@ -115,14 +116,14 @@ for z in [-3.5,.5,4.5]:
 finish('Cut stone causeway and iron bridge trestles')
 
 # Refractory-lined hearth, clinker islands and bands of radiant heat below the deck.
-box(0,-4.55,-4,94,.8,22,'soot')
+box(0,-4.55,-.65,94,.8,15.3,'soot')
 for z in [-1.6,2.55]:
     box(0,-3.96,z,12.6,.24,2.45,'lava')
     for i in range(34):
         x=-6+(i%17)*.72; offset=math.sin(i*19.1)*.19+(i//17-.5)*.8
         box(x,-3.81,z+offset,.34+(i%4)*.08,.10,.12+(i%3)*.07,['ember','brick','gold','soot'][i%4])
 for z in [-6.0,7.2]:
-    box(0,-2.15,z,42,4.1,.7,'brick')
+    box(0,-2.15,z,64,4.1,.7,'brick')
     for row in range(6):
         for i in range(32):
             box(-18+i*1.17+(row%2)*.58,-3.74+row*.61,z-.36 if z>0 else z+.36,1.14,.58,.13,['brick','brick2','soot'][(i*3+row)%5%3])
@@ -149,7 +150,7 @@ arch(6.5,3.12,2.28,'violet')
 finish('Intake firebox and core vault')
 
 # Pressure receivers, pipe flanges and a steam main fixed to the rear gallery.
-box(0,-.17,-7.15,46,.34,3.30,'slate')
+box(0,-.17,-7.15,64,.34,3.30,'slate')
 for x,z in [(-2,-6.7),(4.5,-6.7),(9.8,-3.2),(-10,1)]:
     box(x,.11,z,1.85,.22,1.85,'iron')
     for y,h,ra,rb,c in [(.22,.38,.53,.85,'verdigris'),(.60,.77,.85,.85,'verdigris'),(1.37,.46,.85,.48,'verdigris'),(1.83,.13,.48,.35,'copper')]:
@@ -176,21 +177,26 @@ for i in range(12): tube((-3.5,-3.5+i*.31,-5.45),(-3.04,-3.5+i*.31,-5.45),.035,'
 # Working galleries continue beyond the framing of the camera.
 for side in [-1,1]:
     inner = 8.41 if side < 0 else 8.93
-    x=side*(inner+4.95)
-    box(x,-.34,.65,9.90,.57,12.30,'slate')
+    width = 32-inner
+    box(side*(inner+width/2),-.34,.65,width,.57,12.30,'slate')
     for i in range(10):
         for j in range(8):
             box(side*(inner+.495+i*.99),-.043,-4.73+j*1.53,.97,.07,1.51,
                 ['iron','slate','ash'][(i*3+j)%7%2])
+    # Broad iron plates carry the outer apron through the widest side pan.
+    for i in range(4):
+        for j in range(4):
+            box(side*(inner+11.55+i*3.3),-.043,-3.97+j*3.06,3.28,.07,3.04,
+                'iron' if (i+j)%2 else 'slate')
     for z in [-4.3,.7,4.7]:
         box(side*(inner-.71),-.06,z,.94,.14,.84,'steel')
         for dx in [-.29,.29]:
             tube((side*(inner-.71)+dx,.01,z),(side*(inner-.71)+dx,.13,z),.055,'copper',6)
 # Low safety rails along machinery galleries; leave firing lanes open.
 for z in [-5.7,6.85]:
-    for x in range(-19,20,2):
+    for x in range(-31,32,2):
         box(x,.20,z,.085,.48,.085,'iron')
-    for y in [.21,.42]: tube((-20,y,z),(20,y,z),.036,'copper',8)
+    for y in [.21,.42]: tube((-32,y,z),(32,y,z),.036,'copper',8)
 # Ash and dark clinker break the luminous floor into irregular hot channels.
 for z in [-1.6,2.55]:
     for i in range(66):
@@ -208,9 +214,42 @@ for (x,z),(ex,ez) in zip(route,route[1:]):
                for y in [.003,.015]],'rim')
 finish('Pressure vessels flues mains and access ladder')
 
-# The north retaining wall carries the upper furnace works beyond the yard.
-back = -9.1
-box(0,2.1,back-1.0,64.8,10.9,1.9,'soot')
+# The boiler roofs sit one storey below the intake. The steam main crosses
+# above them on trestles, with sightlines through to the far wall.
+boiler_level = -3.25
+box(0,-7.65,-17,64,1,18,'soot')
+box(0,-2.1,-8.38,64,10.06,.82,'brick')
+box(0,.76,-13.45,64,.28,1.3,'slate')
+for y,z,r,metal in [(1.77,-13.6,.32,'slate'),(1.15,-13.3,.19,'copper')]:
+    tube((-32,y,z),(32,y,z),r,metal,16)
+    for x in range(-30,31,3):
+        tube((x-.08,y,z),(x+.08,y,z),r+.065,'steel',16)
+for x in range(-30,31,6):
+    box(x,-3.36,-13.5,1.08,7.68,1.38,'brick')
+    box(x,.69,-13.5,1.56,.46,1.64,'slate')
+    for dx in [-.54,.54]:
+        box(x+dx,1.53,-13.55,.18,1.26,1.14,'iron')
+        tube((x,-1.55,-13.2),(x+dx*4,.71,-13.2),.12,'slate',8)
+
+# Cluster the flues and leave open bays between them to frame the far wall.
+for x,z,stacks in [(-27,-18, [4,6]),(-17,-20, [3]),(-9,-18, [5.8,4.2]),
+                   (1,-19.5, [3.4]),(9,-17.5, [6.2,5.3]),(20,-19, [3.5]),(29,-18, [5,4])]:
+    box(x,-3.65,z,6.6,7.2,5.4,'brick')
+    box(x,.02,z,6.9,.38,5.7,'slate')
+    for j in range(-2,3):
+        box(x+j*1.04,-1.52,z+2.72,.74,1.65,.14,'iron')
+        box(x+j*1.04,-1.52,z+2.81,.35,1.27,.06,'lava')
+    for i,h in enumerate(stacks):
+        cx=x+(i-(len(stacks)-1)/2)*2.96
+        tube((cx,.2,z),(cx,h,z),1.08,'brick',12,.71)
+        for y,r in [(.23,1.19),(h*.58,.97),(h-.34,.81)]:
+            tube((cx,y,z),(cx,y+.19,z),r,'iron',12)
+        tube((cx,h,z),(cx,h+.26,z),.72,'brick2',12,.88)
+        tube((cx,h+.26,z),(cx,h+.28,z),.69,'soot',12)
+finish('North boiler hall flues and steam main', boiler_level)
+
+back = -24.5
+box(0,.15,back-1.0,64.8,14.8,1.9,'soot')
 for bay in range(-7,8):
     x=bay*4.3
     # Deep brick bays sit between masonry piers with splayed feet.
@@ -241,7 +280,7 @@ for h in [1.55,5.65]:
     box(0,h,back+.83,64.5,.19,1.18,'iron')
 box(0,6.29,back+1.23,64,.074,.074,'copper')
 box(0,7.67,back,65,.32,1.3,'rim')
-finish('North furnace wall with buttresses and maintenance gallery')
+finish('North furnace wall with buttresses and maintenance gallery', boiler_level)
 
 # The near gallery rests on the lower works. Continue the facade sideways
 # and the service floor towards the camera, well beyond its widest view.

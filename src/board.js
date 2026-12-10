@@ -1,5 +1,6 @@
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { polishedCut, turnedCollar } from './smooth-geometry.js';
+import { createYardCamera } from './yard-camera.js';
 import { makeCrystalCut } from './crystal-cut.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import yardURL from './assets/furnace-yard.glb?url';
@@ -512,25 +513,8 @@ export async function createBoard(container, onViewChange) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#30383d');
   scene.fog = new THREE.Fog('#555359', 24, 50);
-  const target = new THREE.Vector3(0, .35, -.65);
-  const camera = new THREE.PerspectiveCamera(36, 1, .5, 160);
-  const sightline = new THREE.Vector3(1.7, 10, 16).normalize();
-  camera.position.copy(target).addScaledVector(sightline, 22);
-  camera.lookAt(target);
-  const home = camera.position.clone();
-  const cameraRight = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
-  const cameraUp = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
-  // Move across the ground at a fixed altitude. Compensate for camera tilt
-  // so a vertical drag moves the board by the same number of screen pixels.
-  const panForward = new THREE.Vector3(cameraRight.z, 0, -cameraRight.x);
-  panForward.divideScalar(panForward.dot(cameraUp));
-  let halfHeight;
-  const maxZoom = 3;
-  const openingTarget = new THREE.Vector3(-.25, .35, -3.4);
-  const openingOffset = new THREE.Vector3();
-  let atOpening = true;
-  let panX = 0;
-  let panY = 0;
+  const yardCamera = createYardCamera(level.bounds, onViewChange);
+  const { camera } = yardCamera;
   const ambient = new THREE.HemisphereLight();
   const keyLight = new THREE.DirectionalLight();
   keyLight.position.set(-7, 8, 3);
@@ -541,7 +525,7 @@ export async function createBoard(container, onViewChange) {
   scene.add(ambient, keyLight);
 
   function setNightLighting(night) {
-    scene.fog.color.set(night ? '#232a38' : '#59565a');
+    scene.fog.color.set(night ? '#232a38' : '#545d6c');
     scene.background.copy(scene.fog.color);
     ambient.color.set(night ? '#bbcfff' : '#eff7ff');
     ambient.groundColor.set(night ? '#413744' : '#cbb89c');
@@ -592,70 +576,28 @@ export async function createBoard(container, onViewChange) {
   const projected = new THREE.Vector3();
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.028);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  function applyView() {
-    camera.position.copy(home).addScaledVector(cameraRight, panX).addScaledVector(panForward, panY);
-
-    camera.updateMatrixWorld();
-    camera.updateProjectionMatrix();
-    onViewChange();
-  }
-
-  function showIntake() {
-    atOpening = true;
-    panX = openingOffset.dot(cameraRight);
-    panY = openingOffset.dot(cameraUp);
-    applyView();
-  }
+  const panel = document.querySelector('#shelf');
+  const waveHud = document.querySelector('.wave-hud');
 
   function resize() {
     const { width, height } = container.getBoundingClientRect();
     if (!width || !height) return;
-    camera.aspect = width / height;
-    const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const panel = document.querySelector('#shelf');
     const shelf = panel.getBoundingClientRect();
     const side = getComputedStyle(panel).getPropertyValue('--dock').trim() === 'left';
     const leftInset = side ? shelf.right + 6 : 0;
     const bottomInset = side ? 0 : Math.min(height - 1, height - shelf.top + 6);
-    camera.setViewOffset(width, height, -leftInset / 2, bottomInset / 2, width, height);
-    const horizontalFit = (width - leftInset) / width;
-    const verticalFit = (height - bottomInset) / height;
-    let distance = 0;
-    for (const x of [-7.8, 8.3]) for (const z of [-5.6, 6.7]) for (const y of [-.35, 1.2]) {
-      const corner = new THREE.Vector3(x, y, z).sub(target);
-      distance = Math.max(distance, corner.dot(sightline) + Math.max(
-        Math.abs(corner.dot(cameraRight)) / (tangent * camera.aspect * horizontalFit),
-        Math.abs(corner.dot(cameraUp)) / (tangent * verticalFit)));
-    }
-    distance *= 0.99;
-    home.copy(target).addScaledVector(sightline, distance);
-    // Anchor the clear zone to the road when portrait framing pulls the camera back.
-    scene.fog.near = distance + 2.0;
-    scene.fog.far = distance + 29.0;
-    halfHeight = tangent * distance;
-    // On phones, frame the first encounter; the rest of the gallery is a pan away.
-    const phone = Math.min(width, height) <= 540 && Math.max(width, height) <= 1000;
-    openingTarget.set(phone ? -3.6 : -.25, .35, phone ? -3.8 : -3.4);
-    openingOffset.copy(openingTarget).sub(target);
-    const openingX = phone ? [-7.3, .1] : [-7.3, 6.4];
-    const openingZ = phone ? [-5.3, -1.6] : [-5.3, .65];
-    let openingZoom = maxZoom;
-    for (const x of openingX) for (const z of openingZ) for (const y of [0, 1.35]) {
-      const corner = new THREE.Vector3(x, y, z).sub(openingTarget);
-      const depth = distance - corner.dot(sightline);
-      openingZoom = Math.min(openingZoom,
-        depth * tangent * camera.aspect * horizontalFit / Math.abs(corner.dot(cameraRight)),
-        depth * tangent * verticalFit / Math.abs(corner.dot(cameraUp)));
-    }
-    camera.zoom = openingZoom * .97;
+    // On short screens the intake sits between two rows of controls.
+    const topInset = !side && width > height
+      ? Math.min(height - bottomInset - 1, waveHud.getBoundingClientRect().bottom + 6) : 0;
+    yardCamera.resize(width, height, leftInset, bottomInset, topInset);
+    scene.fog.near = yardCamera.distance + 2;
+    scene.fog.far = yardCamera.distance + 25;
     renderer.setDrawingBufferSize(width, height, window.devicePixelRatio);
-    if (atOpening) showIntake();
-    else applyView();
   }
   const observer = new ResizeObserver(resize);
   observer.observe(container);
-  observer.observe(document.querySelector('#shelf'));
+  observer.observe(panel);
+  observer.observe(waveHud);
   resize();
 
   function pointerRay(clientX, clientY) {
@@ -682,14 +624,6 @@ export async function createBoard(container, onViewChange) {
       y: (1 - projected.y) * container.clientHeight / 2,
       visible: Math.abs(projected.x) <= 1 && Math.abs(projected.y) <= 1,
     };
-  }
-
-  function panBy(dx, dy) {
-    atOpening = false;
-    const worldPerPixel = 2 * halfHeight / (container.clientHeight * camera.zoom);
-    panX -= dx * worldPerPixel;
-    panY += dy * worldPerPixel;
-    applyView();
   }
 
   function animateCrystal(crystal, time, intensity) {
@@ -955,26 +889,16 @@ export async function createBoard(container, onViewChange) {
   return {
     canvas: renderer.domElement,
     setNightLighting,
-    showIntake,
-    get view() { return { panX, panY, zoom: camera.zoom, atOpening }; },
-    restoreView(view) {
-      if (!view || ![view.panX, view.panY, view.zoom].every(Number.isFinite)) return;
-      if (view.atOpening || (view.atOpening === undefined && view.panX === 0 && view.panY === 0 && view.zoom === 1)) {
-        showIntake();
-        return;
-      }
-      atOpening = false;
-      panX = view.panX;
-      panY = view.panY;
-      applyView();
-    },
+    showIntake: yardCamera.showIntake,
+    get view() { return yardCamera.view; },
+    restoreView: yardCamera.restoreView,
     siteAt,
     aimPoint(x, y) {
       pointerRay(x, y);
       return raycaster.ray.intersectPlane(ground, hit);
     },
     boardPosition,
-    panBy,
+    panBy: yardCamera.panBy,
     draw(ward, ui, events, dt, time) {
       // Moving the window between displays can change density without a layout resize.
       if (renderer.getPixelRatio() !== window.devicePixelRatio) resize();

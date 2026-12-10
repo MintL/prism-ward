@@ -3,7 +3,10 @@ export function bindCameraInput(arena, board, closeMenu, beginCrystalDrag) {
   let origin, crystalDrag;
   let dragged = false;
   const isBoard = (target) => target === board.canvas || target.classList.contains('site-hotspot');
-  const position = (event) => ({ x: event.clientX, y: event.clientY });
+  function position(event) {
+    const rect = board.canvas.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
 
   function startDrag() {
     if (dragged) return;
@@ -36,7 +39,9 @@ export function bindCameraInput(arena, board, closeMenu, beginCrystalDrag) {
     const point = position(event);
     pointers.set(event.pointerId, point);
     if (pointers.size === 2) {
-      board.panBy((point.x - previous.x) / 2, (point.y - previous.y) / 2);
+      const [a, b] = pointers.values();
+      const dx = (point.x - previous.x) / 2, dy = (point.y - previous.y) / 2;
+      board.panBy(dx, dy, { x: (a.x + b.x) / 2 - dx, y: (a.y + b.y) / 2 - dy });
       return;
     }
     if (!dragged && Math.hypot(point.x - origin.x, point.y - origin.y) < 6) return;
@@ -47,7 +52,7 @@ export function bindCameraInput(arena, board, closeMenu, beginCrystalDrag) {
     }
     const last = dragged ? previous : origin;
     startDrag();
-    board.panBy(point.x - last.x, point.y - last.y);
+    board.panBy(point.x - last.x, point.y - last.y, last);
   });
 
   function endPointer(event) {

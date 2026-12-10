@@ -19,13 +19,9 @@
 </head><body>
 <div id="loading-screen" role="status">Loading Prism Ward…</div>
 <main class="game">
-  <header>
-    <div class="brand"><i data-icon="prism"></i><h1>Prism Ward</h1></div>
-    <div class="resources">
-      <span title="Core integrity"><i data-icon="heart"></i><b id="core"></b></span>
-      <span title="Essence · reserved currency"><i data-icon="coin"></i><b>0</b></span>
-      <button id="skills" title="Skill tree · 0 knowledge points" aria-haspopup="dialog"><i data-icon="tree"></i><b>0</b></button>
-    </div>
+  <header class="resources" aria-label="Ward status">
+    <span title="Core life"><i data-icon="heart" role="img" aria-label="Life"></i><b id="core"></b></span>
+    <span title="Score · enemies banished this run"><i data-icon="trophy" role="img" aria-label="Score"></i><b id="score"></b></span>
   </header>
   <section class="wave-hud" aria-label="Current wave">
     <div class="wave-info">

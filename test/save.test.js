@@ -4,6 +4,40 @@ import { Ward } from '../src/ward.js';
 
 const reload = ward => Ward.restore(JSON.parse(JSON.stringify(ward.snapshot())));
 
+test('score counts banishments across waves, saves and retries without counting breaches', () => {
+  const ward = new Ward();
+  ward.chooseReward('fire');
+  ward.chooseReward('water');
+  assert.equal(ward.score, 0);
+  ward.toggleWave();
+  while (ward.spawned < ward.waveSize) {
+    ward.spawnIn = 0;
+    ward.update(0);
+  }
+  const cleared = ward.waveSize - 1;
+  for (const enemy of ward.enemies.slice(0, cleared)) enemy.health = 0;
+  ward.update(120);
+  assert.equal(ward.phase, 'draft');
+  assert.equal(ward.score, cleared);
+  ward.chooseReward('upgrade', 1);
+  const checkpoint = ward.snapshot();
+  assert.equal(ward.banished, 0);
+  assert.equal(ward.score, cleared);
+  ward.toggleWave();
+  ward.update(0);
+  ward.enemies[0].health = 0;
+  ward.update(0);
+  assert.equal(reload(ward).score, cleared + 1);
+  assert.equal(Ward.restore(checkpoint).score, cleared);
+
+  // Older saves retained the previous wave's spawn count until the next start.
+  delete checkpoint.previousBanishes;
+  assert.equal(Ward.restore(checkpoint).score, cleared);
+  const legacy = ward.snapshot();
+  delete legacy.previousBanishes;
+  assert.equal(Ward.restore(legacy).score, cleared + 1);
+});
+
 test('restored draft cards still grant the chosen rewards', () => {
   const ward = reload(new Ward());
   assert.equal(ward.chooseReward('veiled'), true);

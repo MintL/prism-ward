@@ -11,6 +11,8 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 
 ## Decisions
 
+- Replace the logo with life and score in the top-left corner. Use the wave panel’s frame and show icons and values without captions. Leave Essence and Skills out for now. Score tracks enemies banished across the run.
+
 - Dock the desktop inspector on the left. Compare Attack with the strongest owned crystal. All beams deal continuous damage, so Rate of Fire reads Continuous. Keep the compact bottom panel on phones.
 
 - Use the same bottom inspector for crystals and reactions. Select before using Move or Aim. Keep direct dragging for quick moves.
@@ -44,6 +46,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Implementation
 
+- [x] Show the run total beside life and preserve it across saves. Restarting a wave rolls back that wave’s banishments.
+
 - [x] Remove wave status and banished progress from the panel. Keep enemy totals and place a fixed-width button outside the panel. Use a flat copper fill, bold text and a dark inset frame. Show enemy icons and counts with names available on hover or by screen reader.
 
 - [x] Center wave controls and show Normal, Armored and Fast totals from the spawn rules. Dim absent types.
@@ -70,6 +74,9 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- On December 10, 2026, checked the top-left counters in Chromium during aiming, Steam inspection and combat. The route and beams stayed visible. Score advanced on banishment, survived a paused reload and returned to its starting value on wave restart.
+- Verified the caption-free heart and trophy on desktop and phone, including a save with the skill tree previously open. Checked the largest score and long wave labels at 38 widths from 320 to 1440 px. All 47 tests and the production build passed.
 
 - On December 10, 2026, checked the raised camera in Chromium on desktop and emulated phones. Aiming, Steam selection, day and night combat, touch dragging, reload and reset passed. Both starting crystals and the crossing were selectable in landscape at 844×390. The production build and all 46 Node tests passed.
 - Measured one 80 px horizontal drag per layout on December 10, 2026. At 1280×800 the pipe, flue and wall moved 51, 44 and 40 px. At 390×844 and 844×390 they moved 44, 37 and 33 px. If the wall moves more than 60% as far as the paving, bring the camera closer and recheck the first bend and beam endpoints.

@@ -1,22 +1,17 @@
 :root{-webkit-tap-highlight-color:transparent;color-scheme:dark;font-family:"Avenir Next","Trebuchet MS",sans-serif;color:#e4eef5;background:#0d1421;--accent:#a2e3d3;--line:#435768;--muted:#b2c2d0}
 *{box-sizing:border-box}
-body,h1,h2,p{margin:0}
+body,h2,p{margin:0}
 button{color:inherit;font:inherit;cursor:pointer;background:none;border:0}
 button:disabled{cursor:default}
 button:focus-visible,.arena:focus-visible{outline:2px solid #defff5;outline-offset:2px}
 svg{display:block;width:21px;height:21px}i{display:inline-flex}
 .game{position:fixed;inset:0;isolation:isolate;overflow:hidden;--edge:10px;--hud-top:max(var(--edge),env(safe-area-inset-top));--hud-left:max(var(--edge),env(safe-area-inset-left));--hud-right:max(var(--edge),env(safe-area-inset-right))}
-header,.brand,.resources,.resources>*,.actions,.tree-heading{display:flex;align-items:center}
-header{position:absolute;z-index:2;top:var(--hud-top);left:var(--hud-left);right:var(--hud-right);justify-content:space-between;pointer-events:none}
-.brand,.resources{padding:3px 8px;background:#162534e6;border-radius:4px}
-.resources button{pointer-events:auto}
-.brand{gap:10px;color:var(--accent)}.brand svg{width:34px;height:34px}.brand h1{font:500 clamp(23px,3vw,34px)/1 Baskerville,Georgia,serif;color:#eff4fc;letter-spacing:-.04em}
-.resources{gap:18px}.resources>*{gap:7px}.resources svg{width:19px;color:#8fdacb}.resources>span:first-child svg{color:#ffa1aa}.resources button svg{color:#b4a1ed}.resources b{font-size:14px;font-weight:600}.resources button{padding:10px 0}
+.actions,.tree-heading{display:flex;align-items:center}
 .arena{position:absolute;inset:0;min-height:0;min-width:0;overflow:hidden}
 #viewport,#site-hotspots{position:absolute;inset:0}
 #viewport canvas{display:block;width:100%;height:100%;touch-action:none}
 #site-hotspots{pointer-events:none}.site-hotspot{position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:auto;touch-action:none}.arena[data-panning] :is(canvas,.site-hotspot){cursor:grabbing}
-.board-controls{position:absolute;top:calc(var(--hud-top) + 52px)}.label,h2{font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:650;color:var(--accent)}
+.board-controls{position:absolute;top:var(--hud-top)}.label,h2{font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:650;color:var(--accent)}
 #status{color:var(--muted);font-size:12px}
 .board-controls{right:var(--hud-right);display:grid;justify-items:end;gap:7px;pointer-events:none}
 .board-controls button{pointer-events:auto}
@@ -28,7 +23,7 @@ button:enabled:hover{filter:brightness(1.25)}.view-controls button:disabled,.act
 #build-options button[aria-pressed=true]{outline:2px solid #cfffe9;outline-offset:-2px;box-shadow:inset 0 0 10px #a2e3d34d}#build-options button[aria-pressed=true] .gem{filter:drop-shadow(0 0 2px #cfffe9)}.gem{width:22px;height:25px}#build-options button:disabled .gem{opacity:.60}#build-options button:disabled{color:#b9c5d1}
 #status{grid-column:1/-1;margin-top:6px;font-size:11px;min-height:15px}
 dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7px;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px #0008}dialog::backdrop{background:#070d18bf}.tree-heading{justify-content:space-between}.tree-heading h2{font:normal 32px Georgia,serif;text-transform:none;letter-spacing:0;margin-top:4px}
-@media(max-width:660px){.game{--edge:6px}.board-controls{top:calc(var(--hud-top) + 44px)}.resources{gap:12px}}
+@media(max-width:660px){.game{--edge:6px}}
 #tree {
   padding:0;
   width:min(760px,96vw);
@@ -148,6 +143,9 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
 
 .view-controls button[hidden]{display:none}
 @media(max-width:440px){
+  .view-controls #restart-wave{position:absolute;right:0;top:96px}
+}
+@media(min-width:960px) and (max-width:1099px){
   .view-controls{display:grid;grid-template-columns:auto auto auto;justify-items:end}
   .view-controls #restart-wave{grid-row:2;grid-column:1/-1}
 }
@@ -208,11 +206,17 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
   #build-options{bottom:auto;top:calc(100% + 6px)}
 }
 
-.wave-hud {
-  position:absolute;z-index:2;top:var(--hud-top);left:50%;transform:translateX(-50%);
-  display:flex;align-items:center;gap:10px;
+.resources,.wave-hud {
+  position:absolute;z-index:2;top:var(--hud-top);
+  display:flex;align-items:center;
   white-space:nowrap;font-variant-numeric:tabular-nums;
 }
+.resources{left:var(--hud-left);height:44px}
+.resources span{display:flex;align-items:center;gap:6px;padding:0 12px}
+.resources span+span{border-left:1px solid var(--line)}
+.resources [data-icon=heart]{color:#ffa1aa}
+.resources [data-icon=trophy]{color:#ffcf88}
+.wave-hud{left:50%;transform:translateX(-50%);gap:10px}
 .wave-info{display:flex;align-items:center;gap:14px;padding:0 12px;height:44px}
 .wave-info,header.resources{background:#13212ef7;border:1px solid #876442;border-top:2px solid #d5a576;border-radius:5px}
 #wave-number{font:normal 20px Georgia,serif;color:#ffdfb6}
@@ -222,27 +226,31 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
 .wave-enemies [data-kind=golem] i{color:#a7caff}
 .wave-enemies [data-kind=runner] i{color:var(--accent)}
 .wave-enemies .absent{opacity:.52}
-.wave-enemies b{font-size:15px}
+.resources b,.wave-enemies b{font-size:15px}
 .wave-hud #wave{flex:none;width:152px;height:44px}
 @media(max-width:959px){
-  .wave-hud{top:calc(var(--hud-top) + 46px)}
-  .board-controls{top:calc(var(--hud-top) + 114px)}
+  .resources{height:40px}
+  .wave-hud{top:calc(var(--hud-top) + 48px)}
 }
 @media(max-width:540px){
+  .resources{height:36px}
+  .resources span{gap:4px;padding-inline:8px}
+  .resources svg{width:18px;height:18px}
+  .resources b{font-size:14px}
   .wave-hud{left:var(--hud-left);right:var(--hud-right);transform:none;gap:6px}
   .wave-info{height:40px;flex:1;justify-content:space-between;gap:4px;padding:0 6px}
   #wave-number{font-size:15px}
-  .wave-enemies{gap:5px;padding-inline:5px}
+  .wave-enemies{gap:5px;padding-inline:5px 0}
   .wave-enemies span{min-width:35px;column-gap:2px}
   .wave-enemies svg{width:16px;height:18px}
   .wave-enemies b{font-size:13px}
   .wave-hud #wave{width:120px;height:40px;font-size:12px;padding:0 5px;gap:3px}
-  .board-controls{top:calc(var(--hud-top) + 105px)}
 }
 @media(max-width:370px){
-  .brand h1{font-size:19px}
   #wave-number{font-size:13px}
   .wave-hud #wave{width:98px;padding-inline:3px}
   .wave-hud #wave i{display:none}
-  .wave-enemies{gap:2px;padding-inline:2px}
+  .wave-info{padding-inline:4px}
+  .wave-enemies{gap:2px;padding-inline:2px 0}
+  .wave-enemies span{min-width:33px}
 }

@@ -41,7 +41,6 @@ const buildButtons = Array.from({ length: inventorySize }, () => {
 });
 const specimenFor = element => specimens.find(([name]) => name === elements[element]);
 const crystalLabel = crystal => [crystal.name, crystal.cut?.name].filter(Boolean).join(', ');
-document.querySelector('#skills').addEventListener('click', () => tree.showModal());
 document.querySelector('#close-tree').addEventListener('click', () => tree.close());
 let armed = null;
 const move = document.querySelector('#move');
@@ -70,6 +69,7 @@ const wave = document.querySelector('#wave');
 const reset = document.querySelector('#reset');
 const restartWave = document.querySelector('#restart-wave');
 const core = document.querySelector('#core');
+const score = document.querySelector('#score');
 const waveNumber = document.querySelector('#wave-number');
 const enemyCounts = document.querySelectorAll('.wave-enemies [data-kind]');
 const status = document.querySelector('#status');
@@ -133,7 +133,7 @@ function saveRun() {
       version: 2, ward: ward.snapshot(), waveStart, view: board.view,
       night: lighting.getAttribute('aria-pressed') === 'true',
       selected: ui.selected, armed: armed?.id, crossing: ui.crossing,
-      status: status.textContent, draftStep, researchOpen: tree.open,
+      status: status.textContent, draftStep,
       researchTab: tree.querySelector('[aria-selected="true"]')?.dataset.path,
     }));
   } catch (error) {
@@ -517,6 +517,7 @@ function rightClick(event, index) {
 function updateScore() {
   restartWave.hidden = !waveStart || !['running', 'paused', 'won'].includes(ward.phase);
   core.textContent = `${ward.core}/${coreCapacity}`;
+  score.textContent = ward.score;
   waveNumber.textContent = `Wave ${ward.waveIndex + 1} of ${waveCount}`;
   const counts = ward.waveComposition;
   for (const item of enemyCounts) {
@@ -812,7 +813,6 @@ if (board) {
     [...tree.querySelectorAll('[role="tab"]')].find(tab => tab.dataset.path === session.researchTab)?.click();
   }
   if (ward.phase === 'draft') showDraft(session?.draftStep);
-  if (session?.researchOpen) tree.showModal();
 
   saveRun();
   document.addEventListener('click', saveRun);
@@ -832,13 +832,14 @@ if (board) {
     const dt = Math.min(frameSeconds, 0.06);
     previous = now;
     elapsed += dt;
-    const { phase: previousPhase, core: previousCore } = ward;
+    const { phase: previousPhase, core: previousCore, score: previousScore } = ward;
     const steering = (mouseAiming || aimPointer !== null) && ward.towers.has(ui.selected);
     const slow = steering && ward.phase === 'running' && !tree.open && !draft.open;
     if (steering && !tree.open && !draft.open) trackPack();
     else if (!reticle.hidden) clearSnap();
     const events = ward.update(slow ? dt * aimingTimeScale : dt);
     if (previousPhase !== ward.phase || previousCore !== ward.core) updateScore();
+    else if (previousScore !== ward.score) score.textContent = ward.score;
     if (previousPhase !== ward.phase) {
       const messages = {
         draft: `Wave ${ward.waveIndex + 1} cleared. Choose a reward.`,

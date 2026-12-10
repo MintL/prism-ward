@@ -104,7 +104,7 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
 .actions svg{width:18px}
 
 /* Shared HUD components. Layout containers may override dimensions. */
-.hud-panel,.hud-button{
+.hud-panel{
   --rim:#ae8054;--face:#13212e;
   background:var(--face);border:1px solid var(--rim);border-radius:0;
 }
@@ -114,19 +114,26 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
 .hud-meter::-webkit-meter-optimum-value{background:var(--fill)}
 .hud-meter::-moz-meter-bar{background:var(--fill)}
 .hud-button{
-  --hover:#263b49;--pressed:#0c1721;
+  --rim:#ae8054;--face:#13212e;--hover:#263b49;--pressed:#0c1721;
+  position:relative;isolation:isolate;
+  clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);
   display:flex;align-items:center;justify-content:center;gap:7px;
   height:44px;padding:0 12px;white-space:nowrap;
-  color:var(--accent);font-size:14px;font-weight:650;
+  background:var(--rim);color:var(--accent);font-size:14px;font-weight:650;
 }
 .hud-button[hidden]{display:none}
+.hud-button::before,.hud-button::after{
+  content:"";position:absolute;inset:1px;z-index:-1;clip-path:inherit;background:#513221;
+}
+.hud-button::after{inset:3px;background:var(--face)}
 .hud-icon{flex:none;width:44px;padding:0;color:#ffcf97}
 .hud-primary,.hud-button[aria-current=true],.hud-button[aria-pressed=true]{
   --rim:#ffc889;--face:#e4ad76;--hover:#f0bf8c;--pressed:#d6985d;
   color:#24170f;font-weight:700;
 }
-.hud-button:enabled:hover{filter:none;background:var(--hover)}
-.hud-button:enabled:active{background:var(--pressed)}
+.hud-button:enabled:hover{filter:none}
+.hud-button:enabled:hover::after{background:var(--hover)}
+.hud-button:enabled:active::after{background:var(--pressed)}
 .hud-button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
 .hud-button:disabled{opacity:.5}
 #wave svg{width:20px;height:20px}

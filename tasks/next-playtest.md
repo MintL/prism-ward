@@ -11,7 +11,7 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 
 ## Decisions
 
-- Match panels and buttons with flat, square corners and a single copper border. Reserve the copper fill for primary and selected actions.
+- Keep panels flat with square corners and a single copper border. Use clipped corners and a dark inset rim on HUD buttons. Reserve the copper fill for primary and selected actions.
 
 - Use the wave title’s Georgia typeface for titles and numeric readouts throughout the HUD and dialogs.
 
@@ -52,7 +52,7 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Implementation
 
-- [x] Remove bevels and rounded frames from the HUD, dialogs and reward choices.
+- [x] Keep panel and dialog frames square. Restore the bevel on shared HUD buttons.
 
 - [x] Share the display font across headings, inspector names, counters, stat values and wave choices.
 
@@ -96,6 +96,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- Checked the restored button bevels and square panels in Chromium at 1280 × 800 and 390 × 844. Updated both style guide examples. All 48 tests and the build passed.
 
 - Verified Georgia headings and values in Chromium across the HUD, wave selector and reward dialog. Checked the flat frames at eight widths from 320 to 1920 px, then refreshed the desktop and phone examples. All 48 tests and the production build passed.
 

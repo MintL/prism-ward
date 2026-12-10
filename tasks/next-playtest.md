@@ -41,6 +41,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Implementation
 
+- [x] Place DPS, upgrades and beam state below the crystal type. Remove player-facing IDs and location names.
+
 - [x] Replace the inventory grid with crystal and reaction details, Move and Aim controls, and direct reward placement.
 
 - [x] Escape or right-click cancels aiming and restores the previous heading and crossings.
@@ -54,6 +56,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- Checked the stats row in Chromium at 1100×740 and 390×844, including switching to a reaction. All 41 tests and the production build passed.
 
 - Inspector and rewards passed 41 Node tests and the production build. Chromium checked the desktop crystal and Steam views, Move to occupied and empty pedestals, Aim cancellation, and a phone-sized reward placement after an occupied tap. Test drafts applied a Fire upgrade to 16 DPS and a Kiln cut directly.
 

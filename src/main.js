@@ -40,7 +40,7 @@ const buildButtons = Array.from({ length: inventorySize }, () => {
   return button;
 });
 const specimenFor = element => specimens.find(([name]) => name === elements[element]);
-const crystalLabel = crystal => `${crystal.cut?.name ?? crystal.name} #${crystal.id}`;
+const crystalLabel = crystal => [crystal.name, crystal.cut?.name].filter(Boolean).join(', ');
 document.querySelector('#skills').addEventListener('click', () => tree.showModal());
 document.querySelector('#close-tree').addEventListener('click', () => tree.close());
 let armed = null;
@@ -389,10 +389,13 @@ function inspectCrystal(crystal) {
     !placed ? 'Select an empty pedestal to place this crystal.' : beamEffects[crystal.element];
   details.innerHTML = `
     ${gem(specimenFor(crystal.element))}
-    <div class="identity"><strong>${elements[crystal.element]} #${crystal.id}</strong>
-      <small>${crystal.cut?.name ?? (placed ? sites[crystal.site].name : 'Unplaced')}</small></div>
-    <div class="stats"><b>${crystal.damage} DPS</b><span>Upgrades ${crystal.upgrades}</span>
-      ${placed ? '<small data-beam-status></small>' : ''}</div>
+    <div class="identity"><strong>${elements[crystal.element]}</strong>
+      ${crystal.cut ? `<small>${crystal.cut.name}</small>` : ''}</div>
+    <div class="stats">
+      <span><b>${crystal.damage}</b> DPS</span>
+      <span><b>${crystal.upgrades}</b> ${crystal.upgrades === 1 ? 'upgrade' : 'upgrades'}</span>
+      ${placed ? '<span data-beam-status></span>' : ''}
+    </div>
     <p>${hint}</p>`;
   beamStatusLabel = details.querySelector('[data-beam-status]');
   updateBeamStatus(crystal);
@@ -405,7 +408,7 @@ function updateControls() {
     button.disabled = !board || (targeting ? !targeting.eligible.includes(tower?.crystal) : !ward.canEditCrystals && !tower);
     button.setAttribute('aria-pressed', String(ui.selected === index));
     const description = tower ? `${crystalLabel(tower.crystal)}, ${tower.crystal.damage} damage/s, bearing ${Math.round(tower.facing * 90)}°` : 'Empty pedestal';
-    button.setAttribute('aria-label', `Pedestal ${index + 1}, ${description}`);
+    button.setAttribute('aria-label', description);
   });
   const selected = ward.towers.get(ui.selected);
   inspectCrystal(armed ?? selected?.crystal);
@@ -430,7 +433,7 @@ function updateControls() {
       const specimen = specimenFor(crystal.element);
       button.dataset.element = crystal.element;
       button.style.setProperty('--gem', specimen[1]);
-      button.innerHTML = `${gem(specimen)}<span><span class="slot-element">${elements[crystal.element]} </span>#${crystal.id}</span><b class="quantity">${crystal.upgrades ? '+' + crystal.upgrades : ''}</b>`;
+      button.innerHTML = `${gem(specimen)}<span>${elements[crystal.element]}</span><b class="quantity">${crystal.upgrades ? '+' + crystal.upgrades : ''}</b>`;
       button.title = `${crystalLabel(crystal)} · ${crystal.damage} damage/s`;
     }
     button.setAttribute('aria-label', button.title);
@@ -807,7 +810,7 @@ if (board) {
     ui.selected = Number.isInteger(session.selected) && sites[session.selected] ? session.selected : -1;
     armed = ward.canEditCrystals && ward.towers.size < sites.length ? ward.crystals.find(crystal => crystal.site === null && crystal.id === session.armed) ?? null : null;
     ui.crossing = ward.crossings.has(session.crossing) ? session.crossing : null;
-    const savedStatus = sites.some(site => session.status?.includes(site.name)) ? readyHint : session.status;
+    const savedStatus = /#\d+/.test(session.status) || sites.some(site => session.status?.includes(site.name)) ? readyHint : session.status;
     status.textContent = ward.canEditCrystals ? savedStatus ?? readyHint : lockedHint;
     [...tree.querySelectorAll('[role="tab"]')].find(tab => tab.dataset.path === session.researchTab)?.click();
   }

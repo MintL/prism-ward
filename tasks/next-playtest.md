@@ -41,7 +41,7 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Implementation
 
-- [x] Move crystal actions to the top right below the view controls. Keep Start wave in the bottom inspector.
+- [x] Place crystal actions in the top-right corner of the bottom inspector, above Start wave.
 
 - [x] Show only DPS below the crystal type. Removed upgrade count and beam state after checking desktop and mobile layouts. Remove player-facing IDs and location names.
 
@@ -59,7 +59,7 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Verification
 
-- Checked top-right placement, cancellation and reaction selection in Chromium at 1100×740 and 390×844. All 41 tests and the build passed.
+- Checked placement relative to the inspector’s top-right corner, cancellation and reaction selection in Chromium at 1100×740 and 390×844. All 41 tests and the build passed.
 
 - Checked the stats row in Chromium at 1100×740 and 390×844, including switching to a reaction. All 41 tests and the production build passed.
 

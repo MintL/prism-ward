@@ -281,3 +281,13 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
   #wave svg{width:20px;height:20px}
   #wave:disabled i{display:flex}
 }
+
+/* Scale the HUD together, leaving the board and its pointer targets at native size. */
+@media (min-width: 960px) and (min-height: 580px) {
+  .game {
+    --hud-scale:clamp(1, min(100vw / 1300px, 100vh / 700px), 2);
+  }
+  .resources,.wave-hud,.board-controls,#shelf {
+    zoom:var(--hud-scale);
+  }
+}

@@ -66,7 +66,7 @@ Keep the road, beam endpoints and crossings visible. Put persistent information 
 
 ### Compact layouts
 
-At 960 × 580 px and above, dock the inspector on the left. Its width is `clamp(282px, 24vw, 334px)`. Below either threshold, move the inspector to the bottom, replace the portrait with a small gem and keep actions beside the details. Respect the device’s safe areas.
+At 960 × 580 px and above, dock the inspector on the left. Its base width is `clamp(282px, 24vw, 334px)`. Scale the health bar, wave group, view controls and inspector together as the viewport grows beyond 1300 × 700 px. Use the smaller of the width and height ratios, capped at 2×. Below 960 px wide or 580 px tall, move the inspector to the bottom, replace the portrait with a small gem and keep actions beside the details. Respect the device’s safe areas.
 
 Below 960 px wide, move the wave group to a second row. At 575 px and below, fit that row between the screen margins. Below 365 px, show only the primary action icon and retain its accessible label.
 

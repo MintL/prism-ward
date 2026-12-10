@@ -66,11 +66,11 @@ Use the classes in [the stylesheet](src/style.css) for both the board and its di
 
 | Element | Treatment |
 | --- | --- |
-| Health, wave information and inspector | Share the same dark slate surface `#13212ef7`, 1 px copper border `#876442`, 2 px upper edge `#d5a576` and 5 px corner radius. Use thin internal rules to separate groups. |
-| Wave actions | Clip the upper-left and lower-right corners by 7 px. Layer a light copper rim `#ffc889`, dark inset `#513221` and flat copper face `#e4ad76`. Use bold dark text. Lighten on hover, darken on press and keep a visible keyboard focus outline. |
+| Panels and secondary buttons | Share a flat slate face `#13212e` and a single 1 px copper border `#ae8054`. Keep all four corners square. Omit bevels, inset rims and highlights along the top edge. Use thin internal rules to separate groups. |
+| Primary and selected actions | Use the same square frame with a copper face `#e4ad76`, light border `#ffc889` and bold dark text. Lighten on hover, darken on press and keep a visible keyboard focus outline. |
 | Secondary actions | Use mint `#a2e3d3` text and line icons on dark blue-grey. Pair Move, Aim and Cancel with their verbs. |
 | Meters | Set the fill inside a near-black track `#090e13` with a 1 px bronze edge and 2 px inset. Use rose `#ed7880` for life and mint `#5ad8b7` for crystal stats. |
-| Typography | Use Avenir Next for controls and values, with tabular digits for changing counts. Use warm 20 px Georgia for the desktop wave number and 17 px bold uppercase Avenir Next for desktop inspector names. |
+| Typography | Use the wave title’s Georgia face (`--display-font`) for headings, crystal and reaction names, and numeric readouts. Match desktop inspector names to the 20 px wave title. Use tabular digits for health, enemy counts, stats and wave choices. Keep action labels and explanatory text in Avenir Next. |
 
 ### Compact layouts
 

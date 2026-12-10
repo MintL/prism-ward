@@ -11,6 +11,10 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 
 ## Decisions
 
+- Match panels and buttons with flat, square corners and a single copper border. Reserve the copper fill for primary and selected actions.
+
+- Use the wave title’s Georgia typeface for titles and numeric readouts throughout the HUD and dialogs.
+
 - Put wave retries, wave selection, lighting and New game in the Escape menu. Keep the current defense and wave-start life when changing waves. Preserve the previous pause and speed settings when returning to play.
 
 - Show core life as a bar aligned with the desktop inspector. Keep the heart and value without a caption. Leave score, Essence and Skills out.
@@ -47,6 +51,10 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - Does watching a local defense resolve feel rewarding enough to leave the crystals aimed during a pack?
 
 ## Implementation
+
+- [x] Remove bevels and rounded frames from the HUD, dialogs and reward choices.
+
+- [x] Share the display font across headings, inspector names, counters, stat values and wave choices.
 
 - [x] Add the top-right menu button and Escape menu. Share the HUD panel, heading, button, icon button and meter components across the board and dialogs. Document their use in the HUD guide.
 
@@ -88,6 +96,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- Verified Georgia headings and values in Chromium across the HUD, wave selector and reward dialog. Checked the flat frames at eight widths from 320 to 1920 px, then refreshed the desktop and phone examples. All 48 tests and the production build passed.
 
 - Checked the menu in Chromium on desktop, phone and short landscape layouts. Verified Escape, aim cancellation, touch selection of wave 10, reload, lighting, frozen combat, manual pause, 2× speed, restart and New game confirmation. Reviewed the road, beam preview and Steam crossing. All 48 tests and the production build passed.
 

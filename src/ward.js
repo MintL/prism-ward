@@ -25,6 +25,7 @@ const fireDamage = 10;
 export const steamMultiplier = 1.5;
 const steamInterval = .68;
 export const steamRadius = 1.35;
+export const magmaRadius = 1.2;
 export const reactionRadius = .65;
 const soakDuration = 1.6;
 const walkingSpeed = 1; // squares per second
@@ -60,8 +61,9 @@ const armorStrippedPerSecond = 1.5;
 const shockDamage = 38;
 const freezeDuration = 1.1;
 const magmaDuration = 2.4;
-const magmaCrossingTime = 2 * steamRadius / walkingSpeed;
-const magmaDps = combinedDps => combinedDps * steamMultiplier / magmaCrossingTime;
+// Keep burn rate independent of the size of either reaction.
+const magmaReferenceSeconds = 2.7;
+const magmaDps = combinedDps => combinedDps * steamMultiplier / magmaReferenceSeconds;
 const maxMudDepth = 4;
 const mudSlowPerEntry = .13;
 const reactionPairs = {
@@ -76,7 +78,7 @@ export const reactionRoles = {
 };
 
 function insideReaction(tile, enemy) {
-  const radius = tile.reaction === 'steam' || tile.reaction === 'magma' ? steamRadius : reactionRadius;
+  const radius = tile.reaction === 'steam' ? steamRadius : tile.reaction === 'magma' ? magmaRadius : reactionRadius;
   return Math.hypot(enemy.x - tile.x, enemy.z - tile.z) <= radius;
 }
 

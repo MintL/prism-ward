@@ -249,7 +249,7 @@ function showDraft(step = null) {
       button.style.setProperty('--gem', 'var(--accent)');
       const descriptions = {
         veiled: 'Receive a random Fire or Water crystal with one damage upgrade.',
-        upgrade: `+${card.bonus} beam DPS. Adds ${card.bonus * steamMultiplier} damage over a full Steam or Magma crossing.`,
+        upgrade: `+${card.bonus} beam DPS. Also increases Steam and Magma damage from this crystal.`,
         sharpen: 'Choose one of two cuts for an unsharpened crystal.',
       };
       button.innerHTML = `${icon(card.id === 'veiled' ? 'prism' : 'upgrade')}<strong>${card.name}</strong><small>${descriptions[card.id]}</small>`;

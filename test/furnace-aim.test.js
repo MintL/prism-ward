@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import level from '../src/furnace-level.json' with { type: 'json' };
-import { Ward, cellKey, reactionRadius, steamRadius } from '../src/ward.js';
+import { Ward, cellKey, magmaRadius, reactionRadius, steamRadius } from '../src/ward.js';
 import { aimedBeam, beamIntersection, touchesBeam } from '../src/free-beam.js';
 
 function setup(layout = level, startingSites = [5, 1], target = [-2.5, -3.5]) {
@@ -263,7 +263,7 @@ test('Steam follows both permanent beam values through upgrades, cuts and reload
   }
 });
 
-test('Magma burns continuously across the Steam radius and keeps its strength after loading', () => {
+test('Magma burns continuously within its smaller radius and keeps its strength after loading', () => {
   const ward = setup();
   ward.remove(1);
   ward.addCrystal('earth');
@@ -275,7 +275,8 @@ test('Magma burns continuously across the Steam radius and keeps its strength af
   ward.update(0);
   ward.spawned = ward.waveSize;
   const [lead] = ward.enemies;
-  ward.enemies = [steamRadius - .01, steamRadius + .01].map(offset => ({
+  assert.ok(magmaRadius < steamRadius);
+  ward.enemies = [magmaRadius - .01, magmaRadius + .01].map(offset => ({
     ...lead, x: tile.x + offset, z: tile.z, frozenFor: 4, health: 100,
   }));
   assert.deepEqual(ward.update(.1).map(event => event.type), ['magma']);

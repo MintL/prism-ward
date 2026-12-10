@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import yardURL from './assets/furnace-yard.glb?url';
 import level from './furnace-level.json';
 import * as THREE from 'three';
-import { elements, golemArmor, reactionRadius, steamRadius } from './ward.js';
+import { elements, golemArmor, magmaRadius, reactionRadius, steamRadius } from './ward.js';
 
 const { route, sites } = level;
 const beamWidth = .5;
@@ -234,7 +234,7 @@ function makeSite(scene, site, cuts) {
 
 const reactionColors = {
   steam: steamColor, freeze: flat('#65e7ff'), fracture: flat('#dfaaff'),
-  shock: flat('#ffdb61'), magma: flat('#ff6c30'), mud: flat('#bc8447'),
+  shock: flat('#ffdb61'), mud: flat('#bc8447'),
 };
 const rangeDisk = new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2);
 const rangeEdge = new THREE.RingGeometry(.96, 1, 64).rotateX(-Math.PI / 2);
@@ -306,67 +306,80 @@ function makeMagma(marker) {
       varying vec2 point;
       void main() {
         // Warped cells form drifting crust with hot seams between the plates.
-        vec2 p = point * 4.7 + .25 * sin(point.yx * 7. + time * .8);
+        vec2 p = point * 3.4 + .25 * sin(point.yx * 7. + time * .28);
         vec2 cell = floor(p);
         vec2 nearest = vec2(5.);
         for (int x = -1; x <= 1; x++) {
           for (int y = -1; y <= 1; y++) {
             vec2 id = cell + vec2(float(x), float(y));
             vec2 phase = vec2(dot(id, vec2(13.7, 45.3)), dot(id, vec2(71.1, 23.7)));
-            float d = length(id + .5 + .37 * sin(phase + time * .76) - p);
+            float d = length(id + .5 + .37 * sin(phase + time * .32) - p);
             nearest = vec2(min(nearest.x, d), min(nearest.y, max(nearest.x, d)));
           }
         }
-        float seam = 1. - smoothstep(.015, .27, nearest.y - nearest.x);
-        float heat = .5 + .25 * sin(p.x * 2. + time) + .25 * cos(p.y * 1.7 - time);
-        vec3 lava = mix(vec3(.115,.012,.008), vec3(.93,.082,.005), heat);
-        lava = mix(lava, vec3(1.,.32 + .39 * heat,.025), seam);
+        float seam = 1. - smoothstep(.01, .22, nearest.y - nearest.x);
+        float heat = .5 + .25 * sin(p.x * 2. + time * .36) + .25 * cos(p.y * 1.7 - time * .36);
+        vec3 lava = mix(vec3(.115,.012,.008), vec3(.60,.065,.008), heat);
+        lava = mix(lava, vec3(.91,.13 + .19 * heat,.012), seam);
         float edge = length(point) + .037 * sin(4. * p.x) * cos(3. * p.y);
-        gl_FragColor = vec4(lava, .9 * (1. - smoothstep(.84, 1., edge)));
+        gl_FragColor = vec4(lava, .84 * (1. - smoothstep(.84, 1., edge)));
         #include <colorspace_fragment>
       }`,
   });
-  mesh(marker, rangeDisk, surface, 0, .055, 0).scale.setScalar(steamRadius);
+  mesh(marker, rangeDisk, surface, 0, .055, 0).scale.setScalar(magmaRadius);
 
-  // Bubbles swell through the surface, then break into small ballistic drops.
-  const count = 64;
-  const geometry = new THREE.InstancedBufferGeometry().copy(new THREE.SphereGeometry(1, 10, 7));
+  // Stagger the stones so each rolls slowly through the molten surface.
+  const count = 36;
+  const geometry = new THREE.InstancedBufferGeometry().copy(new THREE.DodecahedronGeometry(1));
   const seeds = new Float32Array(count * 4);
   for (let i = 0; i < count; i++) {
-    const radius = steamRadius * .91 * Math.sqrt((i + .5) / count);
-    seeds.set([radius * Math.cos(i * 2.4), radius * Math.sin(i * 2.4), i * .381 % 1, i * .713 % 1], i * 4);
+    const radius = magmaRadius * .87 * Math.sqrt((i + .5) / count);
+    seeds.set([radius * Math.cos(i * 2.4), radius * Math.sin(i * 2.4), i * .537 % 1, i * .713 % 1], i * 4);
   }
   geometry.setAttribute('source', new THREE.InstancedBufferAttribute(seeds, 4));
   geometry.instanceCount = count;
-  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), steamRadius + .5);
-  const bubbles = new THREE.ShaderMaterial({
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), magmaRadius + .5);
+  const stones = new THREE.ShaderMaterial({
     uniforms: { time },
     vertexShader: `
       attribute vec4 source;
       uniform float time;
-      varying float glow;
+      varying float height;
+      varying float light;
+      mat2 turn(float a) {
+        return mat2(cos(a), sin(a), -sin(a), cos(a));
+      }
       void main() {
-        float age = fract(time * (.48 + .55 * source.w) + source.z);
-        float flight = max(0., (age - .72) / .28);
-        float rise = smoothstep(.2, .72, age);
-        float size = (.055 + .085 * source.w) * rise;
-        vec3 center = vec3(source.x, .052, source.y);
-        center.y += 4. * flight * (1. - flight) * (.13 + .36 * source.w);
-        center.xz += flight * .13 * vec2(sin(source.z * 50.), cos(source.z * 50.));
-        size *= mix(1., .32, smoothstep(.69, .77, age)) * (1. - flight * flight);
-        vec3 pos = center + position * size * vec3(1., .68 + flight, 1.);
-        glow = dot(normal, normalize(vec3(-.4,.85,.35))) * .5 + .5 + flight * .45;
+        float phase = time * (1.05 + .58 * source.w) + source.z * 6.283;
+        float lift = .5 + .5 * sin(phase);
+        float size = .125 + .107 * source.w;
+        vec3 rock = position * vec3(1., .66, .8);
+        vec3 face = normal / vec3(1., .66, .8);
+        mat2 roll = turn(.45 * cos(phase));
+        mat2 yaw = turn(6.283 * source.w + .21 * sin(phase));
+        rock.xy = roll * rock.xy;
+        face.xy = roll * face.xy;
+        rock.xz = yaw * rock.xz;
+        face.xz = yaw * face.xz;
+        vec3 center = vec3(source.x, .055 + size * mix(-.72, .24, lift), source.y);
+        center.xz += .032 * vec2(cos(phase), sin(phase));
+        vec3 pos = center + rock * size;
+        height = (pos.y - .055) / size;
+        light = .5 + .5 * dot(normalize(face), normalize(vec3(-.4,.85,.35)));
         gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.);
       }`,
     fragmentShader: `
-      varying float glow;
+      varying float height;
+      varying float light;
       void main() {
-        vec3 color = mix(vec3(.55,.018,.002), vec3(1.,.32,.006), smoothstep(.2,.87,glow));
-        gl_FragColor = vec4(mix(color, vec3(1.,.89,.32), smoothstep(.87,1.,glow)), 1.);
+        if (height < 0.) discard;
+        vec3 crust = mix(vec3(.026,.012,.014), vec3(.16,.058,.032), light * light);
+        vec3 molten = vec3(.94,.13,.009) * (.6 + .4 * light);
+        gl_FragColor = vec4(mix(molten, crust, smoothstep(.01,.58,height)), 1.);
         #include <colorspace_fragment>
       }`,
   });
-  marker.add(new THREE.Mesh(geometry, bubbles));
+  marker.add(new THREE.Mesh(geometry, stones));
 }
 
 function makeCrossingMarker(scene, reaction, steamTexture) {

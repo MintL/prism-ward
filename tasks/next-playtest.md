@@ -44,7 +44,7 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Implementation
 
-- [x] Remove wave status and banished progress from the panel. Keep enemy totals and give the wave button a beveled copper finish.
+- [x] Remove wave status and banished progress from the panel. Keep enemy totals and place a fixed-width button outside the panel. Use a flat copper fill, bold text and a dark inset frame. Show enemy icons and counts with names available on hover or by screen reader.
 
 - [x] Center wave controls and show Normal, Armored and Fast totals from the spawn rules. Dim absent types.
 
@@ -74,7 +74,7 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - On December 10, 2026, checked the raised camera in Chromium on desktop and emulated phones. Aiming, Steam selection, day and night combat, touch dragging, reload and reset passed. Both starting crystals and the crossing were selectable in landscape at 844×390. The production build and all 46 Node tests passed.
 - Measured one 80 px horizontal drag per layout on December 10, 2026. At 1280×800 the pipe, flue and wall moved 51, 44 and 40 px. At 390×844 and 844×390 they moved 44, 37 and 33 px. If the wall moves more than 60% as far as the paving, bring the camera closer and recheck the first bend and beam endpoints.
 
-- Verified the simplified panel and copper button in Chromium at desktop and mobile widths, including start, pause, resume and restart. All 46 tests and the build passed.
+- Verified the icon-only wave preview and separate framed button in Chromium at 1100, 390 and 320 px. Button width stayed fixed across Start, Pause and Resume. All 47 tests and the build passed.
 
 - All 46 tests and the build passed. Verified enemy counts against spawns for all waves. Chromium checked wave controls at desktop and phone widths, including wave 10 with 24 normal, 8 armored and 16 fast enemies.
 

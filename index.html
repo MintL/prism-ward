@@ -28,11 +28,13 @@
     </div>
   </header>
   <section class="wave-hud" aria-label="Current wave">
-    <strong id="wave-number"></strong>
-    <div class="wave-enemies" aria-label="Enemies in this wave">
-      <span data-kind="clay"><i data-icon="clay"></i><b></b><small>Normal</small></span>
-      <span data-kind="golem"><i data-icon="golem"></i><b></b><small>Armored</small></span>
-      <span data-kind="runner"><i data-icon="runner"></i><b></b><small>Fast</small></span>
+    <div class="wave-info">
+      <strong id="wave-number"></strong>
+      <div class="wave-enemies" aria-label="Enemies in this wave">
+        <span data-kind="clay" title="Normal"><i data-icon="clay" role="img" aria-label="Normal"></i><b></b></span>
+        <span data-kind="golem" title="Armored"><i data-icon="golem" role="img" aria-label="Armored"></i><b></b></span>
+        <span data-kind="runner" title="Fast"><i data-icon="runner" role="img" aria-label="Fast"></i><b></b></span>
+      </div>
     </div>
     <button id="wave"><i data-icon="play"></i><span>Start wave</span></button>
   </section>

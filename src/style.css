@@ -104,22 +104,21 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
 .actions button{display:flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 12px;font-size:14px;background:#223648;color:var(--accent);border:1px solid #547283;border-radius:4px}
 .actions svg{width:18px}
 #wave {
-  --bevel:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);
-  position:relative;isolation:isolate;clip-path:var(--bevel);
+  position:relative;isolation:isolate;
+  clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);
   display:flex;align-items:center;justify-content:center;gap:7px;
   height:40px;padding:0 12px;white-space:nowrap;
-  background:linear-gradient(125deg,#ffe6bc,#aa6b42 55%,#f7ca90);
-  color:#24170f;font-size:14px;font-weight:750;
+  background:#ffc889;color:#24170f;font-size:14px;font-weight:700;
 }
-#wave::before {
-  content:"";position:absolute;inset:1px;z-index:-1;clip-path:var(--bevel);
-  background:linear-gradient(#ffda9d,#da955b);border:2px solid #553621;
-  box-shadow:inset 0 1px #fff0c4,inset 0 -2px #b57142;
+#wave::before,#wave::after{
+  content:"";position:absolute;inset:1px;z-index:-1;clip-path:inherit;background:#513221;
 }
+#wave::after{inset:3px;background:#e4ad76}
 #wave svg{width:15px;fill:currentColor}
-#wave:enabled:hover{filter:brightness(1.12)}
-#wave:enabled:active::before{background:#d6985d;box-shadow:inset 0 2px #a96338}
-#wave:focus-visible::before{border-color:#fff;box-shadow:inset 0 0 0 2px #233849}
+#wave:enabled:hover{filter:none}
+#wave:enabled:hover::after{background:#f0bf8c}
+#wave:enabled:active::after{background:#d6985d}
+#wave:focus-visible{outline:2px solid #24170f;outline-offset:-4px}
 #wave:disabled{opacity:.5}
 #build-options{display:flex;gap:5px;position:absolute;bottom:calc(100% + 6px);left:0;max-width:100%;overflow-x:auto;padding:3px}
 #build-options button{min-width:66px;padding:5px}
@@ -211,40 +210,39 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
 
 .wave-hud {
   position:absolute;z-index:2;top:var(--hud-top);left:50%;transform:translateX(-50%);
-  display:flex;align-items:center;gap:16px;padding:8px 10px 8px 16px;
-  background:#13212ef7;border:1px solid #876442;border-top:2px solid #d5a576;border-radius:5px;
+  display:flex;align-items:center;gap:10px;
   white-space:nowrap;font-variant-numeric:tabular-nums;
 }
+.wave-info{display:flex;align-items:center;gap:14px;padding:0 12px;height:44px}
+.wave-info,header.resources{background:#13212ef7;border:1px solid #876442;border-top:2px solid #d5a576;border-radius:5px}
 #wave-number{font:normal 20px Georgia,serif;color:#ffdfb6}
-.wave-enemies{display:flex;padding-inline:12px;gap:12px;border-inline:1px solid var(--line)}
+.wave-enemies{display:flex;padding-inline:12px;gap:12px;border-left:1px solid var(--line);padding-right:0}
 .wave-enemies span{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:2px 4px;min-width:49px}
-.wave-enemies small{grid-column:1/-1;text-align:center;font-size:11px;color:#d9e3ea}
 .wave-enemies i{color:#ebb781}
 .wave-enemies [data-kind=golem] i{color:#a7caff}
 .wave-enemies [data-kind=runner] i{color:var(--accent)}
 .wave-enemies .absent{opacity:.52}
 .wave-enemies b{font-size:15px}
-.wave-hud #wave{min-width:128px}
+.wave-hud #wave{flex:none;width:152px;height:44px}
 @media(max-width:959px){
   .wave-hud{top:calc(var(--hud-top) + 46px)}
   .board-controls{top:calc(var(--hud-top) + 114px)}
 }
 @media(max-width:540px){
-  .wave-hud{left:var(--hud-left);right:var(--hud-right);transform:none;justify-content:space-between;gap:4px;padding:6px}
+  .wave-hud{left:var(--hud-left);right:var(--hud-right);transform:none;gap:6px}
+  .wave-info{height:40px;flex:1;justify-content:space-between;gap:4px;padding:0 6px}
   #wave-number{font-size:15px}
-  .wave-enemies small{font-size:10px}
   .wave-enemies{gap:5px;padding-inline:5px}
   .wave-enemies span{min-width:35px;column-gap:2px}
   .wave-enemies svg{width:16px;height:18px}
   .wave-enemies b{font-size:13px}
-  .wave-hud #wave{min-width:0;font-size:12px;padding:0 7px;gap:3px}
+  .wave-hud #wave{width:120px;height:40px;font-size:12px;padding:0 5px;gap:3px}
   .board-controls{top:calc(var(--hud-top) + 105px)}
 }
 @media(max-width:370px){
   .brand h1{font-size:19px}
   #wave-number{font-size:13px}
-  .wave-hud #wave{padding-inline:4px}
+  .wave-hud #wave{width:98px;padding-inline:3px}
   .wave-hud #wave i{display:none}
   .wave-enemies{gap:2px;padding-inline:2px}
-  .wave-enemies small{font-size:9px}
 }

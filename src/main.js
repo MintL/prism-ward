@@ -70,10 +70,8 @@ const wave = document.querySelector('#wave');
 const reset = document.querySelector('#reset');
 const restartWave = document.querySelector('#restart-wave');
 const core = document.querySelector('#core');
-const banished = document.querySelector('#banished');
 const waveNumber = document.querySelector('#wave-number');
 const enemyCounts = document.querySelectorAll('.wave-enemies [data-kind]');
-const phase = document.querySelector('#phase');
 const status = document.querySelector('#status');
 const ui = { selected: -1, hovered: -1, crossing: null };
 let mouseAiming = false;
@@ -82,7 +80,6 @@ let originalFacing;
 let snappedPack = null;
 let lastAim = null;
 const reticle = document.querySelector('#pack-reticle');
-const aimSpeed = document.querySelector('#aim-speed');
 const aimingTimeScale = 1 / 3;
 function clearSnap() {
   snappedPack = lastAim = null;
@@ -272,13 +269,13 @@ function showDraft(step = null) {
   }
 }
 
-const phaseLabels = {
-  draft: ['Drafting', 'Choose a reward'],
-  ready: ['Ready', 'Start wave'],
-  running: ['Active', 'Pause wave'],
-  paused: ['Paused', 'Resume wave'],
-  won: ['Defended', 'Play again'],
-  lost: ['Lost', 'Retry wave'],
+const waveActions = {
+  draft: 'Choose a reward',
+  ready: 'Start wave',
+  running: 'Pause wave',
+  paused: 'Resume wave',
+  won: 'Play again',
+  lost: 'Retry wave',
 };
 
 const siteButtons = sites.map((_, index) => {
@@ -520,8 +517,6 @@ function rightClick(event, index) {
 function updateScore() {
   restartWave.hidden = !waveStart || !['running', 'paused', 'won'].includes(ward.phase);
   core.textContent = `${ward.core}/${coreCapacity}`;
-  banished.textContent = `${ward.banished}/${ward.waveSize}`;
-  const [state, action] = phaseLabels[ward.phase];
   waveNumber.textContent = `Wave ${ward.waveIndex + 1} of ${waveCount}`;
   const counts = ward.waveComposition;
   for (const item of enemyCounts) {
@@ -529,8 +524,7 @@ function updateScore() {
     item.querySelector('b').textContent = count;
     item.classList.toggle('absent', count === 0);
   }
-  phase.textContent = state;
-  wave.querySelector('span').textContent = action;
+  wave.querySelector('span').textContent = waveActions[ward.phase];
   wave.querySelector('i').innerHTML = icon(ward.phase === 'running' ? 'pause' : 'play');
 }
 
@@ -838,15 +832,14 @@ if (board) {
     const dt = Math.min(frameSeconds, 0.06);
     previous = now;
     elapsed += dt;
-    const before = [ward.phase, ward.core, ward.banished];
+    const { phase: previousPhase, core: previousCore } = ward;
     const steering = (mouseAiming || aimPointer !== null) && ward.towers.has(ui.selected);
     const slow = steering && ward.phase === 'running' && !tree.open && !draft.open;
-    aimSpeed.hidden = !slow;
     if (steering && !tree.open && !draft.open) trackPack();
     else if (!reticle.hidden) clearSnap();
     const events = ward.update(slow ? dt * aimingTimeScale : dt);
-    if (before[0] !== ward.phase || before[1] !== ward.core || before[2] !== ward.banished) updateScore();
-    if (before[0] !== ward.phase) {
+    if (previousPhase !== ward.phase || previousCore !== ward.core) updateScore();
+    if (previousPhase !== ward.phase) {
       const messages = {
         draft: `Wave ${ward.waveIndex + 1} cleared. Choose a reward.`,
         running: `Wave ${ward.waveIndex + 1} is approaching the core.`,
@@ -867,7 +860,7 @@ if (board) {
         showDraft();
       }
     }
-    if (before[0] !== ward.phase || (ward.phase === 'running' && now - lastCheckpoint >= 1000)) {
+    if (previousPhase !== ward.phase || (ward.phase === 'running' && now - lastCheckpoint >= 1000)) {
       saveRun();
       lastCheckpoint = now;
     }

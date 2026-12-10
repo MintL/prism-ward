@@ -43,6 +43,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Implementation
 
+- [x] Remove wave status and banished progress from the panel. Keep enemy totals and give the wave button a beveled copper finish.
+
 - [x] Center wave controls and show Normal, Armored and Fast totals from the spawn rules. Dim absent types.
 
 - [x] Lead with the reaction name and simplify all six descriptions.
@@ -66,6 +68,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- Verified the simplified panel and copper button in Chromium at desktop and mobile widths, including start, pause, resume and restart. All 46 tests and the build passed.
 
 - All 46 tests and the build passed. Verified enemy counts against spawns for all waves. Chromium checked wave controls at desktop and phone widths, including wave 10 with 24 normal, 8 armored and 16 fast enemies.
 

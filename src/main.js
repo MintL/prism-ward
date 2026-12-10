@@ -69,7 +69,8 @@ const wave = document.querySelector('#wave');
 const reset = document.querySelector('#reset');
 const restartWave = document.querySelector('#restart-wave');
 const core = document.querySelector('#core');
-const score = document.querySelector('#score');
+const coreValue = document.querySelector('#core-value');
+core.max = coreCapacity;
 const waveNumber = document.querySelector('#wave-number');
 const enemyCounts = document.querySelectorAll('.wave-enemies [data-kind]');
 const status = document.querySelector('#status');
@@ -178,7 +179,7 @@ function showDraft(step = null) {
     ui.selected = reward.site ?? -1;
     armed = reward.site === null && ward.towers.size < sites.length ? reward : null;
     updateControls();
-    updateScore();
+    updateHud();
     if (ward.phase === 'draft') return showDraft();
     draftStep = null;
     draft.close();
@@ -513,10 +514,10 @@ function rightClick(event, index) {
   turn(index);
 }
 
-function updateScore() {
+function updateHud() {
   restartWave.hidden = !waveStart || !['running', 'paused', 'won'].includes(ward.phase);
-  core.textContent = `${ward.core}/${coreCapacity}`;
-  score.textContent = ward.score;
+  core.value = ward.core;
+  coreValue.textContent = `${ward.core}/${coreCapacity}`;
   waveNumber.textContent = `Wave ${ward.waveIndex + 1} of ${waveCount}`;
   const counts = ward.waveComposition;
   for (const item of enemyCounts) {
@@ -775,7 +776,7 @@ if (board) {
       closeSite();
     }
     status.textContent = ward.phase === 'paused' ? 'Wave paused.' : 'The constructs are approaching the core.';
-    updateScore();
+    updateHud();
   });
   function retryWave() {
     if (!waveStart) return;
@@ -784,7 +785,7 @@ if (board) {
     waveStart = null;
     closeSite();
     ui.hovered = -1;
-    updateScore();
+    updateHud();
     status.textContent = 'Wave reset. Adjust your crystals, then start the wave.';
     wave.focus({ preventScroll: true });
   }
@@ -797,7 +798,7 @@ if (board) {
     ui.hovered = -1;
     status.textContent = readyHint;
     updateControls();
-    updateScore();
+    updateHud();
   }
   reset.addEventListener('click', () => {
     if (!window.confirm('Start a new game at wave 1? Your progress and upgrades will be lost. You’ll start with Fire and Water.')) return;
@@ -835,14 +836,13 @@ if (board) {
     const dt = Math.min(frameSeconds, 0.06);
     previous = now;
     elapsed += dt;
-    const { phase: previousPhase, core: previousCore, score: previousScore } = ward;
+    const { phase: previousPhase, core: previousCore } = ward;
     const steering = (mouseAiming || aimPointer !== null) && ward.towers.has(ui.selected);
     const slow = steering && ward.phase === 'running' && !tree.open && !draft.open;
     if (steering && !tree.open && !draft.open) trackPack();
     else if (!reticle.hidden) clearSnap();
     const events = ward.update(slow ? dt * aimingTimeScale : dt);
-    if (previousPhase !== ward.phase || previousCore !== ward.core) updateScore();
-    else if (previousScore !== ward.score) score.textContent = ward.score;
+    if (previousPhase !== ward.phase || previousCore !== ward.core) updateHud();
     if (previousPhase !== ward.phase) {
       const messages = {
         draft: `Wave ${ward.waveIndex + 1} cleared. Choose a reward.`,
@@ -880,4 +880,4 @@ if (board) {
 }
 
 updateControls();
-updateScore();
+updateHud();

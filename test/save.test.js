@@ -4,38 +4,16 @@ import { Ward } from '../src/ward.js';
 
 const reload = ward => Ward.restore(JSON.parse(JSON.stringify(ward.snapshot())));
 
-test('score counts banishments across waves, saves and retries without counting breaches', () => {
+test('the 15-life core preserves damage on reload and when upgrading five-life saves', () => {
   const ward = new Ward();
-  ward.chooseReward('fire');
-  ward.chooseReward('water');
-  assert.equal(ward.score, 0);
-  ward.toggleWave();
-  while (ward.spawned < ward.waveSize) {
-    ward.spawnIn = 0;
-    ward.update(0);
+  assert.equal(ward.core, 15);
+  ward.core = 12;
+  assert.equal(reload(ward).core, 12);
+  const old = ward.snapshot();
+  delete old.coreCapacity;
+  for (const [core, expected] of [[5, 15], [2, 12], [0, 0]]) {
+    assert.equal(Ward.restore({ ...old, core }).core, expected);
   }
-  const cleared = ward.waveSize - 1;
-  for (const enemy of ward.enemies.slice(0, cleared)) enemy.health = 0;
-  ward.update(120);
-  assert.equal(ward.phase, 'draft');
-  assert.equal(ward.score, cleared);
-  ward.chooseReward('upgrade', 1);
-  const checkpoint = ward.snapshot();
-  assert.equal(ward.banished, 0);
-  assert.equal(ward.score, cleared);
-  ward.toggleWave();
-  ward.update(0);
-  ward.enemies[0].health = 0;
-  ward.update(0);
-  assert.equal(reload(ward).score, cleared + 1);
-  assert.equal(Ward.restore(checkpoint).score, cleared);
-
-  // Older saves retained the previous wave's spawn count until the next start.
-  delete checkpoint.previousBanishes;
-  assert.equal(Ward.restore(checkpoint).score, cleared);
-  const legacy = ward.snapshot();
-  delete legacy.previousBanishes;
-  assert.equal(Ward.restore(legacy).score, cleared + 1);
 });
 
 test('restored draft cards still grant the chosen rewards', () => {

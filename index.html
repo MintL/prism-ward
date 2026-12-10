@@ -20,8 +20,9 @@
 <div id="loading-screen" role="status">Loading Prism Ward…</div>
 <main class="game">
   <header class="resources" aria-label="Ward status">
-    <span title="Core life"><i data-icon="heart" role="img" aria-label="Life"></i><b id="core"></b></span>
-    <span title="Score · enemies banished this run"><i data-icon="trophy" role="img" aria-label="Score"></i><b id="score"></b></span>
+    <i data-icon="heart"></i>
+    <meter id="core" aria-label="Core health"></meter>
+    <b id="core-value" aria-hidden="true"></b>
   </header>
   <section class="wave-hud" aria-label="Current wave">
     <div class="wave-info">

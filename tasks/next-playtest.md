@@ -11,7 +11,7 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 
 ## Decisions
 
-- Replace the logo with life and score in the top-left corner. Use the wave panel’s frame and show icons and values without captions. Leave Essence and Skills out for now. Score tracks enemies banished across the run.
+- Show core life as a bar aligned with the desktop inspector. Keep the heart and value without a caption. Leave score, Essence and Skills out.
 
 - Dock the desktop inspector on the left. Compare Attack with the strongest owned crystal. All beams deal continuous damage, so Rate of Fire reads Continuous. Keep the compact bottom panel on phones.
 
@@ -48,6 +48,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 - [x] Start with no crystal selected and hide the inspector when the selection clears. Keep reward targeting available.
 
+- [x] Replace score with a 15-life bar matching the inspector width. Preserve damage in older saves.
+
 - [x] Draw the wave button’s play and pause symbols with the same angular outlines as the other HUD icons.
 
 - [x] Show the run total beside life and preserve it across saves. Restarting a wave rolls back that wave’s banishments.
@@ -78,6 +80,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- Verified the 15-life bar at 38 widths in Chromium. Desktop bar and inspector widths matched. A previous 4/5 save loaded at 14/15 and kept that value on wave restart. All 47 tests and the build passed.
 
 - Verified both symbols through start, pause and resume in Chromium at 1100 and 320 px. All 47 tests and the production build passed.
 

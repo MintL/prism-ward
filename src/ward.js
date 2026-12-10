@@ -15,7 +15,7 @@ export const sites = [
   { name: 'South spur', x: 2, z: 2, facing: 0 },
 ];
 
-export const coreCapacity = 5;
+export const coreCapacity = 15;
 export const elements = { fire: 'Fire', water: 'Water', ice: 'Ice', earth: 'Earth' };
 // Starting values for the prototype. An aligned tower should stop the early
 // constructs and leak late ones. Adjust durability if two well-aimed towers
@@ -300,8 +300,7 @@ export class Ward {
     return {
       enemyHealthScale: this.level.enemyHealthScale ?? 1,
       phase: this.phase, waveIndex: this.waveIndex, openingPicks: this.openingPicks,
-      core: this.core, banished: this.banished, previousBanishes: this.previousBanishes,
-      spawned: this.spawned, spawnIn: this.spawnIn,
+      coreCapacity, core: this.core, banished: this.banished, spawned: this.spawned, spawnIn: this.spawnIn,
       magma: [...this.magma], mud: [...this.mud],
       offer: this.offer.map(card => card.id),
       crystals: this.crystals.map(({ id, element, cut, upgrades, damage, site }) => ({
@@ -325,17 +324,15 @@ export class Ward {
     }
     requireValid(['draft', 'ready', 'running', 'paused', 'won', 'lost'].includes(data.phase));
     requireValid(integer(data.waveIndex, 0, waveCount - 1) && integer(data.openingPicks, 0, 2));
-    requireValid(integer(data.core, 0, coreCapacity) && Number.isFinite(data.spawnIn));
+    const savedCapacity = data.coreCapacity ?? 5;
+    requireValid(integer(savedCapacity, 1, coreCapacity));
+    requireValid(integer(data.core, 0, savedCapacity) && Number.isFinite(data.spawnIn));
     for (const key of ['spawned', 'banished']) requireValid(integer(data[key], 0, waves[data.waveIndex].count));
     for (const key of ['phase', 'waveIndex', 'openingPicks', 'core', 'banished', 'spawned', 'spawnIn']) {
       ward[key] = data[key];
     }
-    const previousEnemies = waves.slice(0, ward.waveIndex).reduce((sum, wave) => sum + wave.count, 0);
-    // Older runs only saved this wave's banishments. Each past breach cost one life.
-    const waveBreaches = ward.phase === 'ready' ? 0 : ward.spawned - ward.banished - data.enemies.length;
-    const previousBreaches = Math.max(0, coreCapacity - ward.core - waveBreaches);
-    ward.previousBanishes = data.previousBanishes ?? Math.max(0, previousEnemies - previousBreaches);
-    requireValid(integer(ward.previousBanishes, 0, previousEnemies));
+    // Preserve damage from five-life saves without reviving a defeated core.
+    if (ward.core > 0) ward.core += coreCapacity - savedCapacity;
     const cards = [...pickups, veiled, upgrade, sharpen];
     ward.offer = data.offer.map(id => cards.find(card => card.id === id));
     requireValid(ward.offer.every(Boolean) && ward.offer.length === (ward.phase === 'draft' ? 3 : 0));
@@ -452,10 +449,7 @@ export class Ward {
       this.updateCrossings();
     }
     if (this.openingPicks) this.openingPicks--;
-    else {
-      this.previousBanishes += this.banished;
-      this.waveIndex++;
-    }
+    else this.waveIndex++;
     if (this.openingPicks) this.dealDraft();
     else {
       this.offer = [];
@@ -476,14 +470,9 @@ export class Ward {
   }
 
   core = coreCapacity;
-  previousBanishes = 0;
   banished = 0;
   spawned = 0;
   spawnIn = 0;
-
-  get score() {
-    return this.previousBanishes + this.banished;
-  }
 
   get canEditCrystals() {
     return !this.level.freeAim || this.phase === 'ready' || this.openingPicks > 0;

@@ -221,7 +221,7 @@ test('Steam drains health in small steps and preserves the timer through a save'
   assert.equal(target.health, 24.5);
 });
 
-test('the opening steam clears wave one, then needs an upgrade or a third beam', t => {
+test('the opening steam clears wave one, then needs an upgrade or a third beam to prevent leaks', t => {
   let seed = 41;
   t.mock.method(Math, 'random', () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 2 ** 32);
   const ward = setup();
@@ -233,7 +233,7 @@ test('the opening steam clears wave one, then needs an upgrade or a third beam',
   for (const crystal of ward.crystals) crystal.damage = 0;
   play(ward);
   assert.equal(ward.banished, 12);
-  assert.equal(ward.core, 5);
+  assert.equal(ward.core, 15);
   ward.crystals.forEach((crystal, i) => { crystal.damage = damage[i]; });
   const reward = ward.offer.find(card => card.crystal);
   for (const choice of ['unused', 'upgrade', 'placed']) {
@@ -244,7 +244,8 @@ test('the opening steam clears wave one, then needs an upgrade or a third beam',
       next.pointAt(3, 0, 0);
     }
     play(next);
-    assert.equal(next.core, choice === 'unused' ? 0 : 5);
+    if (choice === 'unused') assert.ok(next.core < 15);
+    else assert.equal(next.core, 15);
   }
 });
 

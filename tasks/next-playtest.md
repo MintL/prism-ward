@@ -29,7 +29,7 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 - Extend reach to six tiles and restore the broad elemental beam in Ready. On contact, send brighter pulses down its full length.
 
 - When different elements meet, both beams end at the first mutually reachable reaction. If the nearest choices form a cycle, prefer the shortest combined travel distance. Recompute the arrangement as the player aims.
-- Limit the furnace to Fire, Water, Ice and Earth. Steam Burst and Magma cover crowd damage, Flash Freeze and Mud provide control, and Thermal Shock and Fracture counter armor. The inspector identifies each role.
+- Limit the furnace to Fire, Water, Ice and Earth. Steam Burst and Magma cover crowd damage, Flash Freeze and Mud provide control, and Thermal Shock and Fracture counter armor. The inspector shows the reaction name, beam combination and a short description of the effect.
 - Show a distinct physical marker and an effect circle for each pair. Steam uses the visible vapor for its entire 1.35-tile trigger and damage area. Start other circles at 0.65 tiles and reduce this if neighboring circles obscure each other.
 
 ## Next action
@@ -42,6 +42,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - Does watching a local defense resolve feel rewarding enough to leave the crystals aimed during a pack?
 
 ## Implementation
+
+- [x] Lead with the reaction name and simplify all six descriptions.
 
 - [x] Add a framed desktop inspector, socket illustration, live meters and left camera inset.
 
@@ -62,6 +64,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- Chromium confirmed Steam Burst above Fire + Water and the plain-language effect at 980×640 and 390×844. All 41 tests and the build passed.
 
 - Checked Attack, continuous fire and reaction selection in Chromium at 980×640 and 390×844. All 41 tests and the build passed.
 

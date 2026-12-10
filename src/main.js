@@ -3,7 +3,7 @@ import { renderResearch } from './research.js';
 import { crystalPortrait, gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
-import { Ward, coreCapacity, cuts, elements, inventorySize, reactionNames, reactionRoles, steamMultiplier, waveCount } from './ward.js';
+import { Ward, coreCapacity, cuts, elements, inventorySize, reactionNames, waveCount } from './ward.js';
 
 import level from './furnace-level.json';
 const { sites } = level;
@@ -300,12 +300,12 @@ const siteButtons = sites.map((_, index) => {
 const crossingInfo = document.querySelector('#crossing-info');
 const crossingButtons = new Map();
 const crossingDetails = {
-  steam: ['Fire × Water', ({ steamDamage }) => `Four steam hits deal ${4 * steamDamage} damage before armor (${steamMultiplier}× combined beam DPS).`],
-  shock: ['Fire × Ice', 'An enemy entering the crossing takes a burst of damage that bypasses armor.'],
-  freeze: ['Water × Ice', 'Water soaks an enemy as it enters, and Ice briefly freezes it in place.'],
-  magma: ['Fire × Earth', ({ magmaDps }) => `Burns enemies in the pool for ${Number(magmaDps.toFixed(2))} damage per second. Lingers for 2.4 seconds after the beams separate.`],
-  mud: ['Water × Earth', 'Each arrival deepens the ruts, slowing followers. The ruts last while the beams cross.'],
-  fracture: ['Ice × Earth', 'Breaks all armor on entry. Later hits deal full damage.'],
+  steam: ['Fire + Water', 'Hot steam scalds every enemy that enters the cloud. The longer they stay, the more it hurts.'],
+  shock: ['Fire + Ice', 'A sudden blast of heat and cold hurts enemies even through armor.'],
+  freeze: ['Water + Ice', 'Enemies get soaked and freeze in place for a moment.'],
+  magma: ['Fire + Earth', 'A pool of molten rock burns enemies as they cross it. It stays hot for a while after the beams move apart.'],
+  mud: ['Water + Earth', 'Each enemy churns up the mud, slowing down the ones behind it.'],
+  fracture: ['Ice + Earth', 'The crossing shatters enemy armor, leaving them open to the next attack.'],
 };
 
 function updateCrossingControls() {
@@ -315,9 +315,9 @@ function updateCrossingControls() {
   details.hidden = Boolean(selected || targeting);
   if (selected) {
     const [pair, effect] = crossingDetails[selected.reaction];
-    crossingInfo.querySelector('h2').textContent = `${pair} · ${reactionRoles[selected.reaction]}`;
-    crossingInfo.querySelector('strong').textContent = reactionNames[selected.reaction];
-    crossingInfo.querySelector('p').textContent = typeof effect === 'function' ? effect(selected) : effect;
+    crossingInfo.querySelector('h2').textContent = reactionNames[selected.reaction];
+    crossingInfo.querySelector('strong').textContent = pair;
+    crossingInfo.querySelector('p').textContent = effect;
   }
   for (const [key, button] of crossingButtons) {
     if (ward.crossings.has(key)) continue;

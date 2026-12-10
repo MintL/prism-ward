@@ -39,3 +39,41 @@ Use smooth vertex shading on every model, including crystals, constructs and fou
 Place the asset beside a built tower at default zoom. Can you identify its job with the roof label covered? Can you see a lit face, a turning edge and a shaded face in daylight? Switch to night and check that the crystal, beam direction and crossing still catch your eye first. On a phone, simplify any detail that collapses into stripes. Play a wave past the asset and check the enemy silhouette and health bar against it.
 
 The design document governs camera, route and combat readability. [Prism Ward design](prism_ward_design.md)
+
+## In-game HUD
+
+Keep the road, beam endpoints and crossings visible. Put persistent information along the top edge and open the inspector only when the player selects a crystal, inspects a crossing or needs to choose a reward target. The screenshot above illustrates the foundry. Use the examples below for the current interface.
+
+![Desktop HUD with Fire selected, the health bar aligned above the inspector, and wave controls at the top center](docs/art/hud-desktop.png)
+
+### Placement and hierarchy
+
+- **Top left.** Pair the rose heart with a horizontal health meter and a tabular value such as `15/15`. Leave out the logo, score, Essence, Skills and visible icon captions. Keep the meter and inspector aligned by sharing `--inspector-width`.
+- **Top center.** Lead with the wave number. A single vertical rule separates it from the Normal, Armored and Fast icons. Show each type’s total for the wave and dim zero counts to 52% opacity. Keep names available on hover and to screen readers.
+- **Wave controls.** Place the primary button and square fast-forward toggle beside the wave panel. Keep the primary button’s width steady as its action changes. Use faceted symbols for play, pause and fast-forward. A dark face means normal speed. A copper face and `aria-pressed="true"` indicate 2× speed. Keep the F shortcut in the tooltip.
+- **Top right.** Group view and reset controls here. Let Restart wave move to a separate row when space runs short.
+- **Inspector.** Lead with the crystal or reaction name. For a crystal, pair its portrait with Attack and Rate of Fire, then give a short effect description and the available actions. For a crossing, show the element pair and explain what happens to an enemy. Hide the idle panel while preserving the camera inset so selecting a crystal keeps the road still.
+
+### Surfaces, type and color
+
+| Element | Treatment |
+| --- | --- |
+| Health, wave information and inspector | Share the same dark slate surface `#13212ef7`, 1 px copper border `#876442`, 2 px upper edge `#d5a576` and 5 px corner radius. Use thin internal rules to separate groups. |
+| Wave actions | Clip the upper-left and lower-right corners by 7 px. Layer a light copper rim `#ffc889`, dark inset `#513221` and flat copper face `#e4ad76`. Use bold dark text. Lighten on hover, darken on press and keep a visible keyboard focus outline. |
+| Secondary actions | Use mint `#a2e3d3` text and line icons on dark blue-grey. Pair Move, Aim and Cancel with their verbs. |
+| Meters | Set the fill inside a near-black track `#090e13` with a 1 px bronze edge and 2 px inset. Use rose `#ed7880` for life and mint `#5ad8b7` for crystal stats. |
+| Typography | Use Avenir Next for controls and values, with tabular digits for changing counts. Use warm 20 px Georgia for the desktop wave number and 17 px bold uppercase Avenir Next for desktop inspector names. |
+
+### Compact layouts
+
+At 960 × 580 px and above, dock the inspector on the left. Its width is `clamp(282px, 24vw, 334px)`. Below either threshold, move the inspector to the bottom, replace the portrait with a small gem and keep actions beside the details. Respect the device’s safe areas.
+
+Below 960 px wide, move the wave group to a second row. At 575 px and below, fit that row between the screen margins. Below 365 px, show only the primary action icon and retain its accessible label.
+
+<img src="docs/art/hud-phone.png" width="290" alt="Phone layout with Fire selected in the bottom inspector and 2× speed enabled">
+
+### Checking a change
+
+Compare the empty board, a selected crystal and a selected crossing at desktop and phone sizes. Preview an aim, cancel it and start a wave. Check the road edges, moving enemies, beam tips and crossing in both lighting modes. Try the longest wave label, a damaged core and both speed states. Watch for shifting controls or a camera jump when the inspector opens.
+
+Use [the stylesheet](src/style.css) for dimensions and states, [HUD artwork](src/hud-art.js) for symbols and [the design document](prism_ward_design.md) for gameplay rules.

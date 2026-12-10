@@ -83,6 +83,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Verification
 
+- Documented the [in-game HUD](../prism_ward_style.md#in-game-hud) and checked the Fire inspector in Chromium at 1280 × 800 and 390 × 844. The examples show normal speed and fast-forward.
+
 - Verified idle inspector dismissal, crossing selection, Escape and mobile wave start in Chromium. Checked the simplified inspector and speed controls from 320 to 1180 px. F and click toggled speed without unpausing. A measured frame at 2× ran two 0.06 s steps versus one normal step. Checked both button states at 1100 and 390 px. All 47 tests and the build passed.
 
 - Verified the 15-life bar at 38 widths in Chromium. Desktop bar and inspector widths matched. A previous 4/5 save loaded at 14/15 and kept that value on wave restart. All 47 tests and the build passed.

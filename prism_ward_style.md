@@ -74,7 +74,7 @@ Use the classes in [the stylesheet](src/style.css) for both the board and its di
 
 ### Compact layouts
 
-At 960 × 580 px and above, dock the inspector on the left. Its base width is `clamp(282px, 24vw, 334px)`. Scale the health bar, wave group, view controls, game menu and inspector together as the viewport grows beyond 1300 × 700 px. Use the smaller of the width and height ratios, capped at 2×. Below 960 px wide or 580 px tall, move the inspector to the bottom, replace the portrait with a small gem and keep actions beside the details. Respect the device’s safe areas.
+At 960 × 580 px and above, dock the inspector on the left. Its base width is `clamp(282px, 24vw, 334px)`. Scale the health bar, wave group, view controls, game menu and inspector together as the viewport grows beyond 1300 × 700 px. Use half the proportional increase in the limiting dimension, capped at 1.5× total scale. Below 960 px wide or 580 px tall, move the inspector to the bottom, replace the portrait with a small gem and keep actions beside the details. Respect the device’s safe areas.
 
 Below 960 px wide, move the wave group to a second row. At 575 px and below, fit that row between the screen margins. Below 365 px, show only the primary action icon and retain its accessible label.
 

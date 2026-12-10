@@ -50,7 +50,7 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 - [x] Add the top-right menu button and Escape menu. Share the HUD panel, heading, button, icon button and meter components across the board and dialogs. Document their use in the HUD guide.
 
-- [x] Scale the desktop HUD with available width and height up to 2×. Keep the compact layout unchanged.
+- [x] Halve the extra desktop HUD scaling after playtest feedback, capping it at 1.5×. Keep the compact layout unchanged.
 
 - [x] Add fast-forward beside Play with F as its shortcut. Use two normal simulation steps per frame at 2×. Keep the double arrow visible in both states and use the Play button’s copper fill at 2×. Match the inspector border and background to the wave panel.
 
@@ -91,7 +91,7 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 - Checked the menu in Chromium on desktop, phone and short landscape layouts. Verified Escape, aim cancellation, touch selection of wave 10, reload, lighting, frozen combat, manual pause, 2× speed, restart and New game confirmation. Reviewed the road, beam preview and Steam crossing. All 48 tests and the production build passed.
 
-- Checked eight desktop sizes from 960 × 580 to 2560 × 1440 in Chromium. The health bar matched the inspector and the longest wave label cleared both adjacent groups. At 1920 × 1080 the wave controls measured 65 px tall. Checked Fire, aiming, cancellation, Steam Burst, night combat at 2× and the compact 390 × 844 layout. The route and crossing stayed visible.
+- Checked eight desktop sizes from 960 × 580 to 2560 × 1440 in Chromium. The health bar matched the inspector and the longest wave label cleared both adjacent groups. After halving the extra scaling, the wave controls measured 54 px at 1920 × 1080 and 65 px at 2560 × 1440. Checked Fire, aiming, cancellation, Steam Burst, night combat at 2× and the compact 390 × 844 layout. The route and crossing stayed visible.
 
 - Documented the [in-game HUD](../prism_ward_style.md#in-game-hud) and checked the Fire inspector in Chromium at 1280 × 800 and 390 × 844. The examples show normal speed and fast-forward.
 

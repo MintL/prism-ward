@@ -86,8 +86,8 @@ function clearSnap() {
 }
 const lockedHint = 'Crystals are locked. Restart the wave to adjust them.';
 const readyHint = window.matchMedia('(pointer: coarse)').matches
-  ? 'Select a crystal, then drag across the yard to aim.'
-  : 'Click a crystal, move the mouse to aim, then click to lock.';
+  ? 'Drag a crystal to move or swap. Tap it, then drag on the road to aim.'
+  : 'Drag a crystal to move or swap. Click to aim, then click to lock.';
 let board;
 const saveKey = 'prism-ward.furnace-run';
 let session;
@@ -601,10 +601,53 @@ if (board) {
   arena.addEventListener('pointerup', releaseAim);
   arena.addEventListener('pointercancel', releaseAim);
   arena.addEventListener('lostpointercapture', releaseAim);
+  function pedestalAt(event) {
+    const target = document.elementFromPoint(event.clientX, event.clientY);
+    const index = siteButtons.indexOf(target);
+    if (index >= 0) return index;
+    return target && isPlayfield(target) ? board.siteAt(event.clientX, event.clientY) : -1;
+  }
+
+  function beginCrystalDrag(event) {
+    if (!ward.canEditCrystals || targeting || mouseAiming) return;
+    const from = pedestalAt(event);
+    const crystal = ward.towers.get(from)?.crystal;
+    if (!crystal) return;
+    let ghost;
+    return {
+      move(event) {
+        if (!ghost) {
+          ghost = document.createElement('div');
+          ghost.className = 'drag-crystal';
+          ghost.innerHTML = gem(specimenFor(crystal.element));
+          document.body.append(ghost);
+        }
+        ghost.style.left = event.clientX + 'px';
+        ghost.style.top = event.clientY + 'px';
+        ui.hovered = pedestalAt(event);
+      },
+      drop(event) {
+        const to = pedestalAt(event);
+        const swap = ward.towers.has(to);
+        if (to < 0 || !ward.relocate(from, to)) return;
+        armed = null;
+        ui.selected = to;
+        ui.crossing = null;
+        status.textContent = swap ? 'Crystals swapped.' : 'Crystal moved.';
+        updateControls();
+        saveRun();
+      },
+      cancel() {
+        ghost?.remove();
+        ui.hovered = -1;
+      },
+    };
+  }
+
   bindCameraInput(arena, board, () => {
     ui.hovered = -1;
     closeSite();
-  });
+  }, beginCrystalDrag);
   arena.addEventListener('click', event => {
     if (!ward.canEditCrystals) return;
     if (event.pointerType === 'mouse' && event.detail && isPlayfield(event.target)) {

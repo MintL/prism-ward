@@ -11,6 +11,8 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 
 ## Decisions
 
+- Allow direct pedestal moves and swaps before removing inventory. Swaps preserve both beam headings. Empty pedestals use their default facing.
+
 - Extend this furnace playtest to ten waves. Keep the opening three intact and introduce small, fast clay runners in wave four. Starting values are 1.7× walking speed and 65% light health. If runners routinely slip through a well-aimed bridge beam, lower their health.
 
 - Implement limited range and more placement choices first. Aim while Ready. Starting a wave locks all crystal edits, including while paused. Keep inspection and panning available. Restart wave returns to Ready with the setup intact.
@@ -36,6 +38,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 
 ## Implementation
 
+- [x] Drag a crystal to move or swap it while Ready, keeping upgrades and cuts attached.
+
 - [x] Limit furnace beam reach in setup, aiming, combat and crossing detection.
 - [x] Add four local socket choices and start with a reachable crossing.
 - [x] Verify endpoint behavior, save restoration and board readability in play.
@@ -43,6 +47,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - [x] Give the six furnace reactions distinct range circles, physical markers and roles in the inspector.
 
 ## Verification
+
+- Direct relocation passed all 40 Node tests and the production build. Chromium verified mouse and simulated touch swaps, moving to the west bridge, reloading, aiming and starting combat. The route, beams and Steam crossing remained visible.
 
 - All 28 simulation tests passed, including range at and beyond the tip, boundary clipping, swept crossings and save restoration. The production build passed.
 - A Chromium playtest found nine pedestal controls and the opening Steam crossing. Selected the east bridge socket, installed Ice and started the wave. Desktop (1100 × 740) and phone (390 × 844) captures showed the route, short beam tips and crossing marker during combat.

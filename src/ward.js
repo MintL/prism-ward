@@ -470,6 +470,21 @@ export class Ward {
     return true;
   }
 
+  relocate(from, to) {
+    const source = this.towers.get(from);
+    if (!this.canEditCrystals || !source || from === to) return false;
+    const destination = this.towers.get(to);
+    if (!destination) return this.build(to, source.crystal.id);
+
+    // Keep each pedestal's aim and resolve reactions only after both crystals move.
+    [source.crystal, destination.crystal] = [destination.crystal, source.crystal];
+    for (const tower of [source, destination]) tower.element = tower.crystal.element;
+    source.crystal.site = from;
+    destination.crystal.site = to;
+    this.updateCrossings();
+    return true;
+  }
+
   #aim(index, facing, crystal) {
     this.towers.set(index, { ...makeTower(index, facing, crystal.element, this.level), crystal });
     this.updateCrossings();

@@ -288,3 +288,27 @@ test('Magma burns continuously within its smaller radius and keeps its strength 
   restored.update(.5);
   assert.equal(restored.enemies[0].health, 95);
 });
+
+test('relocation swaps crystals at fixed bearings or moves to a vacant socket without inventory', () => {
+  const ward = setup();
+  const [fire, water] = ward.crystals;
+  const bearings = [...ward.towers.values()].map(tower => tower.facing);
+  assert.ok(ward.relocate(5, 1));
+  assert.equal(ward.towers.get(1).crystal, fire);
+  assert.equal(ward.towers.get(5).crystal, water);
+  assert.deepEqual([fire.site, water.site], [1, 5]);
+  assert.deepEqual([...ward.towers.values()].map(tower => tower.facing), bearings);
+  assert.equal([...ward.crossings.values()][0].reaction, 'steam');
+  assert.ok(ward.relocate(1, 3));
+  assert.equal(ward.towers.has(1), false);
+  assert.equal(ward.towers.get(3).crystal, fire);
+  assert.equal(ward.towers.get(3).facing, level.sites[3].facing);
+  assert.equal(ward.towers.get(5).element, 'water');
+  assert.ok(ward.inventory.every(value => value === null));
+  assert.equal(ward.relocate(3, 3), false);
+  assert.equal(ward.relocate(1, 3), false);
+  ward.toggleWave();
+  assert.equal(ward.relocate(3, 5), false);
+  ward.toggleWave();
+  assert.equal(ward.relocate(3, 1), false);
+});

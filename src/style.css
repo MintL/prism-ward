@@ -171,3 +171,12 @@ dialog{background:#1c293b;color:#e6eef7;border:1px solid #668d99;border-radius:7
 .reward-dps strong{color:var(--accent)}
 #draft-options:has(.reward-summary) .draft-back{grid-area:2/1;justify-self:stretch}
 #draft-options:has(.reward-summary) .confirm-reward{grid-area:2/2;background:var(--accent);color:#102b31;font-weight:650}
+
+.drag-crystal {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  transform: translate(-50%, -125%);
+  filter: drop-shadow(0 2px 3px #101722);
+}
+.drag-crystal .gem { width: 30px; height: 34px; }

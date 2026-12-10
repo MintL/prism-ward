@@ -1,6 +1,6 @@
-export function bindCameraInput(arena, board, closeMenu) {
+export function bindCameraInput(arena, board, closeMenu, beginCrystalDrag) {
   const pointers = new Map();
-  let origin;
+  let origin, crystalDrag;
   let dragged = false;
   const isBoard = (target) => target === board.canvas || target.classList.contains('site-hotspot');
   const position = (event) => ({ x: event.clientX, y: event.clientY });
@@ -17,11 +17,17 @@ export function bindCameraInput(arena, board, closeMenu) {
     const point = position(event);
     if (!pointers.size) {
       origin = point;
+      crystalDrag = beginCrystalDrag(event);
       dragged = false;
     }
     pointers.set(event.pointerId, point);
     event.target.setPointerCapture(event.pointerId);
-    if (pointers.size === 2) startDrag();
+    if (pointers.size === 2) {
+      crystalDrag?.cancel();
+      crystalDrag = null;
+      dragged = false;
+      startDrag();
+    }
   });
 
   arena.addEventListener('pointermove', (event) => {
@@ -34,6 +40,11 @@ export function bindCameraInput(arena, board, closeMenu) {
       return;
     }
     if (!dragged && Math.hypot(point.x - origin.x, point.y - origin.y) < 6) return;
+    if (crystalDrag) {
+      dragged = true;
+      crystalDrag.move(event);
+      return;
+    }
     const last = dragged ? previous : origin;
     startDrag();
     board.panBy(point.x - last.x, point.y - last.y);
@@ -41,6 +52,11 @@ export function bindCameraInput(arena, board, closeMenu) {
 
   function endPointer(event) {
     if (!pointers.delete(event.pointerId)) return;
+    if (crystalDrag) {
+      if (dragged && event.type === 'pointerup') crystalDrag.drop(event);
+      crystalDrag.cancel();
+      crystalDrag = null;
+    }
     if (!pointers.size) arena.removeAttribute('data-panning');
   }
   arena.addEventListener('pointerup', endPointer);
@@ -49,7 +65,7 @@ export function bindCameraInput(arena, board, closeMenu) {
   arena.addEventListener('click', (event) => {
     if (!dragged || event.detail === 0 || !isBoard(event.target)) return;
     event.preventDefault();
-    event.stopPropagation();
+    event.stopImmediatePropagation();
   }, { capture: true });
 
   arena.addEventListener('keydown', (event) => {

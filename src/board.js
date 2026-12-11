@@ -5,13 +5,13 @@ import { loadMoonwell } from '../art/moonwell/moonwell.js';
 import layout from '../art/moonwell/s-bend.json';
 import level from './furnace-level.json';
 import * as THREE from 'three';
-import { golemArmor, magmaRadius, reactionRadius, steamRadius } from './ward.js';
+import { aimCycleSeconds, beamOffline, turnSeconds, golemArmor, magmaRadius, reactionRadius, steamRadius } from './ward.js';
 
 const { sites } = level;
 const beamWidth = .5;
 const beamHeight = .14;
 const emitterHeight = .46;
-const emitterReach = .08;
+const emitterReach = .39;
 const barWidth = .86;
 const stone = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, ...options });
 const flat = (color, options = {}) => new THREE.MeshBasicMaterial({ color, ...options });
@@ -89,7 +89,7 @@ function beamMaterial(color) {
     transparent: true, depthWrite: false,
     uniforms: {
       tint: { value: new THREE.Color(color) }, beamLength: { value: 1 },
-      phase: { value: 0 }, firing: { value: 0 }, combined: { value: false },
+      strength: { value: 1 }, phase: { value: 0 }, firing: { value: 0 }, combined: { value: false },
     },
     vertexShader: `
       varying vec3 localPos;
@@ -101,7 +101,7 @@ function beamMaterial(color) {
       }`,
     fragmentShader: `
       uniform vec3 tint;
-      uniform float beamLength, phase, firing;
+      uniform float beamLength, phase, firing, strength;
       uniform bool combined;
       varying vec3 localPos;
       varying vec3 face;
@@ -118,7 +118,7 @@ function beamMaterial(color) {
         light += firing * (tint * (2.2 + 3. * crest) + vec3(core * (.65 + 2.4 * crest)));
         float fadeLength = min(1., beamLength * .35);
         float fade = combined ? 1. : smoothstep(0., fadeLength, beamLength - distanceFromMouth);
-        gl_FragColor = vec4(light, fade * (.64 + .10 * edge + .22 * firing));
+        gl_FragColor = vec4(light, strength * fade * (.64 + .10 * edge + .22 * firing));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -131,16 +131,10 @@ const beamMaterials = {
 };
 const towerAssets = { fire: 'F1', water: 'F2', earth: 'F3', ice: 'F4' };
 
-// A broken line stays distinct from a firing beam on the pale bridge deck.
-const guideMaterial = flat('#536477', { side: THREE.DoubleSide });
-const guideGeometry = new THREE.BufferGeometry();
-const guideVertices = [];
-for (let dash = 0; dash < 16; dash++) {
-  const start = -dash / 16, end = -(dash + .6) / 16;
-  guideVertices.push(-.03, 0, start, .03, 0, start, .03, 0, end,
-    -.03, 0, start, .03, 0, end, -.03, 0, end);
-}
-guideGeometry.setAttribute('position', new THREE.Float32BufferAttribute(guideVertices, 3));
+const lensHousing = new THREE.CylinderGeometry(.235, .19, .23, 24).rotateX(Math.PI / 2);
+const lensRim = new THREE.TorusGeometry(.20, .026, 8, 24);
+const lensGlass = new THREE.SphereGeometry(1, 24, 12);
+const brass = stone('#ab8651', { metalness: .48, roughness: .36 });
 const offlineCrystal = stone('#29303b');
 
 function makeSite(scene, site) {
@@ -151,14 +145,21 @@ function makeSite(scene, site) {
   const rotor = new THREE.Group();
   root.add(rotor);
   const beam = mesh(rotor, beamGeometry, beamMaterials.fire.clone(), 0, emitterHeight, 0);
-  const guide = mesh(rotor, guideGeometry, guideMaterial, 0, emitterHeight, -emitterReach);
+  mesh(rotor, lensHousing, darkStone, 0, emitterHeight, -.24);
+  mesh(rotor, lensRim, brass, 0, emitterHeight, -.35);
+  const lens = mesh(rotor, lensGlass, stone('#ffffff', { roughness: .17, metalness: .18 }), 0, emitterHeight, -.35);
+  lens.scale.set(.19, .19, .055);
+  const previewPivot = new THREE.Group();
+  root.add(previewPivot);
+  const preview = mesh(previewPivot, beamGeometry, beamMaterials.fire.clone(), 0, emitterHeight, 0);
+  preview.material.uniforms.strength.value = .32;
   const impact = mesh(rotor, octahedron, flat('#ffffff'), 0, emitterHeight, 0);
   impact.scale.setScalar(.095);
   const emitterLight = new THREE.PointLight(0xffffff, 0, 2.4);
   emitterLight.position.set(0, .55, -.44);
   rotor.add(emitterLight);
   beam.visible = false;
-  return { root, outline, rotor, impact, beam, guide, emitterLight };
+  return { root, outline, rotor, impact, beam, lens, previewPivot, preview, emitterLight };
 }
 
 const reactionColors = {
@@ -532,9 +533,9 @@ export async function createBoard(container, onViewChange) {
         ? selectedRing : index === ui.hovered ? hoverRing : idleRing;
       view.outline.scale.setScalar(highlighted || index === ui.selected ? .57 : .49);
       const reach = ward.firingReach(index);
-      const offline = Boolean(tower?.pendingAim);
+      const offline = beamOffline(tower);
       for (const [node, material] of view.crystalMeshes) node.material = offline ? offlineCrystal : material;
-      view.guide.visible = offline;
+      view.previewPivot.visible = Boolean(tower?.pendingAim);
       view.beam.visible = Boolean(tower) && !offline;
       view.impact.visible = reach > 0;
       view.emitterLight.visible = view.beam.visible;
@@ -543,6 +544,7 @@ export async function createBoard(container, onViewChange) {
       const tint = beamMaterials[tower.element].uniforms.tint.value;
       if (view.element !== tower.element) {
         view.beam.material.uniforms.tint.value.copy(tint);
+        view.preview.material.uniforms.tint.value.copy(tint);
         view.impact.material.color.copy(tint).lerp(white, .65);
         view.emitterLight.color.copy(tint);
         view.element = tower.element;
@@ -552,12 +554,38 @@ export async function createBoard(container, onViewChange) {
       view.beam.material.uniforms.phase.value = reducedMotion ? 0 : time * (reach ? 1.8 : .48) + index * .2;
       view.beam.material.uniforms.firing.value = reach ? 1 : 0;
       view.emitterLight.intensity = (reach ? 3.8 : 2.1) + .6 * pulse;
-      const bearing = tower.pendingAim ?? tower;
-      const angle = -bearing.facing * Math.PI / 2;
-      view.rotor.rotation.y = angle;
+      const turn = tower.turn;
+      let facing = tower.facing;
+      let strength = 1;
+      if (turn) {
+        const progress = Math.min(1, turn.elapsed / turnSeconds);
+        const eased = progress * progress * (3 - 2 * progress);
+        const delta = (tower.facing - turn.from + 6) % 4 - 2;
+        facing = turn.from + eased * delta;
+        if (!offline) {
+          const ignition = (turn.elapsed - turnSeconds) / (aimCycleSeconds - turnSeconds);
+          strength = reducedMotion ? .45 + .55 * ignition :
+            .25 + .75 * (1 - (1 - ignition) * Math.cos(ignition * Math.PI * 2) ** 2);
+        }
+      }
+      view.rotor.rotation.y = -facing * Math.PI / 2;
+      view.actor.object.rotation.y = view.rotor.rotation.y;
+      view.lens.material.color.copy(offline ? offlineCrystal.color : tint);
+      view.lens.material.emissive.copy(tint);
+      view.lens.material.emissiveIntensity = offline ? 0 : .55 * strength;
+      view.beam.material.uniforms.strength.value = strength;
+      view.emitterLight.intensity *= strength;
       view.impact.position.z = -reach;
-      const length = Math.max(.001, bearing.ray.length - emitterReach);
-      if (offline) view.guide.scale.z = length;
+      const length = Math.max(.001, tower.ray.length - emitterReach);
+      if (tower.pendingAim) {
+        const { facing, ray } = tower.pendingAim;
+        const span = Math.max(.001, ray.length - emitterReach);
+        view.previewPivot.rotation.y = -facing * Math.PI / 2;
+        view.preview.position.z = -emitterReach - span / 2;
+        view.preview.scale.set(beamWidth, beamHeight, span);
+        view.preview.material.uniforms.beamLength.value = span;
+        view.preview.material.uniforms.combined.value = Boolean(ray.combined);
+      }
       view.beam.material.uniforms.combined.value = tower.ray.combined;
       view.beam.material.uniforms.beamLength.value = length;
       view.beam.position.z = -emitterReach - length / 2;

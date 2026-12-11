@@ -95,7 +95,6 @@ const status = document.querySelector('#status');
 const ui = { selected: -1, hovered: -1, crossing: null };
 let mouseAiming = false;
 let aimPointer = null;
-let originalFacing;
 const lockedHint = 'Select a crystal to inspect it. Aim is available during play.';
 const readyHint = 'Select a crystal or a beam crossing.';
 let board;
@@ -400,7 +399,9 @@ function inspectCrystal(crystal) {
     return;
   }
   const placed = crystal.site !== null;
-  const hint = ward.towers.get(crystal.site)?.pendingAim ? 'Beam offline. Aim and release to fire.' : moving ? 'Choose a pedestal to move or swap.' :
+  const tower = ward.towers.get(crystal.site);
+  const hint = tower?.pendingAim ? 'Release to turn toward the faded beam.' :
+    tower?.turn ? 'Pedestal turning and restarting.' : moving ? 'Choose a pedestal to move or swap.' :
     !placed ? 'Select an empty pedestal to place this crystal.' : beamEffects[crystal.element];
   const specimen = specimenFor(crystal.element);
   const art = { gem: gem(specimen), portrait: crystalPortrait(specimen) };
@@ -425,6 +426,7 @@ function updateControls() {
   move.parentElement.hidden = !selected || (!ward.canEditCrystals && ward.phase !== 'running') || Boolean(ui.crossing);
   move.hidden = editing || !ward.canEditCrystals;
   aim.hidden = editing;
+  aim.disabled = Boolean(selected?.turn);
   cancelAction.hidden = !editing;
   wave.disabled ||= editing || Boolean(armed || targeting);
   ui.placing = Boolean(armed);
@@ -516,7 +518,7 @@ function selectSite(index, focusAction = false) {
 }
 
 function turn(index) {
-  if (!ward.canEditCrystals || !ward.towers.has(index)) return;
+  if (mouseAiming || !ward.canEditCrystals || !ward.towers.has(index)) return;
   ward.rotate(index);
   const facing = ward.towers.get(index).facing;
   status.textContent = `${crystalLabel(ward.towers.get(index).crystal)} now faces ${Math.round(facing * 90)}°.`;
@@ -594,8 +596,7 @@ if (board) {
         (mouseAiming && event.pointerType === 'mouse' && isPlayfield(event.target))) steer(event);
   });
   function cancelAim() {
-    if (ward.towers.get(ui.selected)?.pendingAim) ward.finishCombatAim(ui.selected, false);
-    else ward.setBearing(ui.selected, originalFacing);
+    ward.finishAim(ui.selected, false);
     const pointer = aimPointer;
     aimPointer = null;
     if (pointer !== null && board.canvas.hasPointerCapture(pointer)) board.canvas.releasePointerCapture(pointer);
@@ -614,10 +615,10 @@ if (board) {
   function releaseAim(event) {
     if (event.pointerId !== aimPointer) return;
     if (event.type !== 'pointerup') return cancelAim();
-    ward.finishCombatAim(ui.selected, true);
+    ward.finishAim(ui.selected, true);
     aimPointer = null;
     mouseAiming = false;
-    status.textContent = 'Crystal direction locked.';
+    status.textContent = 'Crystal direction committed.';
     updateControls();
     saveRun();
   }
@@ -701,8 +702,7 @@ if (board) {
     updateControls();
   };
   aim.onclick = () => {
-    if (!ward.canEditCrystals && !ward.beginCombatAim(ui.selected)) return;
-    originalFacing = ward.towers.get(ui.selected).facing;
+    if (!ward.beginAim(ui.selected)) return;
     mouseAiming = true;
     updateControls();
   };
@@ -878,6 +878,7 @@ if (board) {
       events.push(...ward.update(dt));
       gameTime += dt;
     }
+    if (events.some(event => event.type === 'pedestal-ready')) updateControls();
     elapsed += gameTime;
     crystalTime += frameSeconds;
     if (previousPhase !== ward.phase || previousCore !== ward.core) updateHud();

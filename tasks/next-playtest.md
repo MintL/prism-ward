@@ -30,7 +30,7 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 
 - Extend this furnace playtest to ten waves. Keep the opening three intact and introduce small, fast clay runners in wave four. Starting values are 1.7× walking speed and 65% light health. If runners routinely slip through a well-aimed bridge beam, lower their health.
 
-- Implement limited range and more placement choices first. Aim while Ready or running. During combat the aimed crystal goes dark and its crossing breaks until release or cancellation. Keep placement, swaps and quick rotation locked, and aim only while time advances. Keep inspection and panning available. Restart wave returns to Ready with the setup intact.
+- Implement limited range and more placement choices first. Aim while Ready or running. Preview with the live beam and crossing active. Commit spends about two seconds turning the pedestal and relighting the lens and beam. Keep placement, swaps and quick rotation locked, and aim only while time advances. Keep inspection and panning available. Restart wave returns to Ready with the setup intact.
 - Initially tested 4.5 tiles from the center of the pedestal in every direction. Clip at the yard boundary, taper the visible tip and use the same endpoint for beam contact and crossings.
 - Add an intake ledge, east bridge socket, bridge overlook and near gallery socket. Append them after the original five so existing saves keep their pedestal assignments.
 - Start Fire on the intake ledge and Water on the upper gallery with Steam on the road. Ice and Earth remain available to try a second defense.
@@ -54,7 +54,7 @@ Watch whether a player lets a runner through to preserve an upstream crossing wh
 
 ## Implementation
 
-- [x] Allow free aiming during running waves with the selected crystal offline and a dashed preview. Restore its last heading on cancel.
+- [x] Show a faded beam while aiming. Keep the current beam live until commit, turn the pedestal and round lens offline, then flicker back on.
 
 - [x] Fit the intake and first bend to the space around the HUD. Keep the inspector space stable through selection and let the horizontal health meter contract beside the wave controls.
 
@@ -177,3 +177,5 @@ Watch whether a player lets a runner through to preserve an upstream crossing wh
 - Reproduced a missed aim lock after a camera pan in Chromium. Aiming now captures the board pointer and locks on release. The crystal description stays visible throughout. Verified the same pan sequence, repeated mouse locks, Escape and right-click cancellation, and touch drag/release. All 53 tests and the production build passed.
 
 - Combat aiming passed all 54 tests and the production build. Chromium verified the offline Fire crystal, loss and restoration of Steam, mouse release, Escape, pause and phone-sized touch aiming. Balance against escaped runners awaits player observation.
+
+- Verified live aim preview, cancellation, the offline turn, and the new Steam location with Chromium mouse and touch controls. Reviewed the lens, route, crossing and preview at board scale. All 55 tests and the production build passed, including pause and save restoration during a turn.

@@ -325,35 +325,53 @@ test('restoring the exact pre-aim bearing brings back the original crossing', ()
   assert.deepEqual([...ward.crossings.keys()], crossings);
 });
 
-test('combat aim disconnects the beam and crossing until cancelled or committed', () => {
+test('preview keeps the live reaction until commit, then the turn survives pause and reload', () => {
   const ward = setup();
-  const fire = ward.towers.get(5);
-  const original = fire.facing;
+  const original = ward.towers.get(5).facing;
   ward.toggleWave();
   ward.update(0);
   const enemy = ward.enemies[0];
-  Object.assign(enemy, { x: -4, z: 0, frozenFor: 5, health: 100 });
+  Object.assign(enemy, { x: -2.5, z: -3.5, frozenFor: 10, health: 100 });
   ward.enemies = [enemy];
-  assert.ok(ward.beginCombatAim(5));
-  assert.equal(ward.crossings.size, 0);
-  assert.equal(ward.beginCombatAim(1), false);
-  ward.pointAt(5, enemy.x, enemy.z);
+  assert.ok(ward.beginAim(5));
+  ward.pointAt(5, -4, 0);
+  assert.equal(ward.crossings.size, 1);
+  assert.ok(ward.update(.1).some(event => event.type === 'steam'));
+  assert.ok(enemy.health < 100);
+  ward.finishAim(5, false);
+  assert.equal(ward.towers.get(5).facing, original);
+
+  ward.beginAim(5);
+  ward.pointAt(5, -4, 0);
+  Object.assign(enemy, { x: -4, z: 0, health: 100 });
   ward.update(.1);
   assert.equal(enemy.health, 100);
-  assert.equal(ward.firingReach(5), 0);
-  const restored = Ward.restore(ward.snapshot(), level);
-  assert.equal(restored.towers.get(5).facing, original);
-  assert.equal(restored.crossings.size, 1);
-  ward.finishCombatAim(5, false);
-  assert.equal(ward.crossings.size, 1);
-  assert.equal(fire.facing, original);
-  ward.beginCombatAim(5);
-  ward.pointAt(5, enemy.x, enemy.z);
-  ward.finishCombatAim(5, true);
+  ward.finishAim(5, true);
   assert.equal(ward.crossings.size, 0);
-  ward.update(.1);
-  assert.equal(enemy.health, 99);
-  assert.ok(ward.firingReach(5) > 0);
+  assert.equal(ward.beginAim(5), false);
+  ward.update(1);
+  assert.equal(enemy.health, 100);
   ward.toggleWave();
-  assert.equal(ward.beginCombatAim(5), false);
+  const restored = Ward.restore(ward.snapshot(), level);
+  restored.update(.5);
+  assert.equal(restored.towers.get(5).turn.elapsed, 1);
+  restored.toggleWave();
+  restored.update(.6);
+  assert.equal(restored.enemies[0].health, 100);
+  restored.update(.4);
+  assert.ok(Math.abs(restored.enemies[0].health - 97) < 1e-8);
+  assert.ok(restored.beginAim(5));
+});
+
+test('Ready previews preserve the crossing and a committed turn finishes before combat', () => {
+  const ward = setup();
+  ward.beginAim(5);
+  ward.pointAt(5, -4, 0);
+  assert.equal(ward.crossings.size, 1);
+  ward.finishAim(5, true);
+  assert.ok(ward.towers.get(5).turn);
+  ward.update(2);
+  assert.equal(ward.towers.get(5).turn, undefined);
+  assert.equal(ward.phase, 'ready');
+  assert.equal(ward.crossings.size, 0);
 });

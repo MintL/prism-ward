@@ -255,8 +255,15 @@ function identifyCrossing(tile, firstSite, secondSite) {
   return tile;
 }
 
+export const turnSeconds = 1.7;
+export const aimCycleSeconds = 2;
+
+export function beamOffline(tower) {
+  return Boolean(tower?.turn && tower.turn.elapsed < turnSeconds);
+}
+
 function resolveCrossings(towers, freeAim, previewTower) {
-  const entries = [...towers.entries()].filter(([, tower]) => !tower.pendingAim);
+  const entries = [...towers.entries()].filter(([, tower]) => !beamOffline(tower));
   const candidates = [];
   for (let i = 0; i < entries.length; i++) {
     const [site, tower] = entries[i];
@@ -307,6 +314,8 @@ export class Ward {
       enemyHealthScale: this.level.enemyHealthScale ?? 1,
       phase: this.phase, waveIndex: this.waveIndex, openingPicks: this.openingPicks,
       coreCapacity, core: this.core, banished: this.banished, spawned: this.spawned, spawnIn: this.spawnIn,
+      turns: [...this.towers].filter(([, tower]) => tower.turn)
+        .map(([site, tower]) => ({ site, ...tower.turn })),
       magma: [...this.magma], mud: [...this.mud],
       offer: this.offer.map(card => card.id),
       crystals: this.crystals.map(({ id, element, cut, upgrades, damage, site }) => ({
@@ -362,6 +371,13 @@ export class Ward {
         ward.#aim(site, position, crystal);
       }
     }
+    for (const { site, from, elapsed } of data.turns ?? []) {
+      const tower = ward.towers.get(site);
+      requireValid(tower?.ray && Number.isFinite(from) && from >= 0 && from < 4 &&
+        Number.isFinite(elapsed) && elapsed >= 0 && elapsed < aimCycleSeconds);
+      tower.turn = { from, elapsed };
+    }
+    ward.updateCrossings();
     const previousScale = data.enemyHealthScale ?? 1;
     requireValid(Number.isFinite(previousScale) && previousScale > 0);
     const healthRatio = (level.enemyHealthScale ?? 1) / previousScale;
@@ -515,24 +531,25 @@ export class Ward {
     this.updateCrossings();
   }
 
-  beginCombatAim(index) {
+  beginAim(index) {
     const tower = this.towers.get(index);
-    if (this.phase !== 'running' || !tower?.ray || [...this.towers.values()].some(t => t.pendingAim)) return false;
+    if (!['running', 'ready'].includes(this.phase) || !tower?.ray || tower.turn ||
+        [...this.towers.values()].some(t => t.pendingAim)) return false;
     tower.pendingAim = { facing: tower.facing, ray: { ...tower.ray } };
-    tower.contactReach = 0;
-    delete tower.heat;
-    this.updateCrossings();
     return true;
   }
 
-  finishCombatAim(index, commit) {
+  finishAim(index, commit) {
     const tower = this.towers.get(index);
     if (!tower?.pendingAim) return;
-    if (commit) {
-      tower.facing = tower.pendingAim.facing;
-      tower.ray = tower.pendingAim.ray;
-    }
+    const proposed = tower.pendingAim;
     delete tower.pendingAim;
+    if (!commit) return;
+    tower.turn = { from: tower.facing, elapsed: 0 };
+    tower.facing = proposed.facing;
+    tower.ray = proposed.ray;
+    tower.contactReach = 0;
+    delete tower.heat;
     this.updateCrossings();
   }
 
@@ -543,13 +560,20 @@ export class Ward {
     if (Math.hypot(dx, dz) < .05) return;
     const facing = (Math.atan2(dx, -dz) * 2 / Math.PI + 4) % 4;
     if (tower.pendingAim) {
-      const ray = aimedBeam(this.level.sites[index], facing, this.level);
-      const [meeting] = this.previewCrossings(index, facing, tower.element).values();
-      if (meeting) ray.length = Math.hypot(meeting.x - ray.x, meeting.z - ray.z);
-      tower.pendingAim = { facing, ray };
+      this.#previewAim(index, tower, facing);
     } else {
       this.setBearing(index, facing);
     }
+  }
+
+  #previewAim(index, tower, facing) {
+    const ray = aimedBeam(this.level.sites[index], facing, this.level);
+    const [meeting] = this.previewCrossings(index, facing, tower.element).values();
+    if (meeting) {
+      ray.length = Math.hypot(meeting.x - ray.x, meeting.z - ray.z);
+      ray.combined = true;
+    }
+    tower.pendingAim = { facing, ray };
   }
 
   setBearing(index, facing) {
@@ -581,6 +605,9 @@ export class Ward {
   updateCrossings() {
     const previous = this.crossings;
     this.crossings = resolveCrossings(this.towers, this.level.freeAim);
+    for (const [site, tower] of this.towers) {
+      if (tower.pendingAim) this.#previewAim(site, tower, tower.pendingAim.facing);
+    }
     for (const key of this.mud.keys()) {
       if (!this.hasGroundCrossing(key, 'mud')) this.mud.delete(key);
     }
@@ -619,10 +646,10 @@ export class Ward {
   prepareWave(waveIndex, checkpoint) {
     const state = this.snapshot();
     if (checkpoint?.waveIndex === waveIndex) {
-      return Ward.restore({ ...checkpoint, crystals: state.crystals }, this.level);
+      return Ward.restore({ ...checkpoint, crystals: state.crystals, turns: [] }, this.level);
     }
     return Ward.restore({
-      ...state, waveIndex, phase: 'ready', core: checkpoint?.core ?? this.core,
+      ...state, turns: [], waveIndex, phase: 'ready', core: checkpoint?.core ?? this.core,
       offer: [], openingPicks: 0, enemies: [], spawned: 0, banished: 0, spawnIn: 0, magma: [], mud: [],
     }, this.level);
   }
@@ -642,6 +669,32 @@ export class Ward {
   }
 
   update(dt) {
+    if (this.phase !== 'running' && this.phase !== 'ready') return [];
+    const turning = [...this.towers.values()].filter(tower => tower.turn);
+    if (!turning.length) return this.#updateWave(dt);
+    // Split at ignition so a frame spanning the turn never damages along the sweep.
+    const ignition = Math.min(...turning.filter(beamOffline).map(t => turnSeconds - t.turn.elapsed));
+    const step = Math.min(dt, ignition);
+    const events = this.#updateWave(step);
+    let changed = false;
+    for (const tower of turning) {
+      const offline = beamOffline(tower);
+      tower.turn.elapsed += step;
+      if (tower.turn.elapsed >= aimCycleSeconds || !['running', 'ready'].includes(this.phase)) {
+        delete tower.turn;
+        changed = true;
+      }
+      if (offline !== beamOffline(tower)) changed = true;
+    }
+    if (changed) {
+      this.updateCrossings();
+      events.push({ type: 'pedestal-ready' });
+    }
+    if (dt > step) events.push(...this.update(dt - step));
+    return events;
+  }
+
+  #updateWave(dt) {
     if (this.phase !== 'running') return [];
     const wave = waves[this.waveIndex];
     const waveSize = wave.count;
@@ -689,7 +742,7 @@ export class Ward {
       enemy.chilled = false;
       enemy.speedFactor = 1;
       for (const tower of this.towers.values()) {
-        if (tower.pendingAim) continue;
+        if (beamOffline(tower)) continue;
         const reach = tower.ray ? contactDistance(tower.ray, enemy) : Number(tower.coverage.has(key));
         if (!reach) {
           tower.heat?.delete(enemy);
@@ -718,7 +771,7 @@ export class Ward {
       }
       for (const [crystal, remaining] of lingering) {
         const source = this.towers.get(crystal.site);
-        const touching = !source?.pendingAim && (source?.ray ? touchesBeam(source.ray, enemy) : source?.coverage.has(key));
+        const touching = !beamOffline(source) && (source?.ray ? touchesBeam(source.ray, enemy) : source?.coverage.has(key));
         if (!touching) {
           damage += crystal.damage * Math.min(dt, remaining);
           burning = true;

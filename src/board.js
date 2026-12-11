@@ -135,7 +135,6 @@ const lensHousing = new THREE.CylinderGeometry(.207, .18, .09, 24).rotateX(Math.
 const lensRim = new THREE.TorusGeometry(.19, .014, 8, 24);
 const lensGlass = new THREE.SphereGeometry(1, 24, 12);
 const brass = stone('#ab8651', { metalness: .48, roughness: .36 });
-const offlineCrystal = stone('#29303b');
 
 function makeSite(scene, site) {
   const root = new THREE.Group();
@@ -466,6 +465,7 @@ export async function createBoard(container, onViewChange) {
   const coreLight = new THREE.PointLight('#c296ff', 2, 3);
   scenery.group.getObjectByName('C2_Heart').add(coreLight);
   const siteViews = sites.map(site => makeSite(scene, site));
+  const unlitFacets = new Map();
   const activeMarkers = {};
   const forecast = makeReactionPreview(scene);
   const groundEffects = new Map();
@@ -545,7 +545,13 @@ export async function createBoard(container, onViewChange) {
         view.crystalMeshes = [];
         view.actor.object.traverse(node => {
           if (node.isMesh && /^MW_(Fire|Water|Ice|Earth)/.test(node.material.name)) {
-            view.crystalMeshes.push([node, node.material]);
+            const lit = node.material;
+            if (!unlitFacets.has(lit)) {
+              const unlit = lit.clone();
+              unlit.emissiveIntensity = 0;
+              unlitFacets.set(lit, unlit);
+            }
+            view.crystalMeshes.push({ node, lit, unlit: unlitFacets.get(lit) });
           }
         });
         view.root.add(view.actor.object);
@@ -559,7 +565,7 @@ export async function createBoard(container, onViewChange) {
       view.outline.scale.setScalar(highlighted || index === ui.selected ? .57 : .49);
       const reach = ward.firingReach(index);
       const offline = beamOffline(tower);
-      for (const [node, material] of view.crystalMeshes) node.material = offline ? offlineCrystal : material;
+      for (const { node, lit, unlit } of view.crystalMeshes) node.material = offline ? unlit : lit;
       view.previewPivot.visible = false;
       view.beam.visible = Boolean(tower) && !offline;
       view.impact.visible = reach > 0;
@@ -595,7 +601,7 @@ export async function createBoard(container, onViewChange) {
       }
       view.rotor.rotation.y = -facing * Math.PI / 2;
       view.actor.object.rotation.y = view.rotor.rotation.y;
-      view.lens.material.color.copy(offline ? offlineCrystal.color : tint);
+      view.lens.material.color.copy(tint);
       view.lens.material.emissive.copy(tint);
       view.lens.material.emissiveIntensity = offline ? 0 : .55 * strength;
       view.beam.material.uniforms.strength.value = strength;

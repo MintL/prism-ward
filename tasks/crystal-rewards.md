@@ -14,7 +14,7 @@ Set starting salvage yields and prices for the first shop playtest. Decide wheth
 ## Decisions
 
 - Each kill drops pieces of the defeated enemy. They fall to the ground, settle for a few seconds, then lift, swirl and fade. Credit their salvage automatically when that group finishes its animation. Each group pays once.
-- The shop is closed during combat. After the wave clears, wait for every outstanding salvage animation to finish and credit the final payout before enabling the shop. The player opens it voluntarily and can proceed without making a purchase.
+- The shop is closed during combat. After the wave clears, wait for every outstanding salvage animation to finish and credit the final payout before enabling the shop. Show a prominent Shop button when the shop becomes available. The shop stays closed until the player activates the button. Start wave remains a separate action and players can continue without visiting.
 - Use one shared salvage balance. Unspent salvage carries forward so players can make several purchases in a later visit.
 - The starting shop design offers one copy of one crystal per wave, drawn from the level’s unlocked elements. A purchase exhausts that stock. An unbought offer expires when the next wave starts. Draw fresh stock for the next visit.
 - Offer repeatable damage upgrades and one lasting, placement-specific cut per eligible crystal. Players can buy improvements alongside the offered crystal if they can afford them.
@@ -51,4 +51,4 @@ Earlier free-pick exploration, superseded by the shop discussion for post-wave r
 
 The earlier furnace browser check covered the draft and targeting UI. Touch selection, cancellation, reload before confirmation, Pressure on Water and mouse selection of Fire passed. The preview showed 10 → 16 for Fire and 7 → 15 for Pressure. The build and all 37 tests passed at that stage.
 
-For the shop playtest, finish a wave with staggered kills. Watch each group fade and credit exactly once. Try opening the shop during combat, after the last kill and after the last fade. Only the last attempt should succeed, with the final payout available to spend. Skip a visit, then buy a crystal and multiple improvements from saved funds. Verify stock expiry, reload and restart, including during pending payouts.
+For the shop playtest, finish a wave with staggered kills. Watch each group fade and credit exactly once. Try opening the shop during combat, after the last kill and after the last fade. After the last fade, verify that the prominent Shop button is available and the board stays in view. Activate the button and check that the final payout is available to spend. Skip a visit, then buy a crystal and multiple improvements from saved funds. Verify stock expiry, reload and restart, including during pending payouts.

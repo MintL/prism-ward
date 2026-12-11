@@ -17,7 +17,7 @@ Let the player inspect a crossing to see the elemental reaction on that tile.
 
 - Give each reaction its own fused cut, using both ingredient colors. Use the same cut for the desktop socket portrait and compact HUD icon.
 
-- Use card-style effect text with inline values for reactions. Keep Attack and Rate of fire meters on crystals.
+- Use card-style effect text with inline values for reactions. Crystals use one permanent Damage per second meter with a fixed 0–64 scale.
 
 ## Verification
 
@@ -28,3 +28,5 @@ Checked the six reaction readouts in the playable HUD and the Magma panel at des
 Compared the Steam Burst and crystal headings in Chromium at 1100 × 740 and 390 × 740. The heading offsets and heading/body fonts matched at both sizes. Reaction rows describe damage, control or armor removal and the relevant timing. The production build passed.
 
 Reviewed all six fused portraits and checked Steam Burst at desktop and phone sizes in Chromium. The desktop socket art matches the crystal portrait dimensions, the compact gem matches the crystal icon size, and crystal inspectors retain both meters.
+
+Verified the single crystal meter in Chromium at 1100 × 740 and 390 × 740. Fire displayed 10 and Water displayed 7, with identical track widths at each viewport and a maximum of 64 for both. The reaction card had no meter.

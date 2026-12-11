@@ -390,23 +390,14 @@ function reactionCard(name, pair, art, rules) {
     <p class="card-rules">${rules}</p>`;
 }
 
-function statRow(label, value, { secondary = false, meter = '', title = '' } = {}) {
-  return `<div${secondary ? ' class="secondary-stat"' : ''}${title ? ` title="${title}"` : ''}>
-    <span>${label}</span> <b>${value}</b>${meter}
-  </div>`;
-}
+// A Fire crystal with all nine wave upgrades reaches 64 permanent DPS.
+const crystalDpsScale = 64;
 
-function crystalStats(attack) {
-  const maximum = Math.max(1, ...ward.crystals.map(item => item.damage));
-  return `<div class="stats">
-    ${statRow('Attack', attack, {
-      title: 'Damage per second of contact, compared with your strongest crystal',
-      meter: `<meter class="hud-meter" aria-label="Attack" max="${maximum}" value="${attack}"></meter>`,
-    })}
-    ${statRow('Rate of fire', 'Continuous', {
-      secondary: true,
-      meter: '<meter class="hud-meter" aria-label="Rate of fire" aria-valuetext="Continuous" value="1"></meter>',
-    })}
+function crystalStats(damage) {
+  return `<div class="stats" title="Beam damage per second of contact. Shared scale: 0–${crystalDpsScale} DPS.">
+    <span>Damage per second</span><b>${damage}</b>
+    <meter class="hud-meter" aria-label="Damage per second" aria-valuetext="${damage} damage per second"
+      max="${crystalDpsScale}" value="${damage}"></meter>
   </div>`;
 }
 

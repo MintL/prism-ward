@@ -194,9 +194,9 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
 }
 .drag-crystal .gem { width: 30px; height: 34px; }
 
-.stats meter,.portrait{display:none}
-.stats{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
-.stats .secondary-stat b{font-size:inherit}
+.portrait{display:none}
+.stats{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px;max-width:180px}
+.stats meter{display:block;width:100%;height:10px;grid-column:1/-1}
 @media (min-width: 960px) and (min-height: 580px) {
   .game{--inspector-width:clamp(282px,24vw,334px)}
   #shelf {
@@ -215,14 +215,10 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
     box-shadow:inset 0 0 0 1px #53616a;background:radial-gradient(ellipse at 50% 75%,#30404c,#15212d 75%)}
   .card-rules{text-align:center}
   .identity strong{color:#ffd39e;font-size:20px;line-height:1.2}
-  .stats{display:grid;gap:13px}
-  .stats .secondary-stat{margin:0}
-  .stats .secondary-stat span{font-size:10px;letter-spacing:.02em}
-  .stats .secondary-stat b{font-size:13px}
-  .stats div{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px;color:#efd2aa;font-size:12px}
+  .stats{color:#efd2aa;font-size:12px}
   .stats span{font-weight:650;letter-spacing:.06em;text-transform:uppercase;font-size:11px}
   .stats b{font-size:16px;color:#fff4df}
-  .stats meter{display:block;width:100%;height:12px;grid-column:1/-1}
+  .stats meter{height:12px}
   .portrait{display:block;width:100%;height:auto;filter:drop-shadow(0 0 9px color-mix(in srgb,currentColor 32%,transparent))}
   .inspector-info p{grid-column:1/-1}
   .actions{border-top:1px solid #735640;padding-top:12px}

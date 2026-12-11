@@ -375,11 +375,15 @@ export class Ward {
         ward.#aim(site, position, crystal);
       }
     }
-    for (const { site, from, elapsed } of data.turns ?? []) {
+    for (const { site, from, elapsed, afterglow } of data.turns ?? []) {
       const tower = ward.towers.get(site);
       requireValid(tower?.ray && Number.isFinite(from) && from >= 0 && from < 4 &&
         Number.isFinite(elapsed) && elapsed >= 0 && elapsed < aimCycleSeconds);
       tower.turn = { from, elapsed };
+      if (afterglow) {
+        requireValid(Number.isFinite(afterglow.length) && afterglow.length >= 0 && afterglow.length <= level.beamRange + 1e-8);
+        tower.turn.afterglow = { length: afterglow.length, combined: !!afterglow.combined, firing: !!afterglow.firing };
+      }
     }
     ward.updateCrossings();
     const previousScale = data.enemyHealthScale ?? 1;
@@ -549,7 +553,10 @@ export class Ward {
     const proposed = tower.pendingAim;
     delete tower.pendingAim;
     if (!commit) return;
-    tower.turn = { from: tower.facing, elapsed: 0 };
+    tower.turn = {
+      from: tower.facing, elapsed: 0,
+      afterglow: { length: tower.ray.length, combined: tower.ray.combined, firing: tower.contactReach > 0 },
+    };
     tower.facing = proposed.facing;
     tower.ray = proposed.ray;
     tower.contactReach = 0;

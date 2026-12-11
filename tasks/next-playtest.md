@@ -183,3 +183,5 @@ Watch whether a player lets a runner through to preserve an upstream crossing wh
 - Thinned the lens housing, rim and glass. Increased preview beam opacity and added the predicted reaction effect, a dashed footprint and its name. Chromium verified a live Steam crossing alongside its preview, cancellation, commit and touch aiming. All six recipes matched their committed locations in the simulation. All 56 tests and the production build passed.
 
 - Preserved the elemental facet and lens colors during the offline turn. Chromium showed red and amber Fire facets with the beam off. All 56 tests and the production build passed.
+
+- Smoothed the fade at the old heading and staggered the stronger restart pulses across crystal, lens and beam within the two-second turn. Chromium sampled 33 frames per turn in both motion settings, confirming separate ignition times, smooth shutdown at a fixed heading and a continuous rise with reduced motion. All 56 tests and the build passed.

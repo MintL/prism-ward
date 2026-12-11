@@ -131,6 +131,22 @@ const beamMaterials = {
 };
 const towerAssets = { fire: 'F1', water: 'F2', earth: 'F3', ice: 'F4' };
 
+// A short first strike, a deep dropout, then a longer, uneven recovery.
+const shutdownSeconds = .18;
+const ignitionKeys = [[0, 0], [.18, 1.4], [.38, .08], [.7, 1.15], [.84, .64], [1, 1]];
+function restartGlow(elapsed, start, reducedMotion) {
+  const progress = (elapsed - start) / (aimCycleSeconds - start);
+  if (reducedMotion) return THREE.MathUtils.smoothstep(progress, 0, 1);
+  for (let i = 1; i < ignitionKeys.length; i++) {
+    const [end, to] = ignitionKeys[i];
+    if (progress <= end) {
+      const [begin, from] = ignitionKeys[i - 1];
+      return THREE.MathUtils.lerp(from, to, THREE.MathUtils.smootherstep(progress, begin, end));
+    }
+  }
+  return 1;
+}
+
 const lensHousing = new THREE.CylinderGeometry(.207, .18, .09, 24).rotateX(Math.PI / 2);
 const lensRim = new THREE.TorusGeometry(.19, .014, 8, 24);
 const lensGlass = new THREE.SphereGeometry(1, 24, 12);
@@ -465,7 +481,6 @@ export async function createBoard(container, onViewChange) {
   const coreLight = new THREE.PointLight('#c296ff', 2, 3);
   scenery.group.getObjectByName('C2_Heart').add(coreLight);
   const siteViews = sites.map(site => makeSite(scene, site));
-  const unlitFacets = new Map();
   const activeMarkers = {};
   const forecast = makeReactionPreview(scene);
   const groundEffects = new Map();
@@ -542,16 +557,13 @@ export async function createBoard(container, onViewChange) {
       if (view.asset !== id) {
         view.actor?.object.removeFromParent();
         view.actor = kit.create(id);
-        view.crystalMeshes = [];
+        for (const facet of view.facets?.keys() ?? []) facet.dispose();
+        view.facets = new Map();
         view.actor.object.traverse(node => {
           if (node.isMesh && /^MW_(Fire|Water|Ice|Earth)/.test(node.material.name)) {
-            const lit = node.material;
-            if (!unlitFacets.has(lit)) {
-              const unlit = lit.clone();
-              unlit.emissiveIntensity = 0;
-              unlitFacets.set(lit, unlit);
-            }
-            view.crystalMeshes.push({ node, lit, unlit: unlitFacets.get(lit) });
+            const facet = node.material.clone();
+            view.facets.set(facet, facet.emissiveIntensity);
+            node.material = facet;
           }
         });
         view.root.add(view.actor.object);
@@ -565,11 +577,10 @@ export async function createBoard(container, onViewChange) {
       view.outline.scale.setScalar(highlighted || index === ui.selected ? .57 : .49);
       const reach = ward.firingReach(index);
       const offline = beamOffline(tower);
-      for (const { node, lit, unlit } of view.crystalMeshes) node.material = offline ? unlit : lit;
       view.previewPivot.visible = false;
       view.beam.visible = Boolean(tower) && !offline;
       view.impact.visible = reach > 0;
-      view.emitterLight.visible = view.beam.visible;
+      view.emitterLight.visible = Boolean(tower);
       if (!tower) return;
 
       const tint = beamMaterials[tower.element].uniforms.tint.value;
@@ -586,28 +597,35 @@ export async function createBoard(container, onViewChange) {
       view.beam.material.uniforms.firing.value = reach ? 1 : 0;
       view.emitterLight.intensity = (reach ? 3.8 : 2.1) + .6 * pulse;
       const turn = tower.turn;
+      const fading = turn?.afterglow && turn.elapsed < shutdownSeconds;
+      const visibleRay = fading ? turn.afterglow : tower.ray;
       let facing = tower.facing;
-      let strength = 1;
+      let crystalGlow = 1, lensGlow = 1, beamGlow = 1;
       if (turn) {
-        const progress = Math.min(1, turn.elapsed / turnSeconds);
-        const eased = progress * progress * (3 - 2 * progress);
+        const eased = THREE.MathUtils.smoothstep(turn.elapsed, shutdownSeconds, turnSeconds);
         const delta = (tower.facing - turn.from + 6) % 4 - 2;
         facing = turn.from + eased * delta;
-        if (!offline) {
-          const ignition = (turn.elapsed - turnSeconds) / (aimCycleSeconds - turnSeconds);
-          strength = reducedMotion ? .45 + .55 * ignition :
-            .25 + .75 * (1 - (1 - ignition) * Math.cos(ignition * Math.PI * 2) ** 2);
+        crystalGlow = restartGlow(turn.elapsed, turnSeconds - .28, reducedMotion);
+        lensGlow = restartGlow(turn.elapsed, turnSeconds - .14, reducedMotion);
+        beamGlow = restartGlow(turn.elapsed, turnSeconds, reducedMotion);
+        if (fading) {
+          beamGlow = 1 - THREE.MathUtils.smootherstep(turn.elapsed, 0, shutdownSeconds);
+          crystalGlow = lensGlow = beamGlow;
+          view.beam.visible = true;
+          view.beam.material.uniforms.firing.value = turn.afterglow.firing ? 1 : 0;
         }
       }
+      for (const [facet, intensity] of view.facets) facet.emissiveIntensity = intensity * crystalGlow;
       view.rotor.rotation.y = -facing * Math.PI / 2;
       view.actor.object.rotation.y = view.rotor.rotation.y;
       view.lens.material.color.copy(tint);
       view.lens.material.emissive.copy(tint);
-      view.lens.material.emissiveIntensity = offline ? 0 : .55 * strength;
-      view.beam.material.uniforms.strength.value = strength;
-      view.emitterLight.intensity *= strength;
+      view.lens.material.emissiveIntensity = .55 * lensGlow;
+      view.beam.material.uniforms.strength.value = beamGlow;
+      view.emitterLight.intensity *= lensGlow;
+      view.impact.scale.setScalar(.095 * beamGlow);
       view.impact.position.z = -reach;
-      const length = Math.max(.001, tower.ray.length - emitterReach);
+      const length = Math.max(.001, visibleRay.length - emitterReach);
       // Extend the partner's preview when its live beam stops at an earlier crossing.
       const partnerRay = meeting?.rays.find(ray => ray.x === tower.ray.x && ray.z === tower.ray.z);
       const previewRay = tower.pendingAim?.ray ?? partnerRay;
@@ -623,7 +641,7 @@ export async function createBoard(container, onViewChange) {
         view.preview.material.uniforms.beamLength.value = span;
         view.preview.material.uniforms.combined.value = Boolean(ray.combined);
       }
-      view.beam.material.uniforms.combined.value = tower.ray.combined;
+      view.beam.material.uniforms.combined.value = visibleRay.combined;
       view.beam.material.uniforms.beamLength.value = length;
       view.beam.position.z = -emitterReach - length / 2;
       view.beam.scale.set(beamWidth, beamHeight, length);

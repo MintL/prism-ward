@@ -3,7 +3,7 @@ import { renderResearch } from './research.js';
 import { crystalPortrait, gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
-import { Ward, coreCapacity, cuts, elements, inventorySize, reactionNames, waveCount } from './ward.js';
+import { Ward, coreCapacity, cuts, elements, inventorySize, reactionNames, shockDamage, steamInterval, waveCount } from './ward.js';
 
 import level from './furnace-level.json';
 const { sites } = level;
@@ -331,9 +331,13 @@ function updateCrossingControls() {
   details.hidden = Boolean(selected || targeting);
   if (selected) {
     const [pair, effect] = crossingDetails[selected.reaction];
-    crossingInfo.querySelector('h2').textContent = reactionNames[selected.reaction];
-    crossingInfo.querySelector('strong').textContent = pair;
-    crossingInfo.querySelector('p').textContent = effect;
+    const stats = reactionStats(selected);
+    const gems = pair.split(' + ').map(name => gem(specimenFor(name.toLowerCase()))).join('');
+    crossingInfo.innerHTML = `
+      <div class="reaction-gems" aria-hidden="true">${gems}</div>
+      <div class="identity"><strong>${reactionNames[selected.reaction]}</strong><small>${pair}</small></div>
+      ${inspectorStats(stats)}
+      <p>${effect}</p>`;
   }
   for (const [key, button] of crossingButtons) {
     if (ward.crossings.has(key)) continue;
@@ -385,13 +389,38 @@ function layoutBoard() {
   }
 }
 
+function reactionStats(tile) {
+  switch (tile.reaction) {
+    case 'magma':
+      return { attack: tile.magmaDps, unit: ' DPS', rate: 'Continuous' };
+    case 'steam':
+      return { attack: tile.steamDamage, unit: ' / pulse', rate: `Every ${steamInterval} s`, scale: shockDamage };
+    case 'shock':
+      return { attack: shockDamage, unit: ' / hit', rate: 'On entry', scale: shockDamage };
+    default:
+      return { attack: 0, unit: ' damage', rate: 'On entry' };
+  }
+}
+
+function inspectorStats({ attack, unit = '', rate, scale = Math.max(1, ...ward.crystals.map(item => item.damage)) }) {
+  const maximum = Math.max(attack, scale);
+  const value = Number(attack.toFixed(2)) + unit;
+  return `<div class="stats">
+    <div title="${unit ? value : 'Damage per second of contact, compared with your strongest crystal'}"><span>Attack</span> <b>${value}</b>
+      <meter class="hud-meter" aria-label="Attack" aria-valuetext="${value}" max="${maximum}" value="${attack}"></meter>
+    </div>
+    <div class="fire-rate"><span>Rate of fire</span> <b>${rate}</b>
+      ${rate === 'Continuous' ? '<meter class="hud-meter" aria-label="Rate of fire" aria-valuetext="Continuous" value="1"></meter>' : ''}
+    </div>
+  </div>`;
+}
+
 function inspectCrystal(crystal) {
   if (!crystal) {
     details.replaceChildren();
     return;
   }
   const placed = crystal.site !== null;
-  const strongest = Math.max(...ward.crystals.map(item => item.damage));
   const hint = moving ? 'Choose a pedestal to move or swap.' :
     mouseAiming ? (matchMedia('(pointer: coarse)').matches ? 'Drag on the board and release to lock.' : 'Click to lock. Esc or right-click to cancel.') :
     !placed ? 'Select an empty pedestal to place this crystal.' : beamEffects[crystal.element];
@@ -399,16 +428,7 @@ function inspectCrystal(crystal) {
     ${gem(specimenFor(crystal.element))}
     <div class="identity"><strong>${elements[crystal.element]}</strong>
       ${crystal.cut ? `<small>${crystal.cut.name}</small>` : ''}</div>
-    <div class="stats">
-      <div title="Damage per second of contact, compared with your strongest crystal">
-        <span>Attack</span> <b>${crystal.damage}</b>
-        <meter class="hud-meter" aria-label="Attack" max="${strongest}" value="${crystal.damage}"></meter>
-      </div>
-      <div class="fire-rate" title="The beam deals damage throughout contact">
-        <span>Rate of fire</span> <b>Continuous</b>
-        <meter class="hud-meter" aria-label="Rate of fire" aria-valuetext="Continuous" value="1"></meter>
-      </div>
-    </div>
+    ${inspectorStats({ attack: crystal.damage, rate: 'Continuous' })}
     ${crystalPortrait(specimenFor(crystal.element))}
     <p>${hint}</p>`;
 }

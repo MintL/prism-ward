@@ -23,7 +23,7 @@ export const elements = { fire: 'Fire', water: 'Water', ice: 'Ice', earth: 'Eart
 const fireDamage = 10;
 // At one tile per second a full crossing lasts 2.7 seconds.
 export const steamMultiplier = 1.5;
-const steamInterval = .68;
+export const steamInterval = .68;
 export const steamRadius = 1.35;
 export const magmaRadius = 1.2;
 export const reactionRadius = .65;
@@ -67,7 +67,7 @@ const pickups = [
 export const golemArmor = 3;
 const iceSpeed = .65;
 const armorStrippedPerSecond = 1.5;
-const shockDamage = 38;
+export const shockDamage = 38;
 const freezeDuration = 1.1;
 const magmaDuration = 2.4;
 // Keep burn rate independent of the size of either reaction.

@@ -8,8 +8,11 @@ collections side by side. Use the scene menu for the S-bend, hairpin or
 character lineup. Press Space to preview the NLA loops. Enable overlays
 to see the empties and selection outlines. All five image maps are packed.
 
-For the Three.js viewer run npm run dev from the project root and visit
-/art/moonwell/preview.html on the printed server. Drag to orbit, scroll to
+Open Moonwell.html in a browser to use the Three.js viewer offline. To
+rebuild that file after editing assets or the viewer, run
+node art/moonwell/build-preview.mjs from the project root.
+For live editing, run npm run dev and visit /art/moonwell/preview.html
+on the local server while it is running. Drag to orbit, scroll to
 zoom and use the selector to inspect a single asset. Try Night and Pause.
 The game entry point stays separate. The Blender S-bend Demo collection
 illustrates a Magma crossing. Combat logic and effects belong to the game.

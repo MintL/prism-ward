@@ -332,7 +332,7 @@ function updateCrossingControls() {
   if (selected) {
     const [pair, effect] = crossingDetails[selected.reaction];
     const art = reactionArt(selected.reaction, ...pair.split(' + ').map(name => specimenFor(name.toLowerCase())));
-    crossingInfo.innerHTML = reactionCard(reactionNames[selected.reaction], pair, art, effect(selected));
+    crossingInfo.innerHTML = inspectorCard(reactionNames[selected.reaction], pair, art, effect(selected));
   }
   for (const [key, button] of crossingButtons) {
     if (ward.crossings.has(key)) continue;
@@ -384,10 +384,11 @@ function layoutBoard() {
   }
 }
 
-function reactionCard(name, pair, art, rules) {
-  return `<div class="identity"><strong>${name}</strong><small>${pair}</small></div>
+function inspectorCard(name, subtitle, art, rules, stats = '') {
+  return `<div class="identity"><strong>${name}</strong>${subtitle ? `<small>${subtitle}</small>` : ''}</div>
     <div class="card-art">${art.gem}${art.portrait}</div>
-    <p class="card-rules">${rules}</p>`;
+    <p class="card-rules">${rules}</p>
+    ${stats}`;
 }
 
 // A Fire crystal with all nine wave upgrades reaches 64 permanent DPS.
@@ -410,13 +411,9 @@ function inspectCrystal(crystal) {
   const hint = moving ? 'Choose a pedestal to move or swap.' :
     mouseAiming ? (matchMedia('(pointer: coarse)').matches ? 'Drag on the board and release to lock.' : 'Click to lock. Esc or right-click to cancel.') :
     !placed ? 'Select an empty pedestal to place this crystal.' : beamEffects[crystal.element];
-  details.innerHTML = `
-    ${gem(specimenFor(crystal.element))}
-    <div class="identity"><strong>${elements[crystal.element]}</strong>
-      ${crystal.cut ? `<small>${crystal.cut.name}</small>` : ''}</div>
-    ${crystalStats(crystal.damage)}
-    ${crystalPortrait(specimenFor(crystal.element))}
-    <p>${hint}</p>`;
+  const specimen = specimenFor(crystal.element);
+  const art = { gem: gem(specimen), portrait: crystalPortrait(specimen) };
+  details.innerHTML = inspectorCard(elements[crystal.element], crystal.cut?.name, art, hint, crystalStats(crystal.damage));
 }
 
 function updateControls() {

@@ -30,3 +30,5 @@ Compared the Steam Burst and crystal headings in Chromium at 1100 × 740 and 390
 Reviewed all six fused portraits and checked Steam Burst at desktop and phone sizes in Chromium. The desktop socket art matches the crystal portrait dimensions, the compact gem matches the crystal icon size, and crystal inspectors retain both meters.
 
 Verified the single crystal meter in Chromium at 1100 × 740 and 390 × 740. Fire displayed 10 and Water displayed 7, with identical track widths at each viewport and a maximum of 64 for both. The reaction card had no meter.
+
+Both inspectors now use the reaction card layout. At 1100 × 740, the title, portrait frame and effect text had identical offsets and widths. At 390 × 740, both used compact icons. Fire and Water retained the same 0–64 DPS scale. The production build passed.

@@ -90,14 +90,14 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
 }
 .label,.identity small,#draft-options span{font-family:var(--display-font)}
 .identity{display:flex;align-items:baseline;gap:10px}
-.inspector-info > :is(.gem,.card-art){width:37px;height:44px;grid-column:1;grid-row:1/4}
+.inspector-info > .card-art{width:37px;height:44px;grid-column:1;grid-row:1/4}
 .identity strong{display:block;color:#f5fbff;font:normal 22px var(--display-font)}
 .identity small{font-size:13px}
 .card-art .gem{width:100%;height:100%}
 .card-rules b{color:#ffdcaa}
 .stats{line-height:1.15;font-size:12px;font-variant-numeric:tabular-nums}
 .stats b{font-size:15px;color:#f5fbff}
-.inspector-info p{grid-column:2/-1}
+.inspector-info :is(.card-rules,.stats){grid-column:2/-1}
 
 .actions{gap:7px}
 .actions svg{width:18px}
@@ -145,7 +145,7 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
   .identity strong{font-size:19px}
   .inspector-info{font-size:12px}
   .inspector-info{column-gap:8px}
-  .inspector-info > :is(.gem,.card-art){width:28px;height:35px}
+  .inspector-info > .card-art{width:28px;height:35px}
   #shelf:has(#crossing-info:not([hidden])) #crossing-info,#shelf:has(.actions[hidden]) .inspector-info{grid-column:1/-1}
   .actions{grid-column:2}
   .identity{flex-wrap:wrap;gap:2px 6px}
@@ -153,10 +153,9 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
 @media(max-width:400px){
   .actions button{font-size:13px;padding:0 8px;gap:4px}
   .actions svg{width:15px}
-  .inspector-info p{grid-column:1/-1}
-  #crossing-info .identity{align-self:start}
-  #crossing-info > .card-art{grid-row:1}
-  .inspector-info > :is(.gem,.card-art){grid-row:1/3}
+  .inspector-info :is(.card-rules,.stats){grid-column:1/-1}
+  .inspector-info .identity{align-self:start}
+  .inspector-info > .card-art{grid-row:1}
   .stats{font-size:11px}
 }
 .crossing-hotspot{padding:0;transform:none;border-radius:0}
@@ -206,21 +205,20 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
     flex-direction:column;align-items:stretch;
   }
   .inspector-info{font-size:14px;color:#e3ddcf;line-height:1.45}
-  .inspector-info{grid-template-columns:1fr 34%;gap:12px}
+  .inspector-info{grid-template-columns:1fr;gap:12px}
   .inspector-info .gem{display:none}
   .identity{flex-wrap:wrap;grid-column:1/-1;border-bottom:1px solid var(--line);padding-bottom:10px;color:#eac593}
-  #crossing-info .identity small{line-height:1.2}
-  #crossing-info{grid-template-columns:1fr}
+  .identity small{line-height:1.2}
   .inspector-info > .card-art{grid-column:1;grid-row:auto;width:100%;height:auto;display:grid;grid-template-columns:34%;justify-content:center;
     box-shadow:inset 0 0 0 1px #53616a;background:radial-gradient(ellipse at 50% 75%,#30404c,#15212d 75%)}
   .card-rules{text-align:center}
   .identity strong{color:#ffd39e;font-size:20px;line-height:1.2}
-  .stats{color:#efd2aa;font-size:12px}
+  .stats{max-width:none;color:#efd2aa;font-size:12px}
   .stats span{font-weight:650;letter-spacing:.06em;text-transform:uppercase;font-size:11px}
   .stats b{font-size:16px;color:#fff4df}
   .stats meter{height:12px}
   .portrait{display:block;width:100%;height:auto;filter:drop-shadow(0 0 9px color-mix(in srgb,currentColor 32%,transparent))}
-  .inspector-info p{grid-column:1/-1}
+  .inspector-info :is(.card-rules,.stats){grid-column:1/-1}
   .actions{border-top:1px solid #735640;padding-top:12px}
   .actions button{flex:1;height:38px}
   #reward-picker:not([hidden]){flex-direction:column;align-items:stretch}

@@ -9,7 +9,7 @@ Each board has scenery that makes its location recognizable from the play camera
 
 ## Next action
 
-Choose the remaining campaign layouts and landmarks with Andreas. Use the [Moonwell library](../art/moonwell/Moonwell.blend) and [assembly guide](../art/moonwell/USAGE.txt) for placement. The two test scenes are visual studies. The playable game still uses the foundry.
+Choose the remaining campaign layouts and landmarks with Andreas. Use the [Moonwell library](../art/moonwell/Moonwell.blend) and [assembly guide](../art/moonwell/USAGE.txt) for placement. The playable S-bend uses Moonwell. The hairpin remains an assembly study.
 
 ## Decisions
 
@@ -54,5 +54,7 @@ Reopened the Blender 5.2 file and checked four scenes, 42 marked collections and
 The GLB validator reported no errors or warnings. Loaded all 42 prototypes at the origin and checked motion on all 12 clips. With the game camera at 1280 × 840 and PCF shadows, the daytime S-bend used 266 draws and 864,462 triangles. The night hairpin used 274 draws and 817,094 triangles. These are renderer counts, not device frame rates. Checked both layouts and individual models in the [viewer](../art/moonwell/preview.html), including a 390 × 785 viewport. All 53 Node tests and both Vite builds passed. Vite flagged chunk sizes over 500 kB.
 
 The local preview link refused connections after its Vite server stopped. Restarted it and checked the S-bend in the in-app browser. Added a [standalone viewer](../art/moonwell/Moonwell.html) for direct use from disk. With browser networking disabled, both layouts rendered, all 42 assets appeared in the selector, and individual models and lighting controls worked.
+
+The playable S-bend instances Moonwell scenery and uses the ward simulation to place the four crystal types and spawn clay constructs, golems and runners. The Fire and Earth opening at `/?opening=magma` has its own save slot. Verified the Magma inspector and [a live wave with the original HUD](../docs/art/moonwell/playable-magma.jpg). Mouse and touch swaps, save restoration and aiming passed browser checks. All 53 Node tests and the production build passed.
 
 Play a wave on each decorated board at default zoom in daylight and at night. Check that enemies stay visible around bends and that beam previews and active crossing markers remain readable. Record any follow-up in the [board clarity review](board-readability.md).

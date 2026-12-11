@@ -1,18 +1,17 @@
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { polishedCut, turnedCollar } from './smooth-geometry.js';
+import { polishedCut } from './smooth-geometry.js';
 import { createYardCamera } from './yard-camera.js';
-import { makeCrystalCut } from './crystal-cut.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import yardURL from './assets/furnace-yard.glb?url';
+import { loadMoonwell } from '../art/moonwell/moonwell.js';
+import layout from '../art/moonwell/s-bend.json';
 import level from './furnace-level.json';
 import * as THREE from 'three';
-import { elements, golemArmor, magmaRadius, reactionRadius, steamRadius } from './ward.js';
+import { golemArmor, magmaRadius, reactionRadius, steamRadius } from './ward.js';
 
-const { route, sites } = level;
+const { sites } = level;
 const beamWidth = .5;
 const beamHeight = .14;
-const emitterHeight = .225;
-const emitterReach = .39;
+const emitterHeight = .46;
+const emitterReach = .08;
 const barWidth = .86;
 const stone = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, ...options });
 const flat = (color, options = {}) => new THREE.MeshBasicMaterial({ color, ...options });
@@ -20,15 +19,10 @@ const white = new THREE.Color(0xffffff);
 const box = new RoundedBoxGeometry(1, 1, 1, 2, .065);
 const octahedron = polishedCut(new THREE.OctahedronGeometry(1));
 const ring = new THREE.RingGeometry(0.91, 1, 32).rotateX(-Math.PI / 2);
-const nickel = stone('#79919c', { metalness: 0.47 });
 const darkStone = stone('#2b3443');
-const fireCrystal = stone('#ff973c', { emissive: '#e65f15', emissiveIntensity: 0.65, roughness: 0.28 });
-const waterCrystal = stone('#67cce6', { emissive: '#187eaa', emissiveIntensity: 0.55, roughness: 0.26 });
-const ember = flat('#ffae52');
 const drop = flat('#96e4fa');
 const selectedRing = flat('#cfffe9');
-const rewardCrystalEdge = flat('#80ffcf', { side: THREE.BackSide, toneMapped: false });
-const selectedCrystalEdge = flat('#cfffe9', { side: THREE.BackSide });
+const rewardRing = flat('#80ffcf', { toneMapped: false });
 const hoverRing = flat('#84dcbe');
 const idleRing = flat('#93a8b8');
 const steamColor = flat('#e0f8fc');
@@ -52,10 +46,8 @@ function makeSteamTexture() {
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
-const coreStone = stone('#685e82', { metalness: 0.2 });
-const crystalMaterial = stone('#d8b8ff', { emissive: '#a673e9', emissiveIntensity: 0.6, roughness: 0.27 });
-const bodyMaterials = [stone('#a36b4c'), stone('#8c7560')];
-const overheatedMaterial = stone('#ffc36a', { emissive: '#ff941f', emissiveIntensity: 0.8 });
+const bodyMaterials = [stone('#ffc5a1', { vertexColors: true }), stone('#ffccb0', { vertexColors: true })];
+const overheatedMaterial = stone('#ffc36a', { vertexColors: true, emissive: '#ff941f', emissiveIntensity: 0.8 });
 const burningMaterials = bodyMaterials.map((material) => {
   const lit = material.clone();
   lit.emissive.set('#fc631b');
@@ -70,13 +62,6 @@ function mesh(parent, geometry, material, x, y, z) {
   return object;
 }
 
-const outlineInk = flat('#141524', { side: THREE.BackSide });
-
-function addOutline(object, scale) {
-  const shell = mesh(object, object.geometry, outlineInk, 0, 0, 0);
-  shell.scale.setScalar(scale);
-}
-
 function block(parent, material, x, y, z, width, height, depth, shadow = false) {
   const object = mesh(parent, box, material, x, y, z);
   object.scale.set(width, height, depth);
@@ -85,16 +70,6 @@ function block(parent, material, x, y, z, width, height, depth, shadow = false) 
   return object;
 }
 
-const baseGeometry = turnedCollar(.36, .43, .19, .025, 12);
-const collarGeometry = turnedCollar(.26, .33, .095, .014, 16);
-const socketGeometry = turnedCollar(.27, .29, .075, .012, 16);
-const shoulderGeometry = new THREE.DodecahedronGeometry(1, 1);
-const armorGeometry = new RoundedBoxGeometry(1.7, 1.6, 1.4, 2, .24);
-const torsoGeometry = new RoundedBoxGeometry(0.28, 0.3, 0.22, 2, .032);
-const headGeometry = new RoundedBoxGeometry(0.18, 0.16, 0.17, 2, .021);
-const footGeometry = new RoundedBoxGeometry(0.09, 0.13, 0.14, 2, .016);
-const enemyBand = stone('#493e33');
-const eyes = flat('#ffdbcc');
 const barTrack = flat('#291f30');
 const hitFlash = flat('#ffdab0');
 const healthBar = flat('#ff9f9e');
@@ -108,7 +83,6 @@ for (const [x, y] of [[.36, -.5], [.5, -.34], [.5, .34], [.36, .5], [-.36, .5], 
 aperture.closePath();
 const beamGeometry = new THREE.ExtrudeGeometry(aperture, { depth: 1, bevelEnabled: false });
 beamGeometry.translate(0, 0, -.5);
-const apertureRim = new THREE.TorusGeometry(1, .10, 6, 8).rotateZ(Math.PI / 8);
 
 function beamMaterial(color) {
   return new THREE.ShaderMaterial({
@@ -151,86 +125,27 @@ function beamMaterial(color) {
   });
 }
 
-const towerVisuals = {
-  ice: { crystal: stone('#a7d6ff', { emissive: '#758cc9' }), nozzle: flat('#dfedff'), beam: beamMaterial('#c4cbff') },
-  earth: { crystal: stone('#cfac79', { emissive: '#75572a' }), nozzle: flat('#eac181'), beam: beamMaterial('#b9a366') },
-  fire: { crystal: fireCrystal, nozzle: ember, beam: beamMaterial('#ff7728') },
-  water: { crystal: waterCrystal, nozzle: drop, beam: beamMaterial('#35c6f3') },
+const beamMaterials = {
+  fire: beamMaterial('#ff7728'), water: beamMaterial('#35c6f3'),
+  earth: beamMaterial('#b9a366'), ice: beamMaterial('#c4cbff'),
 };
+const towerAssets = { fire: 'F1', water: 'F2', earth: 'F3', ice: 'F4' };
 
-const facetLine = new THREE.LineBasicMaterial({ color: '#fff3e4', transparent: true, opacity: .7 });
-function makeCrystal(parent, material, x, y, z, width, height) {
-  const crystal = mesh(parent, octahedron, material.clone(), x, y, z);
-  crystal.scale.set(width, height, width);
-  addOutline(crystal, 1.09);
-  crystal.userData.restScale = crystal.scale.clone();
-  crystal.castShadow = true;
-  return crystal;
-}
-
-function makeCore(scene) {
-  const { x, z } = route.at(-1);
-  addOutline(mesh(scene, baseGeometry, darkStone, x, 0.11, z), 1.055);
-  mesh(scene, collarGeometry, coreStone, x, 0.245, z);
-  mesh(scene, ring, flat('#b993dd'), x, 0.025, z).scale.setScalar(0.47);
-  for (const tilt of [-.62,.62]) {
-    const orbit = mesh(scene,new THREE.TorusGeometry(.36,.018,5,32),nickel,x,.57,z);
-    orbit.rotation.set(.41,tilt,.25);
-    orbit.rotation.x += tilt;
-  }
-  const light = new THREE.PointLight('#b38bff', 5, 3.2);
-  light.position.set(x, .85, z);
-  scene.add(light);
-  return makeCrystal(scene, crystalMaterial, x, .71, z, .32, .55);
-}
-
-function makeSite(scene, site, cuts) {
+function makeSite(scene, site) {
   const root = new THREE.Group();
-  root.position.set(site.x, 0.023, site.z);
+  root.position.set(site.x, .023, site.z);
   scene.add(root);
-  const outline = mesh(root, ring, idleRing, 0, 0.009, 0);
-  outline.scale.setScalar(0.495);
-  const tower = new THREE.Group();
-  root.add(tower);
-  const plinth = mesh(tower, baseGeometry, darkStone, 0, .103, 0);
-  plinth.scale.set(1.10, 1, 1.10);
-  plinth.castShadow = true;
-  addOutline(plinth, 1.055);
-  for (let i = 0; i < 8; i++) {
-    const angle = i * Math.PI / 4;
-    const inlay = block(tower, nickel, Math.sin(angle) * .338, .199, Math.cos(angle) * .338, .026, .009, .042);
-    inlay.rotation.y = angle;
-  }
-  mesh(tower, collarGeometry, nickel, 0, 0.225, 0).castShadow = true;
+  const outline = mesh(root, ring, idleRing, 0, .015, 0);
   const rotor = new THREE.Group();
-  tower.add(rotor);
-  mesh(tower, socketGeometry, darkStone, 0, 0.28, 0);
-  const crystal = mesh(tower, cuts.fire.body, fireCrystal.clone(), 0, .30, 0);
-  crystal.castShadow = true;
-  crystal.userData.restScale = crystal.scale.clone();
-  const highlight = mesh(crystal, crystal.geometry, selectedCrystalEdge, 0, -.055, 0);
-  highlight.scale.setScalar(1.2);
-  highlight.visible = false;
-  const seams = new THREE.Line(cuts.fire.seams, facetLine);
-  crystal.add(seams);
-  // The metal flange and luminous lip frame the same opening as the beam.
-  const flange = mesh(rotor, apertureRim, nickel, 0, emitterHeight, -emitterReach + .035);
-  flange.scale.set(.27, .23, .42);
-  const nozzle = mesh(rotor, apertureRim, ember, 0, emitterHeight, -emitterReach);
-  nozzle.scale.set(.25, .21, .19);
-  for (const side of [-1, 1]) {
-    block(rotor, nickel, side * .215, .115, -.22, .07, .16, .33, true);
-  }
-  crystal.visible = rotor.visible = false;
-
-  const beam = mesh(rotor, beamGeometry, towerVisuals.fire.beam.clone(), 0, emitterHeight, 0);
+  root.add(rotor);
+  const beam = mesh(rotor, beamGeometry, beamMaterials.fire.clone(), 0, emitterHeight, 0);
   const impact = mesh(rotor, octahedron, flat('#ffffff'), 0, emitterHeight, 0);
   impact.scale.setScalar(.095);
   const emitterLight = new THREE.PointLight(0xffffff, 0, 2.4);
   emitterLight.position.set(0, .55, -.44);
   rotor.add(emitterLight);
   beam.visible = false;
-  return { root, outline, plinth, rotor, crystal, highlight, seams, nozzle, impact, beam, emitterLight };
+  return { root, outline, rotor, impact, beam, emitterLight };
 }
 
 const reactionColors = {
@@ -438,53 +353,31 @@ function makeCrossingMarker(scene, reaction, steamTexture) {
 }
 
 const armorStone = stone('#84948f');
-const frozenStone = stone('#afdfff', { emissive: '#5381a4', emissiveIntensity: .65 });
-const exposedStone = stone('#585860');
+const frozenStone = stone('#afdfff', { vertexColors: true, emissive: '#5381a4', emissiveIntensity: .65 });
 const rutStone = stone('#73583f');
 function setBarFill(fill, fraction) {
   fill.scale.x = barWidth * fraction;
   fill.position.x = -(1 - fraction) * barWidth / 2;
 }
 
-function enemyScale(enemy) {
-  return enemy.kind === 'runner' ? .68 : enemy.heavy ? 1.21 : 1;
-}
-
-function makeEnemy(scene, golem) {
+function makeEnemy(scene, kit, enemy) {
+  const golem = enemy.kind === 'golem';
+  const id = golem ? 'G2' : enemy.kind === 'runner' ? 'G3' : 'G1';
+  const { object: model, mixer } = kit.create(id);
   const root = new THREE.Group();
-  root.scale.setScalar(1.16);
-  const model = new THREE.Group();
   root.add(model);
   scene.add(root);
-  const body = mesh(model, torsoGeometry, bodyMaterials[0], 0, 0.32, 0);
-  body.castShadow = true;
-  const head = mesh(model, headGeometry, bodyMaterials[0], 0, 0.56, 0.012);
-  head.castShadow = true;
-  addOutline(head, 1.15);
-  addOutline(body, 1.12);
-  block(model, eyes, 0, 0.564, 0.099, 0.112, 0.023, 0.014);
-  block(model, enemyBand, 0, 0.4, 0, 0.325, 0.079, 0.239);
-  for (const side of [-1, 1]) {
-    const shoulder = mesh(model, shoulderGeometry, bodyMaterials[1], side*.16,.39,0);
-    shoulder.scale.set(.115,.12,.12);
-    block(model,enemyBand,side*.19,.24,.02,.11,.14,.12,true);
-  }
-  const chest = mesh(model,octahedron,ember,0,.34,.12);
-  chest.scale.set(.043,.061,.022);
-  const feet = [-0.08, 0.08].map((x) => mesh(model, footGeometry, enemyBand, x, 0.09, 0));
-  const plates = [];
-  if (golem) {
-    body.scale.set(1.38, 1.12, 1.3);
-    head.scale.set(1.15, .95, 1.15);
-    for (const [x, y, z, width, height, depth] of [
-      [0, .39, .13, .22, .16, .08], [-.21, .46, 0, .13, .16, .16], [.21, .46, 0, .13, .16, .16],
-    ]) {
-      const plate = mesh(model, armorGeometry, armorStone, x, y, z);
-      plate.scale.set(width, height, depth);
-      addOutline(plate, 1.07);
-      plates.push(plate);
-    }
-  }
+  const plates = golem ? [
+    block(model.getObjectByName('G2_Torso'), armorStone, 0, .68, .325, .28, .23, .065),
+    ...['Left', 'Right'].map(side => block(model.getObjectByName('G2_' + side + 'Arm'),
+      armorStone, 0, -.02, .19, .26, .21, .075)),
+  ] : [];
+  const surfaces = [];
+  model.traverse(part => {
+    if (part.isMesh) surfaces.push({ part, material: part.material });
+  });
+  const height = new THREE.Box3().setFromObject(model).max.y;
+  const limbs = model.getObjectByName(id + '_Stride').children;
   const bar = new THREE.Group();
   bar.scale.setScalar(.60);
   root.add(bar);
@@ -498,7 +391,7 @@ function makeEnemy(scene, golem) {
   const soaked = mesh(root, octahedron, drop, 0.19, 0.2, 0.09);
   soaked.scale.set(0.055, 0.11, 0.055);
   soaked.visible = false;
-  return { root, model, body, head, feet, bar, fill, armorTrack, armorFill, soaked, plates };
+  return { root, model, mixer, height, limbs, surfaces, plates, bar, fill, armorTrack, armorFill, soaked };
 }
 
 export async function createBoard(container, onViewChange) {
@@ -525,7 +418,7 @@ export async function createBoard(container, onViewChange) {
   scene.add(ambient, keyLight);
 
   function setNightLighting(night) {
-    scene.fog.color.set(night ? '#232a38' : '#545d6c');
+    scene.fog.color.set(night ? '#20344c' : '#b9ddf1');
     scene.background.copy(scene.fog.color);
     ambient.color.set(night ? '#bbcfff' : '#eff7ff');
     ambient.groundColor.set(night ? '#413744' : '#cbb89c');
@@ -535,34 +428,14 @@ export async function createBoard(container, onViewChange) {
     renderer.toneMappingExposure = night ? 1.0 : 1.15;
   }
   setNightLighting(false);
-  const yard = (await new GLTFLoader().loadAsync(yardURL)).scene;
-  const yardMaterials = new Set();
-  yard.traverse(object => {
-    if (!object.isMesh) return;
-    object.castShadow = object.receiveShadow = true;
-    yardMaterials.add(object.material);
-  });
-  // Below the furnace deck, suspended ash collects in the service galleries.
-  for (const material of yardMaterials) {
-    material.onBeforeCompile = shader => {
-      shader.vertexShader = shader.vertexShader.replace('#include <fog_vertex>', `
-        #include <fog_vertex>
-        #ifdef USE_FOG
-          float depthBelowDeck = max(0.0, -(modelMatrix * vec4(transformed, 1.0)).y - 2.0);
-          vFogDepth += 2.6 * depthBelowDeck;
-        #endif
-      `);
-    };
-  }
-  scene.add(yard);
-  for (const z of [-1.6, 2.55]) {
-    const hearth = new THREE.PointLight('#ff7833', 26, 9);
-    hearth.position.set(.7, -2.4, z);
-    scene.add(hearth);
-  }
-  const core = makeCore(scene);
-  const cuts = Object.fromEntries(Object.entries(elements).map(([id, name]) => [id, makeCrystalCut(name, camera)]));
-  const siteViews = sites.map((site) => makeSite(scene, site, cuts));
+  const kit = await loadMoonwell();
+  // The simulation owns sockets, occupied towers and moving constructs.
+  const scenery = kit.buildLevel({ instances: layout.instances.filter(([id]) =>
+    id !== 'A6' && !id.startsWith('F') && !id.startsWith('G')) });
+  scene.add(scenery.group);
+  const coreLight = new THREE.PointLight('#c296ff', 2, 3);
+  scenery.group.getObjectByName('C2_Heart').add(coreLight);
+  const siteViews = sites.map(site => makeSite(scene, site));
   const activeMarkers = {};
   const groundEffects = new Map();
   const enemies = new Map();
@@ -607,10 +480,8 @@ export async function createBoard(container, onViewChange) {
 
   function siteAt(clientX, clientY) {
     pointerRay(clientX, clientY);
-    const tower = siteViews.findIndex(({ plinth, crystal }) => {
-      const targets = crystal.visible ? [plinth, crystal] : [plinth];
-      return raycaster.intersectObjects(targets, false).length > 0;
-    });
+    const tower = siteViews.findIndex(({ actor }) =>
+      actor && raycaster.intersectObject(actor.object, true).length > 0);
     if (tower >= 0) return tower;
     if (!raycaster.ray.intersectPlane(ground, hit)) return -1;
     return sites.findIndex((site) => Math.abs(hit.x - site.x) < 0.52 && Math.abs(hit.z - site.z) < 0.52);
@@ -625,49 +496,37 @@ export async function createBoard(container, onViewChange) {
     };
   }
 
-  function animateCrystal(crystal, time, intensity) {
-    const pulse = reducedMotion ? 0 : Math.sin(time * 2.4);
-    crystal.rotation.y = reducedMotion ? .4 : time * .75;
-    crystal.scale.copy(crystal.userData.restScale).multiplyScalar(1 + .085 * pulse);
-    crystal.material.emissiveIntensity = intensity * (1 + .43 * pulse);
-    return pulse;
-  }
-
   function syncTowers(ward, ui, time) {
     siteViews.forEach((view, index) => {
       const tower = ward.towers.get(index);
-      view.crystal.visible = view.rotor.visible = Boolean(tower);
-      view.outline.material = index === ui.selected || (ui.placing && !tower) ? selectedRing : index === ui.hovered ? hoverRing : idleRing;
-      view.highlight.visible = Boolean(tower) && (ui.rewardTargets
-        ? ui.rewardTargets.includes(tower.crystal)
-        : index === ui.selected);
-      if (view.highlight.visible) {
-        view.highlight.material = ui.rewardTargets ? rewardCrystalEdge : selectedCrystalEdge;
-        view.highlight.scale.setScalar(ui.rewardTargets ? 1.32 : 1.2);
-        view.highlight.position.y = ui.rewardTargets ? -.09 : -.055;
+      const id = tower ? towerAssets[tower.element] : 'A6';
+      if (view.asset !== id) {
+        view.actor?.object.removeFromParent();
+        view.actor = kit.create(id);
+        view.root.add(view.actor.object);
+        view.asset = id;
       }
-      view.outline.scale.setScalar(index === ui.selected && tower ? .56 : .495);
+      view.actor.mixer?.setTime(reducedMotion ? 0 : time + index * .57);
+      view.rotor.visible = Boolean(tower);
+      const highlighted = tower && ui.rewardTargets?.includes(tower.crystal);
+      view.outline.material = highlighted ? rewardRing : index === ui.selected || (ui.placing && !tower)
+        ? selectedRing : index === ui.hovered ? hoverRing : idleRing;
+      view.outline.scale.setScalar(highlighted || index === ui.selected ? .57 : .49);
       const reach = ward.firingReach(index);
       view.beam.visible = Boolean(tower);
       view.impact.visible = reach > 0;
       view.emitterLight.visible = Boolean(tower);
       if (!tower) return;
 
-      const visual = towerVisuals[tower.element];
+      const tint = beamMaterials[tower.element].uniforms.tint.value;
       if (view.element !== tower.element) {
-        const cut = cuts[tower.element];
-        view.crystal.geometry = view.highlight.geometry = cut.body;
-        view.seams.geometry = cut.seams;
-        view.crystal.material.copy(visual.crystal);
-        view.crystal.material.color.set(cut.color);
-        view.nozzle.material = visual.nozzle;
-        view.beam.material.uniforms.tint.value.copy(visual.beam.uniforms.tint.value);
-        view.impact.material.color.copy(visual.beam.uniforms.tint.value).lerp(white, .65);
-        view.emitterLight.color.copy(visual.beam.uniforms.tint.value);
+        view.beam.material.uniforms.tint.value.copy(tint);
+        view.impact.material.color.copy(tint).lerp(white, .65);
+        view.emitterLight.color.copy(tint);
         view.element = tower.element;
       }
 
-      const pulse = animateCrystal(view.crystal, time + index * .57, visual.crystal.emissiveIntensity);
+      const pulse = reducedMotion ? 0 : Math.sin(time * 2.4 + index);
       view.beam.material.uniforms.phase.value = reducedMotion ? 0 : time * (reach ? 1.8 : .48) + index * .2;
       view.beam.material.uniforms.firing.value = reach ? 1 : 0;
       view.emitterLight.intensity = (reach ? 3.8 : 2.1) + .6 * pulse;
@@ -731,15 +590,14 @@ export async function createBoard(container, onViewChange) {
   }
 
   function breakApart(enemy, time) {
-    const view = enemies.get(enemy) ?? makeEnemy(scene, enemy.kind === 'golem');
+    const view = enemies.get(enemy) ?? makeEnemy(scene, kit, enemy);
     enemies.delete(enemy);
     view.root.position.set(enemy.x, .02, enemy.z);
     view.model.rotation.set(0, enemy.facing, 0);
-    view.model.scale.setScalar(enemyScale(enemy));
+
     view.bar.visible = view.soaked.visible = false;
-    view.plates.forEach((plate, i) => { plate.visible = enemy.armor > i; });
-    view.body.material = view.head.material = hitFlash;
-    const parts = view.model.children.map((mesh, i) => {
+    for (const { part } of view.surfaces) part.material = hitFlash;
+    const parts = view.limbs.map((mesh, i) => {
       const angle = i * 2.4;
       return {
         mesh, origin: mesh.position.clone(), scale: mesh.scale.clone(),
@@ -747,12 +605,12 @@ export async function createBoard(container, onViewChange) {
         dz: Math.sin(angle) * .36, lift: .12 + .06 * (i % 3),
       };
     });
-    breakups.push({ view, parts, start: time, material: enemy.kind === 'golem' ? exposedStone : bodyMaterials[Number(enemy.heavy)] });
+    breakups.push({ view, parts, start: time });
   }
 
   function syncBreakups(time, reset) {
     for (let i = breakups.length - 1; i >= 0; i--) {
-      const { view, parts, start, material } = breakups[i];
+      const { view, parts, start } = breakups[i];
       const age = time - start;
       const t = Math.max(0, (age - .065) / .36);
       if (reset || t >= 1) {
@@ -760,7 +618,7 @@ export async function createBoard(container, onViewChange) {
         breakups.splice(i, 1);
         continue;
       }
-      if (age > .09) view.body.material = view.head.material = material;
+      if (age > .09) for (const { part, material } of view.surfaces) part.material = material;
       for (const { mesh, origin, scale, dx, dz, lift } of parts) {
         const y = origin.y * (1 - t * t) + 4 * lift * t * (1 - t);
         mesh.position.set(origin.x + dx * t, y, origin.z + dz * t);
@@ -780,20 +638,16 @@ export async function createBoard(container, onViewChange) {
     const active = new Set();
     for (const enemy of ward.enemies) {
       active.add(enemy);
-      if (!enemies.has(enemy)) enemies.set(enemy, makeEnemy(scene, enemy.kind === 'golem'));
+      if (!enemies.has(enemy)) enemies.set(enemy, makeEnemy(scene, kit, enemy));
       const view = enemies.get(enemy);
       const type = Number(enemy.heavy);
-      const elapsed = reducedMotion ? 0 : enemy.distance * (enemy.kind === 'runner' ? 24 : 18);
-      view.root.position.set(enemy.x, 0.02, enemy.z);
+      view.root.position.set(enemy.x, .02, enemy.z);
       view.plates.forEach((plate, i) => { plate.visible = enemy.armor > i; });
       view.model.rotation.y = enemy.facing;
-      view.model.scale.setScalar(enemyScale(enemy));
-      view.head.position.y = 0.56 + Math.sin(elapsed) * 0.02;
-      view.body.material = view.head.material = enemy.burning ? burningMaterials[type] : bodyMaterials[type];
-      if (enemy.kind === 'golem' && !enemy.burning) view.body.material = view.head.material = exposedStone;
-      if (enemy.chilled || enemy.frozenFor > 0) view.head.material = frozenStone;
-      if (enemy.frozenFor > 0) view.body.material = frozenStone;
-      if (enemy.overheated) view.body.material = view.head.material = overheatedMaterial;
+      view.mixer.setTime(reducedMotion ? 0 : enemy.distance * 1.6);
+      let tint = enemy.burning ? burningMaterials[type] : null;
+      if (enemy.chilled || enemy.frozenFor > 0) tint = frozenStone;
+      if (enemy.overheated) tint = overheatedMaterial;
       const burst = steamHits.has(enemy);
       if (burst || (enemy.health < (view.previousHealth ?? enemy.maxHealth) && time >= (view.nextFlash ?? 0))) {
         view.hitTime = time;
@@ -803,17 +657,16 @@ export async function createBoard(container, onViewChange) {
       }
       view.previousHealth = enemy.health;
       if (!reducedMotion && time < view.flashUntil) {
-        view.body.material = view.head.material = hitFlash;
+        tint = hitFlash;
       }
       if (!reducedMotion && view.hitTime !== undefined) {
         const t = Math.min(1, (time - view.hitTime) / .22);
         view.model.rotation.order = 'YXZ';
         view.model.rotation.x = -view.recoil * Math.sin(Math.PI * Math.sqrt(t));
       }
+      for (const { part, material } of view.surfaces) part.material = tint === hitFlash || (tint && material.name === 'MW_Paint') ? tint : material;
       view.soaked.visible = enemy.wetFor > 0;
-      view.feet[0].position.z = Math.sin(elapsed) * 0.07;
-      view.feet[1].position.z = -view.feet[0].position.z;
-      view.bar.position.y = enemy.kind === 'runner' ? .54 : enemy.heavy ? .90 : .76;
+      view.bar.position.y = view.height + .09;
       view.bar.quaternion.copy(camera.quaternion);
       view.bar.visible = enemy.armor > 0 || enemy.health < enemy.maxHealth;
       setBarFill(view.fill, Math.max(0, enemy.health / enemy.maxHealth));
@@ -901,8 +754,8 @@ export async function createBoard(container, onViewChange) {
     draw(ward, ui, events, dt, time) {
       // Moving the window between displays can change density without a layout resize.
       if (renderer.getPixelRatio() !== window.devicePixelRatio) resize();
-      animateCrystal(core, time, .19 + ward.core * .082);
-      core.position.y = .71 + (reducedMotion ? 0 : Math.sin(time * 2) * .05);
+      coreLight.intensity = (.4 + ward.core * .17) * (reducedMotion ? 1 : 1 + .12 * Math.sin(time * 2));
+      if (!reducedMotion) kit.setWaterTime(time);
       syncTowers(ward, ui, time);
       syncGround(ward);
       syncEnemies(ward, time, events);

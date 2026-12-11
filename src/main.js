@@ -8,10 +8,15 @@ import { Ward, coreCapacity, cuts, elements, inventorySize, reactionNames, waveC
 import level from './furnace-level.json';
 const { sites } = level;
 
+const magmaOpening = new URLSearchParams(location.search).get('opening') === 'magma';
+
 function freshWard() {
   const game = new Ward(level);
-  for (const [index, element] of ['fire', 'water'].entries()) {
-    game.chooseReward(element);
+  game.openingPicks = 0;
+  game.offer = [];
+  game.phase = 'ready';
+  for (const [index, element] of ['fire', magmaOpening ? 'earth' : 'water'].entries()) {
+    game.addCrystal(element);
     const site = sites.findIndex(site => site.name === (element === 'fire' ? 'Intake ledge' : 'Upper gallery'));
     game.build(site, game.crystals[index].id);
     game.pointAt(site, -2.5, -3.5);
@@ -102,7 +107,7 @@ function clearSnap() {
 const lockedHint = 'Crystals are locked. Restart the wave to adjust them.';
 const readyHint = 'Select a crystal or a beam crossing.';
 let board;
-const saveKey = 'prism-ward.furnace-run';
+const saveKey = magmaOpening ? 'prism-ward.moonwell-magma' : 'prism-ward.furnace-run';
 let session;
 let waveStart = null;
 let ward;

@@ -13,7 +13,7 @@ const researchPaths = {
       ['water', 2, 'Water', 'Deep soak', '+15% soak duration', ['seed']],
     ],
     [
-      ['magma', 0, 'Fire', 'Molten bed', '+20% Magma duration', ['flame']],
+      ['magma', 0, 'Fire', 'Molten bed', '+20% Magma damage', ['flame']],
       ['steam', 1, 'prism', 'Pressure vessel', '+10% Steam Burst radius', ['flame', 'water']],
       ['frost', 2, 'Ice', 'Cold front', '+10% Ice slow strength', ['water']],
     ],

@@ -2,7 +2,7 @@ import { renderResearch } from './research.js';
 import { crystalPortrait, reactionArt, gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
-import { Ward, coreCapacity, crystalDpsBonus, cuts, elements, highestBaseDps, inventorySize, freezeDuration, magmaDuration, maxMudDepth, mudSlowPerEntry, reactionNames, shockDamage, steamInterval, waveCount } from './ward.js';
+import { Ward, coreCapacity, crystalDpsBonus, cuts, elements, highestBaseDps, inventorySize, freezeDuration, maxMudDepth, mudSlowPerEntry, reactionNames, shockDamage, steamInterval, waveCount } from './ward.js';
 
 import level from './furnace-level.json';
 const { sites } = level;
@@ -124,7 +124,7 @@ try {
       // Older saves record the living and banished counts but no wave-start checkpoint.
       const breaches = ward.spawned - ward.banished - ward.enemies.length;
       waveStart = { ...ward.snapshot(), phase: 'ready', core: Math.min(coreCapacity, ward.core + breaches),
-        fragmentDrops: [], enemies: [], spawned: 0, banished: 0, spawnIn: 0, magma: [], mud: [] };
+        fragmentDrops: [], enemies: [], spawned: 0, banished: 0, spawnIn: 0, mud: [] };
     }
   }
 } catch (error) {
@@ -309,7 +309,7 @@ const crossingDetails = {
   steam: ['Fire + Water', tile => `Deal <b>${Number(tile.steamDamage.toFixed(2))} damage</b> on entry. Repeat every <b>${steamInterval} seconds</b> while the enemy stays in the cloud.`],
   shock: ['Fire + Ice', () => `Deal <b>${shockDamage} damage</b> on entry. Ignores armor.`],
   freeze: ['Water + Ice', () => `Soak entering enemies and <b>freeze</b> them for <b>${freezeDuration} seconds</b>.`],
-  magma: ['Fire + Earth', tile => `Deal <b>${Number(tile.magmaDps.toFixed(2))} damage per second</b> to enemies in the pool. The pool lingers for <b>${magmaDuration} seconds</b> after the beams separate.`],
+  magma: ['Fire + Earth', tile => `Deal <b>${Number(tile.magmaDps.toFixed(2))} damage per second</b> to enemies in the pool. The pool disappears when the beams separate.`],
   mud: ['Water + Earth', () => `Slow the first enemy by <b>${Math.round(mudSlowPerEntry * 100)}%</b>. Each entry deepens the mud, up to <b>${Math.round(maxMudDepth * mudSlowPerEntry * 100)}% slow</b>.`],
   fracture: ['Ice + Earth', () => 'Strip <b>all armor</b> from each enemy that enters.'],
 };

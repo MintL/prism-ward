@@ -71,7 +71,6 @@ const iceSpeed = .65;
 const armorStrippedPerSecond = 1.5;
 export const shockDamage = 38;
 export const freezeDuration = 1.1;
-export const magmaDuration = 2.4;
 // Keep burn rate independent of the size of either reaction.
 const magmaReferenceSeconds = 2.7;
 const magmaDps = combinedDps => combinedDps * steamMultiplier / magmaReferenceSeconds;
@@ -304,7 +303,6 @@ export class Ward {
   openingPicks = 2;
   towers = new Map();
   crossings = new Map();
-  magma = new Map();
   mud = new Map();
   enemies = [];
   fragmentDrops = [];
@@ -326,7 +324,7 @@ export class Ward {
       fragments: this.fragments, fragmentDrops: this.fragmentDrops.map(drop => ({ ...drop })),
       turns: [...this.towers].filter(([, tower]) => tower.turn)
         .map(([site, tower]) => ({ site, ...tower.turn })),
-      magma: [...this.magma], mud: [...this.mud],
+      mud: [...this.mud],
       offer: this.offer.map(card => card.id),
       crystals: this.crystals.map(({ id, element, cut, upgrades, damage, site }) => ({
         id, element, cut: cut?.id ?? null, upgrades, damage, site,
@@ -425,17 +423,6 @@ export class Ward {
       }
       return enemy;
     });
-    for (const [key, saved] of data.magma ?? []) {
-      // Older saves stored only the time left in a pool.
-      const remaining = saved.remaining ?? saved;
-      const live = [...ward.crossings.values()].find(tile => tile.cell === key && tile.reaction === 'magma');
-      const dps = live?.magmaDps ?? saved.dps ?? magmaDps(fireDamage + pickups.find(card => card.id === 'earth').damage);
-      requireValid(Number.isFinite(dps) && dps > 0);
-      const [x, z] = key.split(',').map(Number);
-      const inside = x >= level.bounds.minX && x <= level.bounds.maxX && z >= level.bounds.minZ && z <= level.bounds.maxZ;
-      requireValid((level.freeAim ? inside : ward.roadCells.has(key)) && Number.isFinite(remaining) && remaining > 0);
-      ward.magma.set(key, { remaining, dps });
-    }
     for (const [key, depth] of data.mud ?? []) {
       requireValid(integer(depth, 1, maxMudDepth));
       // Older furnace saves can contain ruts beyond the new beam tips.
@@ -675,7 +662,7 @@ export class Ward {
     }
     return Ward.restore({
       ...state, fragmentDrops: [], turns: [], waveIndex, phase: 'ready', core: checkpoint?.core ?? this.core,
-      offer: [], openingPicks: 0, enemies: [], spawned: 0, banished: 0, spawnIn: 0, magma: [], mud: [],
+      offer: [], openingPicks: 0, enemies: [], spawned: 0, banished: 0, spawnIn: 0, mud: [],
     }, this.level);
   }
 
@@ -851,7 +838,6 @@ export class Ward {
               if (tile.rays) enemy.wetFor = soakDuration;
               if (enemy.wetFor > 0) enemy.frozenFor = freezeDuration;
               break;
-            case 'magma': this.magma.set(reactionCell, { remaining: magmaDuration, dps: tile.magmaDps }); break;
             case 'mud': {
               const depth = Math.min(maxMudDepth, (this.mud.get(reactionCell) ?? 0) + 1);
               this.mud.set(reactionCell, depth);
@@ -864,6 +850,11 @@ export class Ward {
         }
         if (tile.reaction === 'mud') enemy.speedFactor = Math.min(enemy.speedFactor, enemy.mudSpeed ?? 1);
       }
+      const pool = active.find(tile => tile.reaction === 'magma');
+      if (pool) {
+        damageEnemy(enemy, pool.magmaDps * dt);
+        enemy.burning = true;
+      }
       if (this.level.freeAim) enemy.crossingPairs = active.map(tile => tile.key);
       enemy.lastCrossing = this.level.freeAim ? null : active[0]?.key ?? null;
     }
@@ -872,21 +863,7 @@ export class Ward {
       events.push({ type: 'steam', x, z, targets });
     }
 
-    const pools = [];
-    if (this.level.freeAim) {
-      for (const [key, pool] of this.magma) {
-        const [x, z] = key.split(',').map(Number);
-        pools.push({ reaction: 'magma', x, z, ...pool });
-      }
-    }
     this.enemies = this.enemies.filter((enemy) => {
-      const pool = this.level.freeAim
-        ? pools.find(area => insideReaction(area, enemy))
-        : this.magma.get(cellKey(Math.round(enemy.x), Math.round(enemy.z)));
-      if (pool) {
-        damageEnemy(enemy, pool.dps * Math.min(dt, pool.remaining));
-        enemy.burning = true;
-      }
       const held = enemy.frozenFor ?? 0;
       enemy.frozenFor = Math.max(0, (enemy.frozenFor ?? 0) - dt);
       if (enemy.health <= 0) {
@@ -907,11 +884,6 @@ export class Ward {
       return true;
     });
 
-    for (const [key, pool] of this.magma) {
-      if (this.hasGroundCrossing(key, 'magma')) continue;
-      if (pool.remaining <= dt) this.magma.delete(key);
-      else this.magma.set(key, { ...pool, remaining: pool.remaining - dt });
-    }
     if (this.core === 0) this.phase = 'lost';
     else if (this.spawned === waveSize && this.enemies.length === 0 && this.fragmentDrops.length === 0) {
       if (this.waveIndex + 1 === waveCount) this.phase = 'won';

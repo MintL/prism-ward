@@ -31,7 +31,7 @@ Only Fire, Water, Ice and Earth are in play. The post-wave rewards and research 
 | Role | Crystals | Reaction | What to build for |
 | --- | --- | --- | --- |
 | Crowd damage | Fire + Water | Steam Burst | Place the cloud across a pack’s route. Each construct takes a quarter of the crossing’s damage on entry and every 0.68 seconds while inside. Armor reduces each hit. |
-| Crowd damage | Fire + Earth | Magma | Burn every construct in the pool continuously. Base Fire and Earth deal 10 DPS, or 24 damage over a 2.4-second center crossing before armor. Damage scales with combined permanent DPS. The pool lingers for 2.4 seconds after the beams separate. |
+| Crowd damage | Fire + Earth | Magma | Burn every construct in the pool continuously. Base Fire and Earth deal 10 DPS, or 24 damage over a 2.4-second center crossing before armor. Damage scales with combined permanent DPS. The pool disappears immediately when the crossing breaks. |
 | Control | Water + Ice | Flash Freeze | Soak and stop each arrival so another beam has time to hit it. |
 | Control | Water + Earth | Mud | Slow a procession. Each entry deepens the ruts until the reaction breaks or moves. |
 | Armor penetration | Fire + Ice | Thermal Shock | Deal a burst through intact armor, even at the last bend. |
@@ -39,7 +39,7 @@ Only Fire, Water, Ice and Earth are in play. The post-wave rewards and research 
 
 A free beam passes through a matching element. For competing meetings, resolve a crossing that comes first along both beams, then reconsider the remaining beams. When preferences form a cycle, take the shortest total beam path. Equal distances use stable pedestal order. Aiming, moving or lifting a crystal recomputes all paths. Two pairs can meet independently in the same area.
 
-Steam marks its own area with low vapor around the edge and rising wisps inside. Damage stops outside the 1.35-tile radius. A taller plume signals entry. New arrivals and overlapping clouds do not multiply damage. Magma has a 1.2-tile radius for entry and lingering damage. Dark molten stones slowly rise and roll back into the pool, with a soft glow between them and no ring or symbol. For this playtest the other circles have a 0.65-tile radius. Check whether a construct entering the ring reliably shows the effect and whether adjacent reactions stay readable. Reduce the radius if nearby defenses routinely overlap.
+Steam marks its own area with low vapor around the edge and rising wisps inside. Damage stops outside the 1.35-tile radius. A taller plume signals entry. New arrivals and overlapping clouds do not multiply damage. Magma has a 1.2-tile radius for continuous damage. Dark molten stones slowly rise and roll back into the pool, with a soft glow between them and no ring or symbol. For this playtest the other circles have a 0.65-tile radius. Check whether a construct entering the ring reliably shows the effect and whether adjacent reactions stay readable. Reduce the radius if nearby defenses routinely overlap.
 
 ## Earlier concepts and future options
 
@@ -79,13 +79,13 @@ The enemies are escaped constructs and spirits from the alchemist’s workshop. 
 
 ### First Enemy Playtest
 
-Start with Clay Constructs and Glass Splitters on a path with a straightaway and a bend. Let the player use Fire down the straightaway against the constructs, then turn it toward the bend when a Splitter approaches. A Fire and Earth crossing can leave a pool of Magma that keeps damaging the smaller creatures after the shell breaks. Watch whether players recognize the Splitter in time and deliberately choose where to break it.
+Start with Clay Constructs and Glass Splitters on a path with a straightaway and a bend. Let the player use Fire down the straightaway against the constructs, then turn it toward the bend when a Splitter approaches. A Fire and Earth crossing can burn the smaller creatures while they remain in the active pool after the shell breaks. Watch whether players recognize the Splitter in time and deliberately choose where to break it.
 
 ### Ice and Earth playtest
 
 Keep the opening Fire, Water and veiled draft. Add Ice and Earth to the ordinary post-wave crystal reward pool. Both accept damage upgrades and remain uncut for this playtest. Introduce the Stone Golem among the heavy walkers after the opening wave. Its stone plates chip away under Earth, reducing the protection they give against ordinary damage.
 
-Test each crossing independently. Select an active intersection to inspect its elements, reaction name and effect in the bottom-left corner. Thermal Shock bypasses the Golem’s armor. Water soaks a dry enemy before Flash Freeze checks it on the same step. Magma persists briefly after a beam turns away. Mud keeps its accumulated ruts between packs until the crossing breaks. Fracture removes a Golem’s remaining armor for all following beams.
+Test each crossing independently. Select an active intersection to inspect its elements, reaction name and effect in the bottom-left corner. Thermal Shock bypasses the Golem’s armor. Water soaks a dry enemy before Flash Freeze checks it on the same step. Magma disappears when a beam turns away. Mud keeps its accumulated ruts between packs until the crossing breaks. Fracture removes a Golem’s remaining armor for all following beams.
 
 ## Extended element concepts
 
@@ -111,7 +111,7 @@ Each pair creates the same reaction whichever beam is horizontal. The direction 
 | Fire + Water | Steam Burst | An enemy entering the crossing releases scalding steam that damages nearby enemies. |
 | Fire + Ice | Thermal Shock | The sudden temperature change deals a burst of damage that bypasses armor. |
 | Fire + Lightning | Plasma | An arc latches onto an enemy and grows more damaging while it stays on the crossing. |
-| Fire + Earth | Magma | A molten pool keeps burning enemies for a while after either beam rotates away. |
+| Fire + Earth | Magma | A molten pool burns enemies while the beams meet. |
 | Fire + Wind | Flame Jet | Fire shoots from the crossing in the Wind beam’s firing direction, hitting enemies lined up downwind. |
 | Fire + Nature | Wildfire | Burning vines cling to enemies and spread fire to others they brush past. |
 | Fire + Light | Searing Brand | Light burns a mark into the enemy. The next hit releases a burst of heat. |

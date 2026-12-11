@@ -73,18 +73,21 @@ test('Fracture removes armor for downstream hits without stopping the golem', ()
   assert.ok(Math.abs(health - enemy.health - game.crystals[0].damage * .1) < 1e-8);
 });
 
-test('Magma damages later arrivals after rotation and then expires', () => {
+test('breaking Magma immediately clears the pool and its damage, including on reload', () => {
   const { game, enemy } = setup('fire', 'earth');
   game.update(0);
+  assert.equal(game.crossings.get('-1,1').reaction, 'magma');
   game.remove(0);
   game.remove(1);
-  enemy.lastCrossing = null;
+  assert.equal(game.crossings.size, 0);
+  const saved = game.snapshot();
+  saved.magma = [['-1,1', { remaining: 2.4, dps: 10 }]];
+  const restored = Ward.restore(saved);
   const health = enemy.health;
+  restored.update(.1);
+  assert.equal(restored.enemies[0].health, health);
   game.update(.1);
-  assert.ok(enemy.health < health);
-  assert.equal(game.magma.size, 1);
-  game.update(3);
-  assert.equal(game.magma.size, 0);
+  assert.equal(enemy.health, health);
 });
 
 test('Mud remembers followers across gaps and resets when a beam turns', () => {

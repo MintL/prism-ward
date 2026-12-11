@@ -648,11 +648,6 @@ export async function createBoard(container, onViewChange) {
     });
 
     const markers = [...ward.crossings.values()];
-    for (const key of ward.magma.keys()) {
-      if (ward.hasGroundCrossing(key, 'magma')) continue;
-      const [x, z] = key.split(',').map(Number);
-      markers.push({ reaction: 'magma', x, z });
-    }
     if (meeting && !markers.some(tile => tile.reaction === meeting.reaction &&
         Math.hypot(tile.x - meeting.x, tile.z - meeting.z) < .02)) {
       markers.push(meeting);

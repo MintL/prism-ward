@@ -415,7 +415,7 @@ function inspectCrystal(crystal) {
   const art = { gem: gem(specimen), portrait: crystalPortrait(specimen) };
   const cut = crystal.cut;
   const cutInfo = cut ? `<span class="cut-effect"><b>${cut.name}:</b> ${cut.description}${cut.bonus ? ' Included in the DPS below.' : ''}</span>` : '';
-  details.innerHTML = inspectorCard(elements[crystal.element], cut?.name, art, hint + cutInfo, crystalStats(crystal.damage));
+  details.innerHTML = inspectorCard(elements[crystal.element], null, art, hint + cutInfo, crystalStats(crystal.damage));
 }
 
 function updateControls() {

@@ -5,26 +5,27 @@ Phase: Planning
 
 ## Outcome
 
-Opening choices stay familiar and later rewards let players build the combinations introduced in that level.
+Players collect salvage from defeated constructs and can save it across waves within a level. An optional shop offers a limited crystal selection so players have a reason to try unfamiliar combinations.
 
 ## Next action
 
-Ask the player what should trigger a free reward. Then use the agreed cadence and each level’s unlocked pool to plan encounters.
+Set starting salvage yields and prices for the first shop playtest. Decide whether players may launch the next wave while the final fragments are fading.
 
 ## Decisions
 
-- The demo spans multiple levels with progression between them.
-- Depends on Set the demo campaign scope, Load distinct wards from level definitions.
-
-- At each reward opportunity, offer a free pick. Damage upgrades can repeat. Each crystal can take one lasting cut that favors a particular placement.
-- Draw element offers from the level’s unlocked pool. Design teaching encounters to work with any legal reward history.
-- Explore a pedestal engraving that extends beam reach. The engraving stays with the pedestal after swaps. Preview the new endpoint before committing.
+- Each kill drops pieces of the defeated enemy. They fall to the ground, settle for a few seconds, then lift, swirl and fade. Credit their salvage automatically when that group finishes its animation. Each group pays once.
+- The shop is closed during combat. After the wave clears, wait for every outstanding salvage animation to finish and credit the final payout before enabling the shop. The player opens it voluntarily and can proceed without making a purchase.
+- Use one shared salvage balance. Unspent salvage carries forward so players can make several purchases in a later visit.
+- The starting shop design offers one copy of one crystal per wave, drawn from the level’s unlocked elements. A purchase exhausts that stock. An unbought offer expires when the next wave starts. Draw fresh stock for the next visit.
+- Offer repeatable damage upgrades and one lasting, placement-specific cut per eligible crystal. Players can buy improvements alongside the offered crystal if they can afford them.
+- Design teaching encounters to work across legal crystal offers. The campaign spans multiple levels and depends on the campaign scope and level definitions.
+- Retain the pedestal reach engraving as a candidate for a later reward playtest. Preview the extended endpoint and keep the engraving on its pedestal after a swap.
 
 ## Interview answers
 
 [Expanded progression choices](interviews/crystal-rewards/progression-options.html)
 
-Player response: `1A 2E 3A 4C 5A`
+Earlier free-pick exploration, superseded by the shop discussion for post-wave rewards. Player response: `1A 2E 3A 4C 5A`
 
 - How should the player acquire improvements? A · Pick a free reward
 - When should progression interrupt play? E · Neither
@@ -34,18 +35,20 @@ Player response: `1A 2E 3A 4C 5A`
 
 ## Open questions
 
-- What should trigger the reward choice? The player selected Neither for timing and supplied no timing rule in the chat response.
+- What yields and prices let saving pay for a crystal and an improvement together? Check affordability after leaks as well as clean clears.
+- May Start wave be used during the last salvage animations? The shop unlock condition is settled independently.
+- Should saved salvage earn interest? Carryover and the ability to buy several upgrades already give saving value.
 
 ## Implementation
 
 - [x] Allow pedestal and inventory selection for upgrades and cuts. Outline eligible crystals, keep the shelf intact and show one before-and-after beam DPS row before applying a reward.
-
-- [ ] Configure level-aware post-wave pools and verify locked crystals cannot appear in a draft. Keep Fire, Water and veiled as opening choices. Preserve the two opening picks and the three post-wave choices.
-- [ ] Exercise repeat damage upgrades and the existing Fire and Water cuts on loose, socketed and relocated crystals.
-- [ ] Handle full inventory and lack of eligible cut targets. Keep labels and saved offers consistent with the pool.
+- [ ] Add enemy fragment drops and track pending payouts separately from spendable salvage. Handle overlapping kills, pause, fast-forward and reduced motion.
+- [ ] Replace the compulsory post-wave draft with the optional shop. Enable it after wave clear and final payout. Keep level opening choices separate.
+- [ ] Implement level-aware stock, purchases and carryover. Handle full pedestals, insufficient funds and ineligible cut targets. Keep purchases attached to their crystals when moved.
+- [ ] Preserve the balance, pending payouts, purchases and current offer on save and resume. Reconcile salvage with wave checkpoints so restarting cannot duplicate earnings.
 
 ## Verification
 
-The furnace browser check used a saved wave reward offer. Touch selection, cancellation, reload before confirmation, Pressure on Water and mouse selection of Fire passed. The preview showed 10 → 16 for Fire and 7 → 15 for Pressure. The build and all 37 tests passed.
+The earlier furnace browser check covered the draft and targeting UI. Touch selection, cancellation, reload before confirmation, Pressure on Water and mouse selection of Fire passed. The preview showed 10 → 16 for Fire and 7 → 15 for Pressure. The build and all 37 tests passed at that stage.
 
-Play through each unlock and retry. Check that teaching encounters can be cleared across legal reward histories and that reload preserves the offer.
+For the shop playtest, finish a wave with staggered kills. Watch each group fade and credit exactly once. Try opening the shop during combat, after the last kill and after the last fade. Only the last attempt should succeed, with the final payout available to spend. Skip a visit, then buy a crystal and multiple improvements from saved funds. Verify stock expiry, reload and restart, including during pending payouts.

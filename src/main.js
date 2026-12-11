@@ -409,7 +409,6 @@ function inspectCrystal(crystal) {
   }
   const placed = crystal.site !== null;
   const hint = moving ? 'Choose a pedestal to move or swap.' :
-    mouseAiming ? (matchMedia('(pointer: coarse)').matches ? 'Drag on the board and release to lock.' : 'Click to lock. Esc or right-click to cancel.') :
     !placed ? 'Select an empty pedestal to place this crystal.' : beamEffects[crystal.element];
   const specimen = specimenFor(crystal.element);
   const art = { gem: gem(specimen), portrait: crystalPortrait(specimen) };
@@ -625,16 +624,13 @@ if (board) {
   }
   arena.addEventListener('pointerdown', event => {
     if (!ward.canEditCrystals) return;
-    aimedClick = false;
-    if (event.pointerType === 'mouse') {
-      if (mouseAiming && event.button === 0 && isPlayfield(event.target)) event.stopImmediatePropagation();
+    if (aimPointer !== null) {
+      event.stopImmediatePropagation();
       return;
     }
-    if (!mouseAiming) return;
-    if (event.button !== 0 || !event.isPrimary || !ward.towers.has(ui.selected)) return;
-    if (!isPlayfield(event.target)) return;
-    originalFacing = ward.towers.get(ui.selected).facing;
-    mouseAiming = false;
+    aimedClick = false;
+    if (!mouseAiming || event.button !== 0 || !event.isPrimary || !isPlayfield(event.target)) return;
+    // Own the gesture through release, even if steering moves a crossing hotspot.
     aimPointer = event.pointerId;
     aimedClick = true;
     board.canvas.setPointerCapture(aimPointer);
@@ -667,7 +663,9 @@ if (board) {
     if (event.pointerId !== aimPointer) return;
     if (event.type !== 'pointerup') return cancelAim();
     aimPointer = null;
+    mouseAiming = false;
     clearSnap();
+    status.textContent = 'Crystal direction locked.';
     updateControls();
     saveRun();
   }
@@ -716,16 +714,6 @@ if (board) {
   }, beginCrystalDrag);
   arena.addEventListener('click', event => {
     if (!ward.canEditCrystals) return;
-    if (mouseAiming && event.pointerType === 'mouse' && event.detail && isPlayfield(event.target)) {
-      steer(event);
-      mouseAiming = false;
-      clearSnap();
-      status.textContent = 'Crystal direction locked.';
-      event.stopImmediatePropagation();
-      updateControls();
-      saveRun();
-      return;
-    }
     if (aimedClick && event.detail !== 0) {
       aimedClick = false;
       event.stopImmediatePropagation();

@@ -3,7 +3,7 @@ import { renderResearch } from './research.js';
 import { crystalPortrait, reactionArt, gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
-import { Ward, coreCapacity, cuts, elements, highestBaseDps, inventorySize, freezeDuration, magmaDuration, maxMudDepth, mudSlowPerEntry, reactionNames, shockDamage, steamInterval, waveCount } from './ward.js';
+import { Ward, coreCapacity, crystalDpsBonus, cuts, elements, highestBaseDps, inventorySize, freezeDuration, magmaDuration, maxMudDepth, mudSlowPerEntry, reactionNames, shockDamage, steamInterval, waveCount } from './ward.js';
 
 import level from './furnace-level.json';
 const { sites } = level;
@@ -391,10 +391,12 @@ function inspectorCard(name, subtitle, art, rules, stats = '') {
     ${stats}`;
 }
 
-function crystalStats(damage) {
+function crystalStats(crystal) {
+  const { damage } = crystal;
+  const bonus = crystalDpsBonus(crystal);
   const strongest = Math.max(highestBaseDps, ...ward.crystals.map(crystal => crystal.damage));
   return `<div class="stats" title="Beam damage per second of contact. Shared maximum across all four elements and owned upgrades: ${strongest} DPS.">
-    <span>Damage per second</span><b>${damage}</b>
+    <span>Damage per second</span><b>${damage}${bonus > 0 ? ` (+${bonus})` : ''}</b>
     <meter class="hud-meter" aria-label="Damage per second" aria-valuetext="${damage} damage per second on a shared scale of 0 to ${strongest}."
       max="${strongest}" value="${damage}"></meter>
   </div>`;
@@ -412,7 +414,7 @@ function inspectCrystal(crystal) {
   const art = { gem: gem(specimen), portrait: crystalPortrait(specimen) };
   const cut = crystal.cut;
   const cutInfo = cut ? `<span class="cut-effect"><b>${cut.name}:</b> ${cut.description}${cut.bonus ? ' Included in the DPS below.' : ''}</span>` : '';
-  details.innerHTML = inspectorCard(elements[crystal.element], null, art, hint + cutInfo, crystalStats(crystal.damage));
+  details.innerHTML = inspectorCard(elements[crystal.element], null, art, hint + cutInfo, crystalStats(crystal));
 }
 
 function updateControls() {

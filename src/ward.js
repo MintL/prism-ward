@@ -98,6 +98,10 @@ function damageEnemy(enemy, amount) {
 }
 const veiled = { id: 'veiled', name: 'Veiled crystal' };
 const upgrade = { id: 'upgrade', name: 'Upgrade a crystal', bonus: 6 };
+export function crystalDpsBonus({ upgrades, cut }) {
+  return upgrades * upgrade.bonus + (cut?.bonus ?? 0);
+}
+
 const sharpen = { id: 'sharpen', name: 'Sharpen a crystal' };
 export const cuts = {
   fire: [
@@ -347,7 +351,7 @@ export class Ward {
         requireValid(crystal.cut);
       }
       // Reapply current balance to saved crystals while keeping earned upgrades and cuts.
-      crystal.damage = pickup.damage + upgrades * upgrade.bonus + (crystal.cut?.bonus ?? 0);
+      crystal.damage = pickup.damage + crystalDpsBonus(crystal);
       ward.crystals.push(crystal);
       if (site === null) {
         requireValid(integer(position, 0, inventorySize - 1) && !ward.inventory[position]);

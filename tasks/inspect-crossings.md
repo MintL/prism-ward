@@ -36,3 +36,5 @@ Both inspectors now use the reaction card layout. At 1100 × 740, the title, por
 Verified the cut effect line for all four cuts in Chromium across desktop and phone layouts. Each description starts with the cut name and colon in gold. Pressure shows its bonus as included in the displayed DPS.
 
 Verified the all-element scale in Chromium. With only Ice and Water owned, their bars showed 5/10 and 7/10. An unplaced 20 DPS Earth crystal raised both maxima to 20. The build and all 53 tests passed.
+
+Verified the permanent DPS bonus beside the total in Chromium. Twice-upgraded Fire showed 22 (+12), and twice-upgraded Water with Pressure showed 27 (+20). Crystals at base DPS displayed the total alone.

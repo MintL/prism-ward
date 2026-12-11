@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Progression within a ward · Grillme</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f6ef;color:#202e27;font:17px/1.5 "DM Sans",system-ui,sans-serif}main{max-width:950px;margin:auto;padding:40px clamp(16px,5vw,55px)}header{border-top:5px solid #296148;padding-top:20px}h1,legend,h2{font-family:"Source Serif 4",Georgia,serif}h1{font-size:clamp(36px,6vw,64px);line-height:1.04;margin:0}fieldset{min-width:0;margin:32px 0;padding:16px 0;border:0;border-bottom:1px solid #cacfc3}legend,h2{font-size:1.45rem;font-weight:bold}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}.card{cursor:pointer;background:white;border:2px solid #b9c2b9;border-radius:10px;overflow:hidden;padding-bottom:12px}.card:has(:checked){border-color:#26704d;background:#edf7ef}.card:focus-within{outline:2px solid #235f99;outline-offset:3px}.card img{width:100%;height:clamp(110px,17vw,160px);object-fit:contain;display:block;background:#f2eee3}.card span,.card small{display:block;margin:8px 12px 0}.card input{accent-color:#296148}.note{display:block;margin-top:12px;font-size:.86rem}.note input,textarea{display:block;width:100%;border:1px solid #89998e;border-radius:5px;padding:8px;font:inherit;background:white}textarea{min-height:12em}button{background:#26563f;color:white;padding:10px 18px;font:inherit;border:0;border-radius:6px;cursor:pointer}output{margin-left:10px}
+main{max-width:1400px}.card img:not([style]){max-width:180px}.cards{display:flex;align-items:stretch;overflow-x:auto;padding:3px 3px 10px}.card{flex:1 0 150px;min-width:min-content}.picture{height:auto;min-height:84px;display:grid;place-items:center;background:#f2eee3}.card img{width:auto;height:auto;max-width:none;display:block}.note textarea{min-height:3em}.recommend{color:#23543c}#codes{width:100%;margin-bottom:8px;font:inherit}
+.card img:not([style]){width:100%;max-width:270px}@media(max-width:600px){.cards{display:grid;grid-template-columns:1fr}.card{min-width:0}}
+</style><main><header><h1>Progression within a ward</h1><p>Pick a picture for each decision, or write your own answer. Copy the brief or save your answers as a file to bring back to the chat.</p></header><section><h2>Already settled</h2><ul><li>Crystals, cuts and upgrades reset at the next level.</li><li>Moving a crystal preserves its upgrades and cut.</li></ul></section>
+<form id="choices"><fieldset><legend>1. How should the player acquire improvements?</legend>
+            <div class="cards"><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHZpZXdCb3g9IjAgMCAyNzAgOTYiPjxyZWN0IHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHJ4PSI4IiBmaWxsPSIjMTkyNTI4Ii8+PGNpcmNsZSBjeD0iMTkiIGN5PSIxOCIgcj0iNSIgZmlsbD0iIzhkZTBjMiIvPjx0ZXh0IHg9IjM0IiB5PSIyMyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiNmZmYiPkdvbGVtIHN1cnZpdmVzIHRoZSBiZW5kPC90ZXh0PjxwYXRoIGQ9Ik0xOSAyNCB2MTgiIHN0cm9rZT0iIzY4ODQ4MyIvPjxjaXJjbGUgY3g9IjE5IiBjeT0iNDgiIHI9IjUiIGZpbGw9IiM4ZGUwYzIiLz48dGV4dCB4PSIzNCIgeT0iNTMiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmaWxsPSIjZmZmIj5QaWNrIEljZSBmb3IgVGhlcm1hbCBTaG9jazwvdGV4dD48cGF0aCBkPSJNMTkgNTQgdjE4IiBzdHJva2U9IiM2ODg0ODMiLz48Y2lyY2xlIGN4PSIxOSIgY3k9Ijc4IiByPSI1IiBmaWxsPSIjOGRlMGMyIi8+PHRleHQgeD0iMzQiIHk9IjgzIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCIgZmlsbD0iI2ZmZiI+QWltIGF0IHRoZSBiZW5kPC90ZXh0Pjwvc3ZnPg==" alt="Golem survives the bend → Pick Ice for Thermal Shock → Aim at the bend"></div>
+                <span><input type="radio" name="q1" value="A">
+                <strong>A · Pick a free reward</strong></span><small class="detail">Commit to an improvement before launching the next wave.</small><small class="recommend"><b>Recommended</b> · The choice can follow directly from the leak the player just saw.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHZpZXdCb3g9IjAgMCAyNzAgOTYiPjxyZWN0IHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHJ4PSI4IiBmaWxsPSIjMTkyNTI4Ii8+PGNpcmNsZSBjeD0iMTkiIGN5PSIxOCIgcj0iNSIgZmlsbD0iIzhkZTBjMiIvPjx0ZXh0IHg9IjM0IiB5PSIyMyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiNmZmYiPkVhcm4gd2F2ZSBwYXlvdXQ8L3RleHQ+PHBhdGggZD0iTTE5IDI0IHYxOCIgc3Ryb2tlPSIjNjg4NDgzIi8+PGNpcmNsZSBjeD0iMTkiIGN5PSI0OCIgcj0iNSIgZmlsbD0iIzhkZTBjMiIvPjx0ZXh0IHg9IjM0IiB5PSI1MyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiNmZmYiPlBhc3Mgb24gYSBkYW1hZ2UgdXBncmFkZTwvdGV4dD48cGF0aCBkPSJNMTkgNTQgdjE4IiBzdHJva2U9IiM2ODg0ODMiLz48Y2lyY2xlIGN4PSIxOSIgY3k9Ijc4IiByPSI1IiBmaWxsPSIjOGRlMGMyIi8+PHRleHQgeD0iMzQiIHk9IjgzIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCIgZmlsbD0iI2ZmZiI+U2F2ZSBmb3IgSWNlPC90ZXh0Pjwvc3ZnPg==" alt="Earn wave payout → Pass on a damage upgrade → Save for Ice"></div>
+                <span><input type="radio" name="q1" value="B">
+                <strong>B · Spend or save in a shop</strong></span><small class="detail">Earn a fixed wave payout. Saving for a crystal means facing the next wave with the current ward.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iNzIiIHZpZXdCb3g9IjAgMCAxMDAgNzIiPjxyZWN0IHg9IjE0IiB5PSIxMiIgd2lkdGg9IjU3IiBoZWlnaHQ9IjQ4IiByeD0iNCIgZmlsbD0iI2ZmZmRmNCIgc3Ryb2tlPSIjNzE4YTc5IiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNMjUgNDdoMjEiIHN0cm9rZT0iIzkxYTE5OSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0ibTQ5IDQ0IDMtMTAgMjctMjUgNyA4LTI3IDI1eiIgZmlsbD0iI2UxYWU2ZCIgc3Ryb2tlPSIjMzk0YTQwIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJtNDkgNDQgMy0xMCA3IDh6IiBmaWxsPSIjNTU1ZTU0Ii8+PC9zdmc+Cg==" alt="A pencil over an empty answer card"></div>
+                <span><input type="radio" name="q1" value="C">
+                <strong>C · Neither</strong></span><small class="detail">Describe your choice in the notes.</small></label></div>
+            <label class="note">Your own answer or adjustment
+            <textarea rows="2" name="note1"></textarea></label></fieldset>
+<fieldset><legend>2. When should progression interrupt play?</legend>
+            <div class="cards"><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHZpZXdCb3g9IjAgMCAyNzAgOTYiPjxyZWN0IHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHJ4PSI4IiBmaWxsPSIjMTkyNTI4Ii8+PGNpcmNsZSBjeD0iMTkiIGN5PSIxOCIgcj0iNSIgZmlsbD0iIzhkZTBjMiIvPjx0ZXh0IHg9IjM0IiB5PSIyMyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiNmZmYiPkNsZWFyIHRoZSB3YXZlPC90ZXh0PjxwYXRoIGQ9Ik0xOSAyNCB2MTgiIHN0cm9rZT0iIzY4ODQ4MyIvPjxjaXJjbGUgY3g9IjE5IiBjeT0iNDgiIHI9IjUiIGZpbGw9IiM4ZGUwYzIiLz48dGV4dCB4PSIzNCIgeT0iNTMiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmaWxsPSIjZmZmIj5JbXByb3ZlIHRoZSB3YXJkPC90ZXh0PjxwYXRoIGQ9Ik0xOSA1NCB2MTgiIHN0cm9rZT0iIzY4ODQ4MyIvPjxjaXJjbGUgY3g9IjE5IiBjeT0iNzgiIHI9IjUiIGZpbGw9IiM4ZGUwYzIiLz48dGV4dCB4PSIzNCIgeT0iODMiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmaWxsPSIjZmZmIj5MYXVuY2ggdGhlIG5leHQgd2F2ZTwvdGV4dD48L3N2Zz4=" alt="Clear the wave → Improve the ward → Launch the next wave"></div>
+                <span><input type="radio" name="q2" value="A">
+                <strong>A · After each surviving clear</strong></span><small class="detail">Give the full reward even when enemies leak. The final clear ends the level.</small><small class="recommend"><b>Recommended</b> · Moonwell already asks for a stronger defense on its second wave.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHZpZXdCb3g9IjAgMCAyNzAgOTYiPjxyZWN0IHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHJ4PSI4IiBmaWxsPSIjMTkyNTI4Ii8+PGNpcmNsZSBjeD0iMTkiIGN5PSIxOCIgcj0iNSIgZmlsbD0iIzhkZTBjMiIvPjx0ZXh0IHg9IjM0IiB5PSIyMyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiNmZmYiPkNsZWFyIGEgd2F2ZSBhbmQgcmVwb3NpdGlvbjwvdGV4dD48cGF0aCBkPSJNMTkgMjQgdjE4IiBzdHJva2U9IiM2ODg0ODMiLz48Y2lyY2xlIGN4PSIxOSIgY3k9IjQ4IiByPSI1IiBmaWxsPSIjOGRlMGMyIi8+PHRleHQgeD0iMzQiIHk9IjUzIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCIgZmlsbD0iI2ZmZiI+RmluaXNoIHRoZSBlbmNvdW50ZXI8L3RleHQ+PHBhdGggZD0iTTE5IDU0IHYxOCIgc3Ryb2tlPSIjNjg4NDgzIi8+PGNpcmNsZSBjeD0iMTkiIGN5PSI3OCIgcj0iNSIgZmlsbD0iIzhkZTBjMiIvPjx0ZXh0IHg9IjM0IiB5PSI4MyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiNmZmYiPkNob29zZSBhIGxhcmdlciBpbXByb3ZlbWVudDwvdGV4dD48L3N2Zz4=" alt="Clear a wave and reposition → Finish the encounter → Choose a larger improvement"></div>
+                <span><input type="radio" name="q2" value="B">
+                <strong>B · At encounter milestones</strong></span><small class="detail">Group waves into short encounters. Between rewards, the player can still move and aim crystals.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iNzIiIHZpZXdCb3g9IjAgMCAxMDAgNzIiPjxyZWN0IHg9IjE0IiB5PSIxMiIgd2lkdGg9IjU3IiBoZWlnaHQ9IjQ4IiByeD0iNCIgZmlsbD0iI2ZmZmRmNCIgc3Ryb2tlPSIjNzE4YTc5IiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNMjUgNDdoMjEiIHN0cm9rZT0iIzkxYTE5OSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0ibTQ5IDQ0IDMtMTAgMjctMjUgNyA4LTI3IDI1eiIgZmlsbD0iI2UxYWU2ZCIgc3Ryb2tlPSIjMzk0YTQwIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJtNDkgNDQgMy0xMCA3IDh6IiBmaWxsPSIjNTU1ZTU0Ii8+PC9zdmc+Cg==" alt="A pencil over an empty answer card"></div>
+                <span><input type="radio" name="q2" value="C">
+                <strong>C · Neither</strong></span><small class="detail">Describe your choice in the notes.</small></label></div>
+            <label class="note">Your own answer or adjustment
+            <textarea rows="2" name="note2"></textarea></label></fieldset>
+<fieldset><legend>3. What should a cut do that an upgrade cannot?</legend>
+            <div class="cards"><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHZpZXdCb3g9IjAgMCAyNzAgOTYiPjxyZWN0IHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHJ4PSI4IiBmaWxsPSIjMTkyNTI4Ii8+PGNpcmNsZSBjeD0iMTkiIGN5PSIxOCIgcj0iNSIgZmlsbD0iIzhkZTBjMiIvPjx0ZXh0IHg9IjM0IiB5PSIyMyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiNmZmYiPkZpcmUgY292ZXJzIGEgbG9uZyBsYW5lPC90ZXh0PjxwYXRoIGQ9Ik0xOSAyNCB2MTgiIHN0cm9rZT0iIzY4ODQ4MyIvPjxjaXJjbGUgY3g9IjE5IiBjeT0iNDgiIHI9IjUiIGZpbGw9IiM4ZGUwYzIiLz48dGV4dCB4PSIzNCIgeT0iNTMiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmaWxsPSIjZmZmIj5DaG9vc2UgS2lsbjwvdGV4dD48cGF0aCBkPSJNMTkgNTQgdjE4IiBzdHJva2U9IiM2ODg0ODMiLz48Y2lyY2xlIGN4PSIxOSIgY3k9Ijc4IiByPSI1IiBmaWxsPSIjOGRlMGMyIi8+PHRleHQgeD0iMzQiIHk9IjgzIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCIgZmlsbD0iI2ZmZiI+S2VlcCBnb2xlbXMgaW4gdGhlIGJlYW08L3RleHQ+PC9zdmc+" alt="Fire covers a long lane → Choose Kiln → Keep golems in the beam"></div>
+                <span><input type="radio" name="q3" value="A">
+                <strong>A · Specialize one crystal</strong></span><small class="detail">Damage upgrades can repeat. A crystal takes one lasting cut that changes which placements suit it.</small><small class="recommend"><b>Recommended</b> · Kiln and Ember already reward different ways of aiming the same Fire crystal.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHZpZXdCb3g9IjAgMCAyNzAgOTYiPjxyZWN0IHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHJ4PSI4IiBmaWxsPSIjMTkyNTI4Ii8+PGNpcmNsZSBjeD0iMTkiIGN5PSIxOCIgcj0iNSIgZmlsbD0iIzhkZTBjMiIvPjx0ZXh0IHg9IjM0IiB5PSIyMyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiNmZmYiPldhdGVyIGZlZWRzIFN0ZWFtPC90ZXh0PjxwYXRoIGQ9Ik0xOSAyNCB2MTgiIHN0cm9rZT0iIzY4ODQ4MyIvPjxjaXJjbGUgY3g9IjE5IiBjeT0iNDgiIHI9IjUiIGZpbGw9IiM4ZGUwYzIiLz48dGV4dCB4PSIzNCIgeT0iNTMiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmaWxsPSIjZmZmIj5DaG9vc2UgUHJlc3N1cmU8L3RleHQ+PHBhdGggZD0iTTE5IDU0IHYxOCIgc3Ryb2tlPSIjNjg4NDgzIi8+PGNpcmNsZSBjeD0iMTkiIGN5PSI3OCIgcj0iNSIgZmlsbD0iIzhkZTBjMiIvPjx0ZXh0IHg9IjM0IiB5PSI4MyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiNmZmYiPlJhaXNlIFN0ZWFtIGRhbWFnZTwvdGV4dD48L3N2Zz4=" alt="Water feeds Steam → Choose Pressure → Raise Steam damage"></div>
+                <span><input type="radio" name="q3" value="B">
+                <strong>B · Offer stats as cuts too</strong></span><small class="detail">Keep Pressure as a stronger permanent damage increase competing with Undertow’s slow.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iNzIiIHZpZXdCb3g9IjAgMCAxMDAgNzIiPjxyZWN0IHg9IjE0IiB5PSIxMiIgd2lkdGg9IjU3IiBoZWlnaHQ9IjQ4IiByeD0iNCIgZmlsbD0iI2ZmZmRmNCIgc3Ryb2tlPSIjNzE4YTc5IiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNMjUgNDdoMjEiIHN0cm9rZT0iIzkxYTE5OSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0ibTQ5IDQ0IDMtMTAgMjctMjUgNyA4LTI3IDI1eiIgZmlsbD0iI2UxYWU2ZCIgc3Ryb2tlPSIjMzk0YTQwIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJtNDkgNDQgMy0xMCA3IDh6IiBmaWxsPSIjNTU1ZTU0Ii8+PC9zdmc+Cg==" alt="A pencil over an empty answer card"></div>
+                <span><input type="radio" name="q3" value="C">
+                <strong>C · Neither</strong></span><small class="detail">Describe your choice in the notes.</small></label></div>
+            <label class="note">Your own answer or adjustment
+            <textarea rows="2" name="note3"></textarea></label></fieldset>
+<fieldset><legend>4. How predictable should new element offers be?</legend>
+            <div class="cards"><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHZpZXdCb3g9IjAgMCAyNzAgOTYiPjxyZWN0IHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHJ4PSI4IiBmaWxsPSIjMTkyNTI4Ii8+PGNpcmNsZSBjeD0iMTkiIGN5PSIxOCIgcj0iNSIgZmlsbD0iIzhkZTBjMiIvPjx0ZXh0IHg9IjM0IiB5PSIyMyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiNmZmYiPkFybW9yZWQgd2F2ZSBhcHByb2FjaGluZzwvdGV4dD48cGF0aCBkPSJNMTkgMjQgdjE4IiBzdHJva2U9IiM2ODg0ODMiLz48Y2lyY2xlIGN4PSIxOSIgY3k9IjQ4IiByPSI1IiBmaWxsPSIjOGRlMGMyIi8+PHRleHQgeD0iMzQiIHk9IjUzIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCIgZmlsbD0iI2ZmZiI+SWNlIGlzIG9mZmVyZWQ8L3RleHQ+PHBhdGggZD0iTTE5IDU0IHYxOCIgc3Ryb2tlPSIjNjg4NDgzIi8+PGNpcmNsZSBjeD0iMTkiIGN5PSI3OCIgcj0iNSIgZmlsbD0iIzhkZTBjMiIvPjx0ZXh0IHg9IjM0IiB5PSI4MyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiNmZmYiPkNob29zZSBJY2Ugb3IgYmFjayB5b3VyIHdhcmQ8L3RleHQ+PC9zdmc+" alt="Armored wave approaching → Ice is offered → Choose Ice or back your ward"></div>
+                <span><input type="radio" name="q4" value="A">
+                <strong>A · Guarantee teaching offers</strong></span><small class="detail">Show an authored element before the encounter that teaches it. Vary ordinary offers.</small><small class="recommend"><b>Recommended</b> · A teaching wave can rely on a counter the player had a chance to take.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHZpZXdCb3g9IjAgMCAyNzAgOTYiPjxyZWN0IHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHJ4PSI4IiBmaWxsPSIjMTkyNTI4Ii8+PGNpcmNsZSBjeD0iMTkiIGN5PSIxOCIgcj0iNSIgZmlsbD0iIzhkZTBjMiIvPjx0ZXh0IHg9IjM0IiB5PSIyMyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiNmZmYiPkNob29zZSBhIGNyeXN0YWw8L3RleHQ+PHBhdGggZD0iTTE5IDI0IHYxOCIgc3Ryb2tlPSIjNjg4NDgzIi8+PGNpcmNsZSBjeD0iMTkiIGN5PSI0OCIgcj0iNSIgZmlsbD0iIzhkZTBjMiIvPjx0ZXh0IHg9IjM0IiB5PSI1MyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiNmZmYiPkJyb3dzZSB1bmxvY2tlZCBlbGVtZW50czwvdGV4dD48cGF0aCBkPSJNMTkgNTQgdjE4IiBzdHJva2U9IiM2ODg0ODMiLz48Y2lyY2xlIGN4PSIxOSIgY3k9Ijc4IiByPSI1IiBmaWxsPSIjOGRlMGMyIi8+PHRleHQgeD0iMzQiIHk9IjgzIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCIgZmlsbD0iI2ZmZiI+VGFrZSB0aGUgcGxhbm5lZCBwYWlyaW5nPC90ZXh0Pjwvc3ZnPg==" alt="Choose a crystal → Browse unlocked elements → Take the planned pairing"></div>
+                <span><input type="radio" name="q4" value="B">
+                <strong>B · Let the player pick the element</strong></span><small class="detail">Whenever a crystal is available, choose freely from the level’s unlocked elements.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHZpZXdCb3g9IjAgMCAyNzAgOTYiPjxyZWN0IHdpZHRoPSIyNzAiIGhlaWdodD0iOTYiIHJ4PSI4IiBmaWxsPSIjMTkyNTI4Ii8+PGNpcmNsZSBjeD0iMTkiIGN5PSIxOCIgcj0iNSIgZmlsbD0iIzhkZTBjMiIvPjx0ZXh0IHg9IjM0IiB5PSIyMyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiNmZmYiPkRyYXcgRWFydGg8L3RleHQ+PHBhdGggZD0iTTE5IDI0IHYxOCIgc3Ryb2tlPSIjNjg4NDgzIi8+PGNpcmNsZSBjeD0iMTkiIGN5PSI0OCIgcj0iNSIgZmlsbD0iIzhkZTBjMiIvPjx0ZXh0IHg9IjM0IiB5PSI1MyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiNmZmYiPlBsYW4gTWFnbWEgb3IgTXVkPC90ZXh0PjxwYXRoIGQ9Ik0xOSA1NCB2MTgiIHN0cm9rZT0iIzY4ODQ4MyIvPjxjaXJjbGUgY3g9IjE5IiBjeT0iNzgiIHI9IjUiIGZpbGw9IiM4ZGUwYzIiLz48dGV4dCB4PSIzNCIgeT0iODMiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmaWxsPSIjZmZmIj5BZGFwdCB0byB0aGUgaW5jb21pbmcgd2F2ZTwvdGV4dD48L3N2Zz4=" alt="Draw Earth → Plan Magma or Mud → Adapt to the incoming wave"></div>
+                <span><input type="radio" name="q4" value="C">
+                <strong>C · Draw from the unlocked pool</strong></span><small class="detail">Players adapt to each draw. Encounters must work with any legal reward history.</small></label><label class="card"><div class="picture"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iNzIiIHZpZXdCb3g9IjAgMCAxMDAgNzIiPjxyZWN0IHg9IjE0IiB5PSIxMiIgd2lkdGg9IjU3IiBoZWlnaHQ9IjQ4IiByeD0iNCIgZmlsbD0iI2ZmZmRmNCIgc3Ryb2tlPSIjNzE4YTc5IiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNMjUgNDdoMjEiIHN0cm9rZT0iIzkxYTE5OSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0ibTQ5IDQ0IDMtMTAgMjctMjUgNyA4LTI3IDI1eiIgZmlsbD0iI2UxYWU2ZCIgc3Ryb2tlPSIjMzk0YTQwIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJtNDkgNDQgMy0xMCA3IDh6IiBmaWxsPSIjNTU1ZTU0Ii8+PC9zdmc+Cg==" alt="A pencil over an empty answer card"></div>
+                <span><input type="radio" name="q4" value="D">
+                <strong>D · Neither</strong></span><small class="detail">Describe your choice in the notes.</small></label></div>
+            <label class="note">Your own answer or adjustment
+            <textarea rows="2" name="note4"></textarea></label></fieldset></form>
+<h2><label for="brief">Your decision brief</label></h2><textarea id="brief" readonly></textarea><p><input id="codes" aria-label="Compact picks" readonly><button id="copy-picks">Copy my picks</button> <button id="save">Save answers (.txt)</button> <button id="copy">Copy brief</button><output id="status" aria-live="polite"></output></p></main>
+<script>
+const form = document.querySelector('form');
+const brief = document.querySelector('#brief');
+const statusText = document.querySelector('#status');
+const storageKey = 'grillme-6acd9a86096ab23b597e';
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+  for (const input of form.elements) {
+    if (input.type === 'radio') input.checked = saved[input.name] === input.value;
+    if (input.type === 'textarea') input.value = saved[input.name] || '';
+  }
+} catch {}
+function refresh() {
+  const lines = [document.querySelector('h1').textContent];
+  const codes = [];
+  for (const group of form.querySelectorAll('fieldset')) {
+    const pick = group.querySelector(':checked');
+    const note = group.querySelector('textarea').value;
+    const card = pick?.closest('label');
+    const answer = card && card.querySelector('strong').textContent + ' — ' + card.querySelector('.detail').textContent;
+    if (pick) codes.push(pick.name.slice(1) + pick.value);
+    lines.push(group.querySelector('legend').textContent + ' — ' +
+      ([answer, note].filter(Boolean).join(' / ') || 'Open'));
+  }
+  document.querySelector('#codes').value = codes.join(' ');
+  document.querySelector('#copy-picks').disabled = !codes.length;
+  brief.value = lines.join('\n');
+  statusText.textContent = '';
+  try { localStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(new FormData(form)))); } catch {}
+}
+form.addEventListener('input', refresh);
+refresh();
+const share = document.querySelector('#share');
+if (share) {
+  const intro = document.querySelector('header p');
+  intro.textContent = 'Your picks and notes save automatically. Say “done” in chat when you’re ready.';
+  const feedback = document.createElement('output');
+  feedback.setAttribute('aria-live', 'polite');
+  intro.after(feedback);
+  share.textContent = 'Save a separate snapshot';
+  function snapshotAnswers() {
+      const questions = Array.from(form.querySelectorAll('fieldset'), group => ({
+        prompt: group.querySelector('legend').textContent.replace(/^\d+\. /, ''),
+        options: Object.fromEntries(Array.from(group.querySelectorAll('.card'), card => [
+          card.querySelector('input').value, card.querySelector('strong').textContent.slice(4)
+        ])),
+        selectedDetail: group.querySelector(':checked')?.closest('label').querySelector('.detail').textContent ?? '',
+        selected: group.querySelector(':checked')?.value ?? null,
+        note: group.querySelector('textarea').value
+      }));
+      return JSON.stringify({title: document.querySelector('h1').textContent, brief: brief.value, questions});
+  }
+
+  const draftKey = storageKey + '-autosave';
+  function readDraft() {
+    try { return JSON.parse(localStorage.getItem(draftKey)); } catch { return null; }
+  }
+  let draft = readDraft();
+  let timer;
+  let sending = false;
+  function remember() {
+    try { localStorage.setItem(draftKey, JSON.stringify(draft)); } catch {}
+  }
+  function queueEdit(event) {
+    const latest = readDraft();
+    if (!draft) {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      draft = {id: latest?.id || Array.from(bytes, b => b.toString(16).padStart(2, '0')).join(''), revision: 0};
+    }
+    draft.revision = Math.max(Date.now() * 1000, draft.revision + 1, (latest?.revision || 0) + 1);
+    draft.body = JSON.stringify({...JSON.parse(snapshotAnswers()), requestId: draft.id, draftRevision: draft.revision});
+    remember();
+    feedback.textContent = 'Saving…';
+    clearTimeout(timer);
+    timer = setTimeout(flush, event.target.type === 'radio' ? 0 : 350);
+  }
+  async function flush() {
+    if (!draft?.body || sending) return;
+    sending = true;
+    const {revision, body} = draft;
+    let delay = 0;
+    try {
+      const response = await fetch('answers', {method: 'POST', headers: {'Content-Type': 'application/json'}, body});
+      if (!response.ok) throw new Error();
+      if (revision === draft.revision) {
+        delete draft.body;
+        if ((readDraft()?.revision || 0) <= revision) remember();
+        feedback.textContent = 'Saved to database.';
+      }
+    } catch {
+      feedback.textContent = 'Waiting to save. Retrying…';
+      delay = 3000;
+    } finally {
+      sending = false;
+      if (draft?.body) {
+        clearTimeout(timer);
+        timer = setTimeout(flush, delay);
+      }
+    }
+  }
+  form.addEventListener('input', queueEdit);
+  window.addEventListener('online', flush);
+  window.addEventListener('pagehide', () => {
+    if (draft?.body) fetch('answers', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: draft.body, keepalive: true}).catch(() => {});
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+  window.addEventListener('storage', event => {
+    if (event.key !== draftKey || !event.newValue) return;
+    const incoming = JSON.parse(event.newValue);
+    if (!incoming.body || incoming.revision <= (draft?.revision || 0)) return;
+    draft = incoming;
+    JSON.parse(draft.body).questions.forEach((question, i) => {
+      const group = form.querySelectorAll('fieldset')[i];
+      for (const radio of group.querySelectorAll('[type=radio]')) radio.checked = radio.value === question.selected;
+      group.querySelector('textarea').value = question.note;
+    });
+    refresh();
+    feedback.textContent = 'Saving…';
+    flush();
+  });
+  if (draft?.body) {
+    feedback.textContent = 'Saving…';
+    flush();
+  } else if (draft) {
+    feedback.textContent = 'Saved to database.';
+  }
+  let pending;
+  share.onclick = async () => {
+    share.disabled = true;
+    try {
+      const snapshot = snapshotAnswers();
+      if (pending?.snapshot !== snapshot) {
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        pending = {snapshot, id: Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')};
+      }
+      const response = await fetch('answers', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...JSON.parse(snapshot), requestId: pending.id})});
+      if (!response.ok) throw new Error();
+      pending = null;
+      statusText.textContent = 'Answers saved to history. Say “done” in chat.';
+    } catch {
+      statusText.textContent = 'Could not share. Retry, copy the brief, or save your answers.';
+    } finally {
+      share.disabled = false;
+    }
+  };
+}
+document.querySelector('#save').onclick = () => {
+  const title = document.querySelector('h1').textContent;
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'grillme';
+  const url = URL.createObjectURL(new Blob([brief.value + '\n'], {type: 'text/plain;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = slug + '-answers.txt';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  statusText.textContent = 'Answer file prepared.';
+};
+async function copyField(field) {
+  try {
+    await navigator.clipboard.writeText(field.value);
+    statusText.textContent = 'Copied.';
+  } catch {
+    field.focus(); field.select();
+    statusText.textContent = 'Text selected. Use your device’s Copy command.';
+  }
+}
+document.querySelector('#copy').onclick = () => copyField(brief);
+document.querySelector('#copy-picks').onclick = () => copyField(document.querySelector('#codes'));
+</script></html>

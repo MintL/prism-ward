@@ -9,7 +9,7 @@ Opening choices stay familiar and later rewards let players build the combinatio
 
 ## Next action
 
-During level design, identify when each crystal becomes available and which encounters rely on a particular offer. Record the agreed unlock schedule in the level briefs before configuring rewards.
+Review the [within-level progression interview](interviews/crystal-rewards/within-level-progression.html) to settle reward cadence, shop spending, cut identity and element availability. Then, during level design, identify when each crystal becomes available and which encounters rely on a particular offer. Record the agreed unlock schedule in the level briefs before configuring rewards.
 
 ## Decisions
 

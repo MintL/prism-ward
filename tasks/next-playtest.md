@@ -30,7 +30,7 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 
 - Extend this furnace playtest to ten waves. Keep the opening three intact and introduce small, fast clay runners in wave four. Starting values are 1.7× walking speed and 65% light health. If runners routinely slip through a well-aimed bridge beam, lower their health.
 
-- Implement limited range and more placement choices first. Aim while Ready. Starting a wave locks all crystal edits, including while paused. Keep inspection and panning available. Restart wave returns to Ready with the setup intact.
+- Implement limited range and more placement choices first. Aim while Ready or running. During combat the aimed crystal goes dark and its crossing breaks until release or cancellation. Keep placement, swaps and quick rotation locked, and aim only while time advances. Keep inspection and panning available. Restart wave returns to Ready with the setup intact.
 - Initially tested 4.5 tiles from the center of the pedestal in every direction. Clip at the yard boundary, taper the visible tip and use the same endpoint for beam contact and crossings.
 - Add an intake ledge, east bridge socket, bridge overlook and near gallery socket. Append them after the original five so existing saves keep their pedestal assignments.
 - Start Fire on the intake ledge and Water on the upper gallery with Steam on the road. Ice and Earth remain available to try a second defense.
@@ -45,7 +45,7 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 
 ## Next action
 
-Play the opening wave, place the reserve crystals, then replay with a different pairing. Compare bridge coverage with the benefit of a reaction at the bend. Observe whether a player can predict the last enemy a beam will touch and explain which stretch the new placement gives up.
+Watch whether a player lets a runner through to preserve an upstream crossing when another pack approaches. Compare bridge coverage with the benefit of a reaction at the bend. Observe whether a player can predict the last enemy a beam will touch and explain which stretch the new placement gives up.
 
 ## Open questions
 
@@ -53,6 +53,8 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - Does watching a local defense resolve feel rewarding enough to leave the crystals aimed during a pack?
 
 ## Implementation
+
+- [x] Allow free aiming during running waves with the selected crystal offline and a dashed preview. Restore its last heading on cancel.
 
 - [x] Fit the intake and first bend to the space around the HUD. Keep the inspector space stable through selection and let the horizontal health meter contract beside the wave controls.
 
@@ -173,3 +175,5 @@ Play the opening wave, place the reserve crystals, then replay with a different 
 - On December 10, 2026, 20 of 20 seeded runs at 30 updates per second cleared ten waves with the first offered crystal placed along West bridge and subsequent upgrades applied to it. Upgrading only the original Fire crystal lost at wave three in all 20 runs. Verified the wave-ten counter, small runners, road, beams and Steam in Chromium at phone and desktop sizes. All 38 tests and the production build passed.
 
 - Reproduced a missed aim lock after a camera pan in Chromium. Aiming now captures the board pointer and locks on release. The crystal description stays visible throughout. Verified the same pan sequence, repeated mouse locks, Escape and right-click cancellation, and touch drag/release. All 53 tests and the production build passed.
+
+- Combat aiming passed all 54 tests and the production build. Chromium verified the offline Fire crystal, loss and restoration of Steam, mouse release, Escape, pause and phone-sized touch aiming. Balance against escaped runners awaits player observation.

@@ -131,6 +131,18 @@ const beamMaterials = {
 };
 const towerAssets = { fire: 'F1', water: 'F2', earth: 'F3', ice: 'F4' };
 
+// A broken line stays distinct from a firing beam on the pale bridge deck.
+const guideMaterial = flat('#536477', { side: THREE.DoubleSide });
+const guideGeometry = new THREE.BufferGeometry();
+const guideVertices = [];
+for (let dash = 0; dash < 16; dash++) {
+  const start = -dash / 16, end = -(dash + .6) / 16;
+  guideVertices.push(-.03, 0, start, .03, 0, start, .03, 0, end,
+    -.03, 0, start, .03, 0, end, -.03, 0, end);
+}
+guideGeometry.setAttribute('position', new THREE.Float32BufferAttribute(guideVertices, 3));
+const offlineCrystal = stone('#29303b');
+
 function makeSite(scene, site) {
   const root = new THREE.Group();
   root.position.set(site.x, .023, site.z);
@@ -139,13 +151,14 @@ function makeSite(scene, site) {
   const rotor = new THREE.Group();
   root.add(rotor);
   const beam = mesh(rotor, beamGeometry, beamMaterials.fire.clone(), 0, emitterHeight, 0);
+  const guide = mesh(rotor, guideGeometry, guideMaterial, 0, emitterHeight, -emitterReach);
   const impact = mesh(rotor, octahedron, flat('#ffffff'), 0, emitterHeight, 0);
   impact.scale.setScalar(.095);
   const emitterLight = new THREE.PointLight(0xffffff, 0, 2.4);
   emitterLight.position.set(0, .55, -.44);
   rotor.add(emitterLight);
   beam.visible = false;
-  return { root, outline, rotor, impact, beam, emitterLight };
+  return { root, outline, rotor, impact, beam, guide, emitterLight };
 }
 
 const reactionColors = {
@@ -503,6 +516,12 @@ export async function createBoard(container, onViewChange) {
       if (view.asset !== id) {
         view.actor?.object.removeFromParent();
         view.actor = kit.create(id);
+        view.crystalMeshes = [];
+        view.actor.object.traverse(node => {
+          if (node.isMesh && /^MW_(Fire|Water|Ice|Earth)/.test(node.material.name)) {
+            view.crystalMeshes.push([node, node.material]);
+          }
+        });
         view.root.add(view.actor.object);
         view.asset = id;
       }
@@ -513,9 +532,12 @@ export async function createBoard(container, onViewChange) {
         ? selectedRing : index === ui.hovered ? hoverRing : idleRing;
       view.outline.scale.setScalar(highlighted || index === ui.selected ? .57 : .49);
       const reach = ward.firingReach(index);
-      view.beam.visible = Boolean(tower);
+      const offline = Boolean(tower?.pendingAim);
+      for (const [node, material] of view.crystalMeshes) node.material = offline ? offlineCrystal : material;
+      view.guide.visible = offline;
+      view.beam.visible = Boolean(tower) && !offline;
       view.impact.visible = reach > 0;
-      view.emitterLight.visible = Boolean(tower);
+      view.emitterLight.visible = view.beam.visible;
       if (!tower) return;
 
       const tint = beamMaterials[tower.element].uniforms.tint.value;
@@ -530,10 +552,12 @@ export async function createBoard(container, onViewChange) {
       view.beam.material.uniforms.phase.value = reducedMotion ? 0 : time * (reach ? 1.8 : .48) + index * .2;
       view.beam.material.uniforms.firing.value = reach ? 1 : 0;
       view.emitterLight.intensity = (reach ? 3.8 : 2.1) + .6 * pulse;
-      const angle = -tower.facing * Math.PI / 2;
+      const bearing = tower.pendingAim ?? tower;
+      const angle = -bearing.facing * Math.PI / 2;
       view.rotor.rotation.y = angle;
       view.impact.position.z = -reach;
-      const length = Math.max(.001, tower.ray.length - emitterReach);
+      const length = Math.max(.001, bearing.ray.length - emitterReach);
+      if (offline) view.guide.scale.z = length;
       view.beam.material.uniforms.combined.value = tower.ray.combined;
       view.beam.material.uniforms.beamLength.value = length;
       view.beam.position.z = -emitterReach - length / 2;

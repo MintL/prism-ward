@@ -256,7 +256,7 @@ function identifyCrossing(tile, firstSite, secondSite) {
 }
 
 function resolveCrossings(towers, freeAim, previewTower) {
-  const entries = [...towers.entries()];
+  const entries = [...towers.entries()].filter(([, tower]) => !tower.pendingAim);
   const candidates = [];
   for (let i = 0; i < entries.length; i++) {
     const [site, tower] = entries[i];
@@ -515,13 +515,41 @@ export class Ward {
     this.updateCrossings();
   }
 
-  pointAt(index, x, z) {
-    if (!this.canEditCrystals) return;
+  beginCombatAim(index) {
     const tower = this.towers.get(index);
-    if (!tower?.ray) return;
+    if (this.phase !== 'running' || !tower?.ray || [...this.towers.values()].some(t => t.pendingAim)) return false;
+    tower.pendingAim = { facing: tower.facing, ray: { ...tower.ray } };
+    tower.contactReach = 0;
+    delete tower.heat;
+    this.updateCrossings();
+    return true;
+  }
+
+  finishCombatAim(index, commit) {
+    const tower = this.towers.get(index);
+    if (!tower?.pendingAim) return;
+    if (commit) {
+      tower.facing = tower.pendingAim.facing;
+      tower.ray = tower.pendingAim.ray;
+    }
+    delete tower.pendingAim;
+    this.updateCrossings();
+  }
+
+  pointAt(index, x, z) {
+    const tower = this.towers.get(index);
+    if (!tower?.ray || (!this.canEditCrystals && !tower.pendingAim)) return;
     const dx = x - tower.ray.x, dz = z - tower.ray.z;
     if (Math.hypot(dx, dz) < .05) return;
-    this.setBearing(index, (Math.atan2(dx, -dz) * 2 / Math.PI + 4) % 4);
+    const facing = (Math.atan2(dx, -dz) * 2 / Math.PI + 4) % 4;
+    if (tower.pendingAim) {
+      const ray = aimedBeam(this.level.sites[index], facing, this.level);
+      const [meeting] = this.previewCrossings(index, facing, tower.element).values();
+      if (meeting) ray.length = Math.hypot(meeting.x - ray.x, meeting.z - ray.z);
+      tower.pendingAim = { facing, ray };
+    } else {
+      this.setBearing(index, facing);
+    }
   }
 
   setBearing(index, facing) {
@@ -661,6 +689,7 @@ export class Ward {
       enemy.chilled = false;
       enemy.speedFactor = 1;
       for (const tower of this.towers.values()) {
+        if (tower.pendingAim) continue;
         const reach = tower.ray ? contactDistance(tower.ray, enemy) : Number(tower.coverage.has(key));
         if (!reach) {
           tower.heat?.delete(enemy);
@@ -689,7 +718,7 @@ export class Ward {
       }
       for (const [crystal, remaining] of lingering) {
         const source = this.towers.get(crystal.site);
-        const touching = source?.ray ? touchesBeam(source.ray, enemy) : source?.coverage.has(key);
+        const touching = !source?.pendingAim && (source?.ray ? touchesBeam(source.ray, enemy) : source?.coverage.has(key));
         if (!touching) {
           damage += crystal.damage * Math.min(dt, remaining);
           burning = true;

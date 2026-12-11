@@ -179,7 +179,6 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
 #game-menu p{font-size:13px;line-height:1.5;color:var(--muted)}
 #confirm-reset p{margin-bottom:8px}
 
-#pack-reticle{position:absolute;width:26px;height:26px;border:2px dashed #eefff6;border-radius:50%;box-shadow:0 0 0 1px #283f3a;transform:translate(-50%,-50%);pointer-events:none}
 
 .targeting .crossing-hotspot{display:none}
 .targeting #build-options button:enabled .gem{filter:drop-shadow(0 0 2px #cfffe9) drop-shadow(0 0 1px white)}

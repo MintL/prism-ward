@@ -96,15 +96,7 @@ const ui = { selected: -1, hovered: -1, crossing: null };
 let mouseAiming = false;
 let aimPointer = null;
 let originalFacing;
-let snappedPack = null;
-let lastAim = null;
-const reticle = document.querySelector('#pack-reticle');
-const aimingTimeScale = 1 / 3;
-function clearSnap() {
-  snappedPack = lastAim = null;
-  reticle.hidden = true;
-}
-const lockedHint = 'Crystals are locked. Restart the wave to adjust them.';
+const lockedHint = 'Select a crystal to inspect it. Aim is available during play.';
 const readyHint = 'Select a crystal or a beam crossing.';
 let board;
 const saveKey = magmaOpening ? 'prism-ward.moonwell-magma' : 'prism-ward.furnace-run';
@@ -348,7 +340,7 @@ function updateCrossingControls() {
       button.setAttribute('aria-controls', 'crossing-info');
       button.setAttribute('aria-label', 'Inspect ' + reactionNames[ward.crossings.get(key).reaction] + ' crossing');
       button.onclick = () => {
-        if (armed || moving) return;
+        if (armed || moving || mouseAiming) return;
         ui.crossing = ui.crossing === key ? null : key;
         ui.selected = -1;
         armed = null;
@@ -408,7 +400,7 @@ function inspectCrystal(crystal) {
     return;
   }
   const placed = crystal.site !== null;
-  const hint = moving ? 'Choose a pedestal to move or swap.' :
+  const hint = ward.towers.get(crystal.site)?.pendingAim ? 'Beam offline. Aim and release to fire.' : moving ? 'Choose a pedestal to move or swap.' :
     !placed ? 'Select an empty pedestal to place this crystal.' : beamEffects[crystal.element];
   const specimen = specimenFor(crystal.element);
   const art = { gem: gem(specimen), portrait: crystalPortrait(specimen) };
@@ -430,8 +422,9 @@ function updateControls() {
   inspectCrystal(armed ?? selected?.crystal);
   updateCrossingControls();
   const editing = moving || mouseAiming;
-  move.parentElement.hidden = !selected || !ward.canEditCrystals || Boolean(ui.crossing);
-  move.hidden = aim.hidden = editing;
+  move.parentElement.hidden = !selected || (!ward.canEditCrystals && ward.phase !== 'running') || Boolean(ui.crossing);
+  move.hidden = editing || !ward.canEditCrystals;
+  aim.hidden = editing;
   cancelAction.hidden = !editing;
   wave.disabled ||= editing || Boolean(armed || targeting);
   ui.placing = Boolean(armed);
@@ -479,7 +472,6 @@ function place(index, crystal) {
 function closeSite(restoreFocus = false) {
   moving = false;
   mouseAiming = false;
-  clearSnap();
   armed = null;
   status.textContent = ward.canEditCrystals ? readyHint : lockedHint;
   const button = crossingButtons.get(ui.crossing) ?? siteButtons[ui.selected];
@@ -490,6 +482,7 @@ function closeSite(restoreFocus = false) {
 }
 
 function selectSite(index, focusAction = false) {
+  if (mouseAiming) return;
   if (targeting) return targeting.select(ward.towers.get(index)?.crystal);
   if (!ward.canEditCrystals) {
     if (!ward.towers.has(index) || ui.selected === index) return closeSite(focusAction);
@@ -576,54 +569,13 @@ if (board) {
   layoutBoard();
   let aimedClick = false;
   const isPlayfield = target => target === board.canvas || target.matches('.site-hotspot');
-  function trackPack() {
-    if (snappedPack === null) return;
-    const members = ward.enemies.filter(enemy => (enemy.packId ?? enemy) === snappedPack);
-    if (!members.length) return clearSnap();
-    const x = members.reduce((sum, enemy) => sum + enemy.x, 0) / members.length;
-    const z = members.reduce((sum, enemy) => sum + enemy.z, 0) / members.length;
-    // Keep the shot on a construct if the group spreads out around a corner.
-    const distance = enemy => Math.hypot(enemy.x - x, enemy.z - z);
-    const target = members.reduce((best, enemy) => distance(enemy) < distance(best) ? enemy : best);
-    ward.pointAt(ui.selected, target.x, target.z);
-    const screen = board.boardPosition(target.x, target.z, .34);
-    reticle.hidden = !screen.visible;
-    reticle.style.left = screen.x + 'px';
-    reticle.style.top = screen.y + 'px';
-    updateCrossingControls();
-  }
-
   function steer(event) {
     if (mouseAiming && event.target === siteButtons[ui.selected]) return;
-    const rect = viewport.getBoundingClientRect();
-    const x = event.clientX - rect.left, y = event.clientY - rect.top;
-    // A stationary pointer keeps following its pack until the player locks.
-    if (snappedPack !== null && lastAim && Math.hypot(x-lastAim.x, y-lastAim.y) < 3) return;
-    lastAim = { x, y };
-    let nearest = null, nearestDistance = Infinity;
-    for (const enemy of ward.enemies) {
-      const pack = enemy.packId ?? enemy;
-      const screen = board.boardPosition(enemy.x, enemy.z, .34);
-      const edge = board.boardPosition(enemy.x + .50, enemy.z, .34);
-      const radius = Math.max(10, Math.min(28, Math.hypot(edge.x-screen.x, edge.y-screen.y)));
-      const distance = Math.hypot(screen.x-x, screen.y-y);
-      const retained = snappedPack === pack;
-      if (!screen.visible || distance > radius * (retained ? 1.4 : 1)) continue;
-      const score = distance / (retained ? 1.4 : 1);
-      if (score < nearestDistance) {
-        nearest = pack;
-        nearestDistance = score;
-      }
-    }
-    snappedPack = nearest;
-    if (nearest !== null) return trackPack();
-    reticle.hidden = true;
     const point = board.aimPoint(event.clientX, event.clientY);
     if (point) ward.pointAt(ui.selected, point.x, point.z);
     updateCrossingControls();
   }
   arena.addEventListener('pointerdown', event => {
-    if (!ward.canEditCrystals) return;
     if (aimPointer !== null) {
       event.stopImmediatePropagation();
       return;
@@ -642,12 +594,12 @@ if (board) {
         (mouseAiming && event.pointerType === 'mouse' && isPlayfield(event.target))) steer(event);
   });
   function cancelAim() {
-    ward.setBearing(ui.selected, originalFacing);
+    if (ward.towers.get(ui.selected)?.pendingAim) ward.finishCombatAim(ui.selected, false);
+    else ward.setBearing(ui.selected, originalFacing);
     const pointer = aimPointer;
     aimPointer = null;
     if (pointer !== null && board.canvas.hasPointerCapture(pointer)) board.canvas.releasePointerCapture(pointer);
     mouseAiming = false;
-    clearSnap();
     updateControls();
     saveRun();
   }
@@ -662,9 +614,9 @@ if (board) {
   function releaseAim(event) {
     if (event.pointerId !== aimPointer) return;
     if (event.type !== 'pointerup') return cancelAim();
+    ward.finishCombatAim(ui.selected, true);
     aimPointer = null;
     mouseAiming = false;
-    clearSnap();
     status.textContent = 'Crystal direction locked.';
     updateControls();
     saveRun();
@@ -710,10 +662,9 @@ if (board) {
 
   const cancelCameraInput = bindCameraInput(arena, board, () => {
     ui.hovered = -1;
-    if (!moving && !armed) closeSite();
+    if (!moving && !armed && !mouseAiming) closeSite();
   }, beginCrystalDrag);
   arena.addEventListener('click', event => {
-    if (!ward.canEditCrystals) return;
     if (aimedClick && event.detail !== 0) {
       aimedClick = false;
       event.stopImmediatePropagation();
@@ -750,6 +701,7 @@ if (board) {
     updateControls();
   };
   aim.onclick = () => {
+    if (!ward.canEditCrystals && !ward.beginCombatAim(ui.selected)) return;
     originalFacing = ward.towers.get(ui.selected).facing;
     mouseAiming = true;
     updateControls();
@@ -843,6 +795,7 @@ if (board) {
     const starting = ward.phase === 'ready';
     if (starting) waveStart = ward.snapshot();
     ward.toggleWave();
+    updateControls();
     if (starting) {
       aimPointer = null;
       aimedClick = false;
@@ -919,15 +872,10 @@ if (board) {
     }
     let gameTime = dt;
     const { phase: previousPhase, core: previousCore } = ward;
-    const steering = (mouseAiming || aimPointer !== null) && ward.towers.has(ui.selected);
-    const slow = steering && ward.phase === 'running' && !tree.open && !draft.open;
-    if (steering && !tree.open && !draft.open) trackPack();
-    else if (!reticle.hidden) clearSnap();
-    const step = slow ? dt * aimingTimeScale : dt;
-    const events = ward.update(step);
+    const events = ward.update(dt);
     // Keep collision and reaction checks at normal intervals, even at 2×.
     if (doubleSpeed && ward.phase === 'running') {
-      events.push(...ward.update(step));
+      events.push(...ward.update(dt));
       gameTime += dt;
     }
     elapsed += gameTime;
@@ -942,9 +890,8 @@ if (board) {
       };
       status.textContent = messages[ward.phase];
       if (['draft', 'won', 'lost'].includes(ward.phase)) {
-        mouseAiming = false;
-        aimPointer = null;
-        clearSnap();
+        if (mouseAiming) cancelAim();
+        updateControls();
       }
       if (ward.phase === 'draft') {
         armed = null;

@@ -324,3 +324,36 @@ test('restoring the exact pre-aim bearing brings back the original crossing', ()
   assert.equal(ward.towers.get(5).facing, facing);
   assert.deepEqual([...ward.crossings.keys()], crossings);
 });
+
+test('combat aim disconnects the beam and crossing until cancelled or committed', () => {
+  const ward = setup();
+  const fire = ward.towers.get(5);
+  const original = fire.facing;
+  ward.toggleWave();
+  ward.update(0);
+  const enemy = ward.enemies[0];
+  Object.assign(enemy, { x: -4, z: 0, frozenFor: 5, health: 100 });
+  ward.enemies = [enemy];
+  assert.ok(ward.beginCombatAim(5));
+  assert.equal(ward.crossings.size, 0);
+  assert.equal(ward.beginCombatAim(1), false);
+  ward.pointAt(5, enemy.x, enemy.z);
+  ward.update(.1);
+  assert.equal(enemy.health, 100);
+  assert.equal(ward.firingReach(5), 0);
+  const restored = Ward.restore(ward.snapshot(), level);
+  assert.equal(restored.towers.get(5).facing, original);
+  assert.equal(restored.crossings.size, 1);
+  ward.finishCombatAim(5, false);
+  assert.equal(ward.crossings.size, 1);
+  assert.equal(fire.facing, original);
+  ward.beginCombatAim(5);
+  ward.pointAt(5, enemy.x, enemy.z);
+  ward.finishCombatAim(5, true);
+  assert.equal(ward.crossings.size, 0);
+  ward.update(.1);
+  assert.equal(enemy.health, 99);
+  assert.ok(ward.firingReach(5) > 0);
+  ward.toggleWave();
+  assert.equal(ward.beginCombatAim(5), false);
+});

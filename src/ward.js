@@ -68,13 +68,13 @@ export const golemArmor = 3;
 const iceSpeed = .65;
 const armorStrippedPerSecond = 1.5;
 export const shockDamage = 38;
-const freezeDuration = 1.1;
-const magmaDuration = 2.4;
+export const freezeDuration = 1.1;
+export const magmaDuration = 2.4;
 // Keep burn rate independent of the size of either reaction.
 const magmaReferenceSeconds = 2.7;
 const magmaDps = combinedDps => combinedDps * steamMultiplier / magmaReferenceSeconds;
-const maxMudDepth = 4;
-const mudSlowPerEntry = .13;
+export const maxMudDepth = 4;
+export const mudSlowPerEntry = .13;
 const reactionPairs = {
   'fire/water': 'steam', 'fire/ice': 'shock', 'ice/water': 'freeze',
   'earth/fire': 'magma', 'earth/water': 'mud', 'earth/ice': 'fracture',

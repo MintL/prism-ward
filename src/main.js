@@ -3,7 +3,7 @@ import { renderResearch } from './research.js';
 import { crystalPortrait, gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
-import { Ward, coreCapacity, cuts, elements, inventorySize, reactionNames, shockDamage, steamInterval, waveCount } from './ward.js';
+import { Ward, coreCapacity, cuts, elements, inventorySize, freezeDuration, magmaDuration, maxMudDepth, mudSlowPerEntry, reactionNames, shockDamage, steamInterval, waveCount } from './ward.js';
 
 import level from './furnace-level.json';
 const { sites } = level;
@@ -331,12 +331,11 @@ function updateCrossingControls() {
   details.hidden = Boolean(selected || targeting);
   if (selected) {
     const [pair, effect] = crossingDetails[selected.reaction];
-    const stats = reactionStats(selected);
     const gems = pair.split(' + ').map(name => gem(specimenFor(name.toLowerCase()))).join('');
     crossingInfo.innerHTML = `
       <div class="reaction-gems" aria-hidden="true">${gems}</div>
       <div class="identity"><strong>${reactionNames[selected.reaction]}</strong><small>${pair}</small></div>
-      ${inspectorStats(stats)}
+      ${reactionStats(selected)}
       <p>${effect}</p>`;
   }
   for (const [key, button] of crossingButtons) {
@@ -390,28 +389,36 @@ function layoutBoard() {
 }
 
 function reactionStats(tile) {
-  switch (tile.reaction) {
-    case 'magma':
-      return { attack: tile.magmaDps, unit: ' DPS', rate: 'Continuous' };
-    case 'steam':
-      return { attack: tile.steamDamage, unit: ' / pulse', rate: `Every ${steamInterval} s`, scale: shockDamage };
-    case 'shock':
-      return { attack: shockDamage, unit: ' / hit', rate: 'On entry', scale: shockDamage };
-    default:
-      return { attack: 0, unit: ' damage', rate: 'On entry' };
-  }
+  const timing = ['Trigger', 'On entry'];
+  const rowsForReaction = {
+    magma: () => [['Damage', Number(tile.magmaDps.toFixed(2)) + ' DPS'], ['Lingers', magmaDuration + ' s']],
+    steam: () => [['Pulse damage', Number(tile.steamDamage.toFixed(2))], ['Interval', steamInterval + ' s']],
+    shock: () => [['Damage', shockDamage], timing],
+    freeze: () => [['Freeze duration', freezeDuration + ' s'], timing],
+    mud: () => [['Max slow', Math.round(maxMudDepth * mudSlowPerEntry * 100) + '%'], timing],
+    fracture: () => [['Armor removed', '100%'], timing],
+  };
+  return `<div class="stats">${rowsForReaction[tile.reaction]().map(([label, value], index) =>
+    statRow(label, value, { secondary: index === 1 })).join('')}</div>`;
 }
 
-function inspectorStats({ attack, unit = '', rate, scale = Math.max(1, ...ward.crystals.map(item => item.damage)) }) {
-  const maximum = Math.max(attack, scale);
-  const value = Number(attack.toFixed(2)) + unit;
+function statRow(label, value, { secondary = false, meter = '', title = '' } = {}) {
+  return `<div${secondary ? ' class="secondary-stat"' : ''}${title ? ` title="${title}"` : ''}>
+    <span>${label}</span> <b>${value}</b>${meter}
+  </div>`;
+}
+
+function crystalStats(attack) {
+  const maximum = Math.max(1, ...ward.crystals.map(item => item.damage));
   return `<div class="stats">
-    <div title="${unit ? value : 'Damage per second of contact, compared with your strongest crystal'}"><span>Attack</span> <b>${value}</b>
-      <meter class="hud-meter" aria-label="Attack" aria-valuetext="${value}" max="${maximum}" value="${attack}"></meter>
-    </div>
-    <div class="fire-rate"><span>Rate of fire</span> <b>${rate}</b>
-      ${rate === 'Continuous' ? '<meter class="hud-meter" aria-label="Rate of fire" aria-valuetext="Continuous" value="1"></meter>' : ''}
-    </div>
+    ${statRow('Attack', attack, {
+      title: 'Damage per second of contact, compared with your strongest crystal',
+      meter: `<meter class="hud-meter" aria-label="Attack" max="${maximum}" value="${attack}"></meter>`,
+    })}
+    ${statRow('Rate of fire', 'Continuous', {
+      secondary: true,
+      meter: '<meter class="hud-meter" aria-label="Rate of fire" aria-valuetext="Continuous" value="1"></meter>',
+    })}
   </div>`;
 }
 
@@ -428,7 +435,7 @@ function inspectCrystal(crystal) {
     ${gem(specimenFor(crystal.element))}
     <div class="identity"><strong>${elements[crystal.element]}</strong>
       ${crystal.cut ? `<small>${crystal.cut.name}</small>` : ''}</div>
-    ${inspectorStats({ attack: crystal.damage, rate: 'Continuous' })}
+    ${crystalStats(crystal.damage)}
     ${crystalPortrait(specimenFor(crystal.element))}
     <p>${hint}</p>`;
 }

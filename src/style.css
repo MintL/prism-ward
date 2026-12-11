@@ -252,21 +252,15 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
 }
 .fragment-count{
   grid-column:1/-1;display:flex;align-items:center;column-gap:inherit;color:#e4eef5;
+  border-top:1px solid var(--line);margin-top:3px;padding-top:3px;
 }
-.fragment-count span{font:normal 14px var(--display-font)}
+.health-label,.fragment-count span{font:normal 14px var(--display-font)}
 .fragment-count b{margin-left:auto}
 .resources .fragment-count i{color:#e4bb83}
 @media(max-width:429px){
-  .fragment-count span{font-size:12px}
+  .health-label,.fragment-count span{font-size:12px}
 }
 .resources i{color:#ffa1aa}
-#core{width:100%;min-width:0;height:16px;--fill:#ed7880}
-/* Stretch the native bar and let the border snap both insets to equal device pixels. */
-@supports selector(::-webkit-meter-bar){
-  #core{padding:0}
-  #core::-webkit-meter-inner-element{display:flex}
-  #core::-webkit-meter-bar{box-sizing:border-box;border:2px solid #090e13}
-}
 #wave-compact{display:none}
 .wave-info{display:flex;align-items:center;gap:14px;padding:0 12px;height:var(--control-size)}
 .wave-enemies{display:flex;padding-left:12px;gap:12px;border-left:1px solid var(--line)}

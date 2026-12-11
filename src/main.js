@@ -85,10 +85,8 @@ const menuOptions = document.querySelector('#menu-options');
 const confirmation = document.querySelector('#confirm-reset');
 const reset = document.querySelector('#reset');
 const restartWave = document.querySelector('#restart-wave');
-const core = document.querySelector('#core');
 const coreValue = document.querySelector('#core-value');
 const fragmentCount = document.querySelector('#fragments');
-core.max = coreCapacity;
 const waveNumber = document.querySelector('#wave-number');
 const compactWave = document.querySelector('#wave-compact');
 const enemyCounts = document.querySelectorAll('.wave-enemies [data-kind]');
@@ -538,7 +536,6 @@ function rightClick(event, index) {
 
 function updateHud() {
   fragmentCount.textContent = String(ward.fragments);
-  core.value = ward.core;
   coreValue.textContent = `${ward.core}/${coreCapacity}`;
   waveNumber.textContent = `Wave ${ward.waveIndex + 1} of ${waveCount}`;
   compactWave.textContent = `${ward.waveIndex + 1}/${waveCount}`;

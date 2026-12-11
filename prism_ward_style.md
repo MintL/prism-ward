@@ -48,7 +48,7 @@ Keep the road, beam endpoints and crossings visible. Put persistent information 
 
 ### Placement and hierarchy
 
-- **Top left.** Pair the rose heart with a horizontal health meter and a tabular value such as `15/15`. Place an amber shard icon beneath the heart and align the Fragments count with the health value above. Keep the Fragments label visible at all widths in regular Georgia. Match the count to the health value’s tabular numerals. Leave out the logo, score, Essence, Skills and visible icon captions. Keep the meter and inspector aligned by sharing `--inspector-width`.
+- **Top left.** Pair the rose heart with the Health label and a tabular value such as `15/15`. Separate the rows with a thin rule. Place an amber shard icon beneath the heart and align the Fragments count with the health value above. Keep the Fragments label visible at all widths in regular Georgia. Match the count to the health value’s tabular numerals. Leave out the logo, score, Essence, Skills and visible icon captions. Keep the panel and inspector aligned by sharing `--inspector-width`.
 - **Top center.** Lead with the wave number. A single vertical rule separates it from the Normal, Armored and Fast icons. Show only types present in the wave, with their total counts. Keep names available on hover and to screen readers.
 - **Wave controls.** Place the primary button and square fast-forward toggle beside the wave panel. Keep the primary button’s width steady as its action changes. Use faceted symbols for play, pause and fast-forward. A dark face means normal speed. A copper face and `aria-pressed="true"` indicate 2× speed. Keep the F shortcut in the tooltip.
 - **Top right.** Place Fullscreen and Game menu here. The menu holds Restart wave, day/night lighting, wave selection and New game. Use two columns on short landscape screens.
@@ -75,9 +75,9 @@ Use the classes in [the stylesheet](src/style.css) for both the board and its di
 
 ### Compact layouts
 
-At 960 × 580 px and above, dock the inspector on the left. Its base width is `clamp(282px, 24vw, 334px)`. Scale the health bar, wave group, view controls, game menu and inspector together as the viewport grows beyond 1300 × 700 px. Use half the proportional increase in the limiting dimension, capped at 1.5× total scale. Below 960 px wide or 580 px tall, move the inspector to the bottom, replace the portrait with a small gem and keep actions beside the details. Respect the device’s safe areas.
+At 960 × 580 px and above, dock the inspector on the left. Its base width is `clamp(282px, 24vw, 334px)`. Scale the health panel, wave group, view controls, game menu and inspector together as the viewport grows beyond 1300 × 700 px. Use half the proportional increase in the limiting dimension, capped at 1.5× total scale. Below 960 px wide or 580 px tall, move the inspector to the bottom, replace the portrait with a small gem and keep actions beside the details. Respect the device’s safe areas.
 
-Keep health, wave information, playback and view controls on one row. Center the wave group when space permits. Let the health meter shrink while keeping the heart, life total and enemy counts visible. Below 650 px wide, show the primary action as an icon with its accessible label. Below 560 px, shorten the visible wave title to a fraction such as `10/10`. Keep the full title available to screen readers.
+Keep health, wave information, playback and view controls on one row. Center the wave group when space permits. Keep both status labels and their values readable as the panel narrows. Below 650 px wide, show the primary action as an icon with its accessible label. Below 560 px, shorten the visible wave title to a fraction such as `10/10`. Keep the full title available to screen readers.
 
 <img src="docs/art/hud-phone.png" width="290" alt="Phone layout with Fire selected in the bottom inspector and 2× speed enabled">
 

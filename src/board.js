@@ -5,7 +5,7 @@ import { loadMoonwell } from '../art/moonwell/moonwell.js';
 import layout from '../art/moonwell/s-bend.json';
 import level from './furnace-level.json';
 import * as THREE from 'three';
-import { aimCycleSeconds, beamOffline, turnSeconds, golemArmor, reactionFootprint, magmaRadius, reactionRadius, steamRadius } from './ward.js';
+import { fragmentLifetime, fragmentRiseAt, aimCycleSeconds, beamOffline, turnSeconds, golemArmor, reactionFootprint, magmaRadius, reactionRadius, steamRadius } from './ward.js';
 
 const { sites } = level;
 const beamWidth = .5;
@@ -485,7 +485,7 @@ export async function createBoard(container, onViewChange) {
   const forecast = makeReactionPreview(scene);
   const groundEffects = new Map();
   const enemies = new Map();
-  const breakups = [];
+  const breakups = new Map();
   const particles = [];
   const steamEffects = [];
   const steamTexture = makeSteamTexture();
@@ -700,41 +700,65 @@ export async function createBoard(container, onViewChange) {
     }
   }
 
-  function breakApart(enemy, time) {
-    const view = enemies.get(enemy) ?? makeEnemy(scene, kit, enemy);
+  function breakApart(drop, enemy) {
+    const view = enemies.get(enemy) ?? makeEnemy(scene, kit, drop);
     enemies.delete(enemy);
-    view.root.position.set(enemy.x, .02, enemy.z);
-    view.model.rotation.set(0, enemy.facing, 0);
-
+    view.mixer.setTime(0);
+    view.root.position.set(drop.x, .02, drop.z);
+    view.model.rotation.set(0, drop.facing, 0);
+    view.root.updateMatrixWorld(true);
     view.bar.visible = view.soaked.visible = false;
-    for (const { part } of view.surfaces) part.material = hitFlash;
+    view.plates.forEach(plate => { plate.visible = false; });
+    const materials = new Map();
+    for (const { part, material } of view.surfaces) {
+      if (!materials.has(material)) {
+        const fading = material.clone();
+        fading.transparent = true;
+        materials.set(material, fading);
+      }
+      part.material = materials.get(material);
+    }
+
     const parts = view.limbs.map((mesh, i) => {
-      const angle = i * 2.4;
-      return {
-        mesh, origin: mesh.position.clone(), scale: mesh.scale.clone(),
-        dx: mesh.position.x * 1.7 + Math.cos(angle) * .22,
-        dz: Math.sin(angle) * .36, lift: .12 + .06 * (i % 3),
-      };
+      const origin = mesh.position.clone();
+      const scale = mesh.scale.clone();
+      const angle = i * 2.4 + drop.facing;
+      const radius = .22 + (i % 3) * .075;
+      // Measure the resting pose so each differently shaped limb sits on the road.
+      const tilt = (i % 2 ? 1 : -1) * (1.1 + .18 * i);
+      mesh.rotation.set(tilt, 0, tilt * .4);
+      mesh.scale.copy(scale).multiplyScalar(.64);
+      const bottom = new THREE.Box3().setFromObject(mesh).min.y;
+      const restY = origin.y + .035 - bottom;
+      return { mesh, origin, scale, angle, radius, tilt, restY };
     });
-    breakups.push({ view, parts, start: time });
+    breakups.set(drop, { root: view.root, parts, materials });
   }
 
-  function syncBreakups(time, reset) {
-    for (let i = breakups.length - 1; i >= 0; i--) {
-      const { view, parts, start } = breakups[i];
-      const age = time - start;
-      const t = Math.max(0, (age - .065) / .36);
-      if (reset || t >= 1) {
-        view.root.removeFromParent();
-        breakups.splice(i, 1);
-        continue;
-      }
-      if (age > .09) for (const { part, material } of view.surfaces) part.material = material;
-      for (const { mesh, origin, scale, dx, dz, lift } of parts) {
-        const y = origin.y * (1 - t * t) + 4 * lift * t * (1 - t);
-        mesh.position.set(origin.x + dx * t, y, origin.z + dz * t);
-        mesh.rotation.set(dz * t * 6, 0, -dx * t * 7);
-        mesh.scale.copy(scale).multiplyScalar(1 - t ** 3);
+  function syncBreakups(drops) {
+    for (const [drop, view] of breakups) {
+      if (drops.includes(drop)) continue;
+      view.root.removeFromParent();
+      for (const material of view.materials.values()) material.dispose();
+      breakups.delete(drop);
+    }
+    for (const drop of drops) {
+      if (!breakups.has(drop)) breakApart(drop);
+      const { parts, materials } = breakups.get(drop);
+      const fall = reducedMotion ? 1 : Math.min(1, drop.age / .48);
+      const rise = THREE.MathUtils.smoothstep(drop.age, fragmentRiseAt, fragmentLifetime);
+      const fade = THREE.MathUtils.smoothstep(drop.age, fragmentRiseAt + .35, fragmentLifetime);
+      for (const material of materials.values()) material.opacity = 1 - fade;
+      for (const { mesh, origin, scale, angle, radius, tilt, restY } of parts) {
+        const orbit = angle + (reducedMotion ? 0 : rise * 2.7);
+        const spread = radius * fall * (1 - rise * .48);
+        mesh.position.set(
+          origin.x + Math.cos(orbit) * spread,
+          THREE.MathUtils.lerp(origin.y, restY, fall * fall) + .55 * fall * (1 - fall) + rise * (reducedMotion ? .08 : .82),
+          origin.z + Math.sin(orbit) * spread,
+        );
+        mesh.rotation.set(tilt * fall, reducedMotion ? 0 : rise * 2, tilt * .4 * fall);
+        mesh.scale.copy(scale).multiplyScalar(1 - .36 * fall);
       }
     }
   }
@@ -743,9 +767,9 @@ export async function createBoard(container, onViewChange) {
     const steamHits = new Set();
     for (const event of events) {
       if (event.type === 'steam') for (const target of event.targets) steamHits.add(target);
-      if (event.type === 'banished' && !reducedMotion) breakApart(event.enemy, time);
+      if (event.type === 'banished') breakApart(event.drop, event.enemy);
     }
-    syncBreakups(time, ward.phase === 'ready');
+    syncBreakups(ward.fragmentDrops);
     const active = new Set();
     for (const enemy of ward.enemies) {
       active.add(enemy);

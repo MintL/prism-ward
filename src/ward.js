@@ -293,6 +293,9 @@ function resolveCrossings(towers, freeAim, previewTower) {
   return new Map(active.map(tile => [tile.key, tile]));
 }
 
+// All fragment timing uses simulation seconds so pausing and fast-forward stay in sync.
+export const fragmentRiseAt = 2.8;
+export const fragmentLifetime = fragmentRiseAt + 1.15;
 export const inventorySize = 8;
 
 export class Ward {
@@ -304,6 +307,8 @@ export class Ward {
   magma = new Map();
   mud = new Map();
   enemies = [];
+  fragmentDrops = [];
+  fragments = 0;
   phase = 'draft';
   waveIndex = 0;
   constructor(level = intakeLevel) {
@@ -318,6 +323,7 @@ export class Ward {
       enemyHealthScale: this.level.enemyHealthScale ?? 1,
       phase: this.phase, waveIndex: this.waveIndex, openingPicks: this.openingPicks,
       coreCapacity, core: this.core, banished: this.banished, spawned: this.spawned, spawnIn: this.spawnIn,
+      fragments: this.fragments, fragmentDrops: this.fragmentDrops.map(drop => ({ ...drop })),
       turns: [...this.towers].filter(([, tower]) => tower.turn)
         .map(([site, tower]) => ({ site, ...tower.turn })),
       magma: [...this.magma], mud: [...this.mud],
@@ -350,6 +356,14 @@ export class Ward {
     for (const key of ['phase', 'waveIndex', 'openingPicks', 'core', 'banished', 'spawned', 'spawnIn']) {
       ward[key] = data[key];
     }
+    ward.fragments = data.fragments ?? 0;
+    requireValid(Number.isSafeInteger(ward.fragments) && ward.fragments >= 0);
+    ward.fragmentDrops = (data.fragmentDrops ?? []).map(drop => {
+      requireValid(['clay', 'runner', 'golem'].includes(drop.kind) &&
+        [drop.x, drop.z, drop.facing, drop.age].every(Number.isFinite) &&
+        drop.age >= 0 && drop.age < fragmentLifetime);
+      return { ...drop };
+    });
     // Preserve damage from five-life saves without reviving a defeated core.
     if (ward.core > 0) ward.core += coreCapacity - savedCapacity;
     const cards = [...pickups, veiled, upgrade, sharpen];
@@ -660,7 +674,7 @@ export class Ward {
       return Ward.restore({ ...checkpoint, crystals: state.crystals, turns: [] }, this.level);
     }
     return Ward.restore({
-      ...state, turns: [], waveIndex, phase: 'ready', core: checkpoint?.core ?? this.core,
+      ...state, fragmentDrops: [], turns: [], waveIndex, phase: 'ready', core: checkpoint?.core ?? this.core,
       offer: [], openingPicks: 0, enemies: [], spawned: 0, banished: 0, spawnIn: 0, magma: [], mud: [],
     }, this.level);
   }
@@ -680,6 +694,7 @@ export class Ward {
   }
 
   update(dt) {
+    if (this.phase === 'lost') this.#collectFragments(dt);
     if (this.phase !== 'running' && this.phase !== 'ready') return [];
     const turning = [...this.towers.values()].filter(tower => tower.turn);
     if (!turning.length) return this.#updateWave(dt);
@@ -705,8 +720,19 @@ export class Ward {
     return events;
   }
 
+  #collectFragments(dt) {
+    for (let i = this.fragmentDrops.length - 1; i >= 0; i--) {
+      const drop = this.fragmentDrops[i];
+      drop.age += dt;
+      if (drop.age < fragmentLifetime) continue;
+      this.fragments += 1;
+      this.fragmentDrops.splice(i, 1);
+    }
+  }
+
   #updateWave(dt) {
     if (this.phase !== 'running') return [];
+    this.#collectFragments(dt);
     const wave = waves[this.waveIndex];
     const waveSize = wave.count;
     const events = [];
@@ -865,7 +891,9 @@ export class Ward {
       enemy.frozenFor = Math.max(0, (enemy.frozenFor ?? 0) - dt);
       if (enemy.health <= 0) {
         this.banished += 1;
-        events.push({ type: 'banished', enemy, x: enemy.x, z: enemy.z });
+        const drop = { kind: enemy.kind ?? 'clay', facing: enemy.facing, x: enemy.x, z: enemy.z, age: 0 };
+        this.fragmentDrops.push(drop);
+        events.push({ type: 'banished', enemy, drop, x: enemy.x, z: enemy.z });
         return false;
       }
 
@@ -885,7 +913,7 @@ export class Ward {
       else this.magma.set(key, { ...pool, remaining: pool.remaining - dt });
     }
     if (this.core === 0) this.phase = 'lost';
-    else if (this.spawned === waveSize && this.enemies.length === 0) {
+    else if (this.spawned === waveSize && this.enemies.length === 0 && this.fragmentDrops.length === 0) {
       if (this.waveIndex + 1 === waveCount) this.phase = 'won';
       else this.dealDraft();
     }

@@ -87,6 +87,7 @@ const reset = document.querySelector('#reset');
 const restartWave = document.querySelector('#restart-wave');
 const core = document.querySelector('#core');
 const coreValue = document.querySelector('#core-value');
+const fragmentCount = document.querySelector('#fragments');
 core.max = coreCapacity;
 const waveNumber = document.querySelector('#wave-number');
 const compactWave = document.querySelector('#wave-compact');
@@ -125,7 +126,7 @@ try {
       // Older saves record the living and banished counts but no wave-start checkpoint.
       const breaches = ward.spawned - ward.banished - ward.enemies.length;
       waveStart = { ...ward.snapshot(), phase: 'ready', core: Math.min(coreCapacity, ward.core + breaches),
-        enemies: [], spawned: 0, banished: 0, spawnIn: 0, magma: [], mud: [] };
+        fragmentDrops: [], enemies: [], spawned: 0, banished: 0, spawnIn: 0, magma: [], mud: [] };
     }
   }
 } catch (error) {
@@ -536,6 +537,7 @@ function rightClick(event, index) {
 }
 
 function updateHud() {
+  fragmentCount.textContent = String(ward.fragments);
   core.value = ward.core;
   coreValue.textContent = `${ward.core}/${coreCapacity}`;
   waveNumber.textContent = `Wave ${ward.waveIndex + 1} of ${waveCount}`;
@@ -544,7 +546,7 @@ function updateHud() {
   for (const item of enemyCounts) {
     const count = counts[item.dataset.kind];
     item.querySelector('b').textContent = count;
-    item.classList.toggle('absent', count === 0);
+    item.hidden = count === 0;
   }
   const action = waveActions[ward.phase];
   wave.querySelector('span').textContent = action;
@@ -877,7 +879,7 @@ if (board) {
       return;
     }
     let gameTime = dt;
-    const { phase: previousPhase, core: previousCore } = ward;
+    const { phase: previousPhase, core: previousCore, fragments: previousFragments } = ward;
     const events = ward.update(dt);
     // Keep collision and reaction checks at normal intervals, even at 2×.
     if (doubleSpeed && ward.phase === 'running') {
@@ -887,7 +889,7 @@ if (board) {
     if (events.some(event => event.type === 'pedestal-ready')) updateControls();
     elapsed += gameTime;
     crystalTime += frameSeconds;
-    if (previousPhase !== ward.phase || previousCore !== ward.core) updateHud();
+    if (previousPhase !== ward.phase || previousCore !== ward.core || previousFragments !== ward.fragments) updateHud();
     if (previousPhase !== ward.phase) {
       const messages = {
         draft: `Wave ${ward.waveIndex + 1} cleared. Choose a reward.`,

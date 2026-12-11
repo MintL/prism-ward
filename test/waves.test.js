@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Ward } from '../src/ward.js';
+import { Ward, fragmentLifetime } from '../src/ward.js';
 
 test('two opening picks, one reward between waves, and a fresh level inventory', () => {
   for (const element of ['fire', 'water']) {
@@ -28,6 +28,17 @@ test('two opening picks, one reward between waves, and a fresh level inventory',
       ward.spawned = ward.waveSize;
       for (const enemy of ward.enemies) enemy.health = 0;
       ward.update(0);
+      assert.equal(ward.phase, 'running');
+      const balance = ward.fragments;
+      const pending = ward.fragmentDrops.length;
+      assert.ok(pending > 0);
+      ward.update(fragmentLifetime - .1);
+      const resumed = Ward.restore(ward.snapshot());
+      resumed.update(.11);
+      ward.update(.11);
+      assert.equal(ward.fragments, balance + pending);
+      assert.equal(resumed.fragments, ward.fragments);
+      assert.equal(ward.fragmentDrops.length, 0);
       if (wave === 9) break;
       ward.update(120);
       ward.toggleWave();

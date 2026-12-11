@@ -239,16 +239,24 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
 .hud-row{
   --control-size:44px;
   position:absolute;z-index:2;top:var(--hud-top);left:var(--hud-left);right:var(--hud-right);
-  display:grid;align-items:center;gap:12px;
+  display:grid;align-items:start;gap:12px;
   grid-template-columns:minmax(var(--inspector-width,150px),1fr) max-content minmax(max-content,1fr);
   white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none;
 }
 .hud-row>*{pointer-events:auto}
 .hud-row .hud-icon{width:var(--control-size);height:var(--control-size)}
-.resources,.wave-hud{display:flex;align-items:center;gap:10px}
-.resources{min-width:0;width:min(100%,var(--inspector-width,240px));height:var(--control-size);padding:0 12px}
+.wave-hud{display:flex;align-items:center;gap:10px}
+.resources{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:10px;
+  min-width:0;width:min(100%,var(--inspector-width,240px));padding:5px 12px;
+}
+.fragment-count{
+  grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;
+  color:var(--muted);font-size:12px;
+}
+.fragment-count b{color:#e4eef5}
 .resources i{color:#ffa1aa}
-#core{flex:1;width:0;min-width:0;height:16px;--fill:#ed7880}
+#core{width:100%;min-width:0;height:16px;--fill:#ed7880}
 /* Stretch the native bar and let the border snap both insets to equal device pixels. */
 @supports selector(::-webkit-meter-bar){
   #core{padding:0}
@@ -262,7 +270,7 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
 .wave-enemies i{color:#ebb781}
 .wave-enemies [data-kind=golem] i{color:#a7caff}
 .wave-enemies [data-kind=runner] i{color:var(--accent)}
-.wave-enemies .absent{opacity:.52}
+.wave-enemies [hidden]{display:none}
 .resources b,.wave-enemies b{font-size:16px}
 .wave-hud #wave{flex:none;width:152px;height:var(--control-size);padding-inline:6px}
 #fast-forward svg{width:24px;height:24px}

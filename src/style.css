@@ -251,10 +251,15 @@ dialog{color:inherit;width:min(450px,94vw);padding:24px;box-shadow:0 20px 100px 
   min-width:0;width:min(100%,var(--inspector-width,240px));padding:5px 12px;
 }
 .fragment-count{
-  grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;
-  color:var(--muted);font-size:12px;
+  grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:center;
+  color:#e4eef5;font-size:13px;font-weight:600;
 }
-.fragment-count b{color:#e4eef5}
+.fragment-count b{font-family:inherit;font-weight:600;text-align:right}
+.resources .fragment-count i{color:#e4bb83}
+@media(max-width:429px){
+  .fragment-count span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .fragment-count b{grid-column:2/-1}
+}
 .resources i{color:#ffa1aa}
 #core{width:100%;min-width:0;height:16px;--fill:#ed7880}
 /* Stretch the native bar and let the border snap both insets to equal device pixels. */

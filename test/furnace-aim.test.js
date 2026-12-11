@@ -356,10 +356,12 @@ test('preview keeps the live reaction until commit, then the turn survives pause
   restored.update(.5);
   assert.equal(restored.towers.get(5).turn.elapsed, 1);
   restored.toggleWave();
-  restored.update(.6);
+  restored.update(2.4);
   assert.equal(restored.enemies[0].health, 100);
-  restored.update(.4);
+  restored.update(.3);
   assert.ok(Math.abs(restored.enemies[0].health - 97) < 1e-8);
+  assert.equal(restored.beginAim(5), false);
+  restored.update(4 - restored.towers.get(5).turn.elapsed);
   assert.ok(restored.beginAim(5));
 });
 
@@ -387,7 +389,7 @@ test('the preview predicts the committed reaction without moving the live crossi
     assert.equal([...ward.crossings.values()][0], original);
     ward.finishAim(5, true);
     assert.equal(ward.crossings.size, 0);
-    ward.update(2);
+    ward.update(4);
     const actual = [...ward.crossings.values()][0];
     assert.equal(actual.reaction, predicted.reaction);
     assert.ok(Math.hypot(actual.x - predicted.x, actual.z - predicted.z) < 1e-9);
@@ -401,7 +403,7 @@ test('Ready previews preserve the crossing and a committed turn finishes before 
   assert.equal(ward.crossings.size, 1);
   ward.finishAim(5, true);
   assert.ok(ward.towers.get(5).turn);
-  ward.update(2);
+  ward.update(4);
   assert.equal(ward.towers.get(5).turn, undefined);
   assert.equal(ward.phase, 'ready');
   assert.equal(ward.crossings.size, 0);

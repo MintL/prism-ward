@@ -30,7 +30,7 @@ Find out whether choosing a pedestal feels consequential when a crystal can defe
 
 - Extend this furnace playtest to ten waves. Keep the opening three intact and introduce small, fast clay runners in wave four. Starting values are 1.7× walking speed and 65% light health. If runners routinely slip through a well-aimed bridge beam, lower their health.
 
-- Implement limited range and more placement choices first. Aim while Ready or running. Preview with the live beam and crossing active. Commit spends about two seconds turning the pedestal and relighting the lens and beam. Keep placement, swaps and quick rotation locked, and aim only while time advances. Keep inspection and panning available. Restart wave returns to Ready with the setup intact.
+- Implement limited range and more placement choices first. Aim while Ready or running. Preview with the live beam and crossing active. Commit spends four seconds turning the pedestal and relighting the lens and beam. Keep placement, swaps and quick rotation locked, and aim only while time advances. Keep inspection and panning available. Restart wave returns to Ready with the setup intact.
 - Initially tested 4.5 tiles from the center of the pedestal in every direction. Clip at the yard boundary, taper the visible tip and use the same endpoint for beam contact and crossings.
 - Add an intake ledge, east bridge socket, bridge overlook and near gallery socket. Append them after the original five so existing saves keep their pedestal assignments.
 - Start Fire on the intake ledge and Water on the upper gallery with Steam on the road. Ice and Earth remain available to try a second defense.
@@ -185,3 +185,5 @@ Watch whether a player lets a runner through to preserve an upstream crossing wh
 - Preserved the elemental facet and lens colors during the offline turn. Chromium showed red and amber Fire facets with the beam off. All 56 tests and the production build passed.
 
 - Smoothed the fade at the old heading and staggered the stronger restart pulses across crystal, lens and beam within the two-second turn. Chromium sampled 33 frames per turn in both motion settings, confirming separate ignition times, smooth shutdown at a fixed heading and a continuous rise with reduced motion. All 56 tests and the build passed.
+
+- Doubled the committed aim cycle to four seconds of game time. Beam damage resumes at 3.4 seconds. Chromium verified the stagger and full duration with normal and reduced motion. All 56 tests and the build passed.

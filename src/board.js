@@ -132,7 +132,7 @@ const beamMaterials = {
 const towerAssets = { fire: 'F1', water: 'F2', earth: 'F3', ice: 'F4' };
 
 // A short first strike, a deep dropout, then a longer, uneven recovery.
-const shutdownSeconds = .18;
+const shutdownSeconds = aimCycleSeconds * .09;
 const ignitionKeys = [[0, 0], [.18, 1.4], [.38, .08], [.7, 1.15], [.84, .64], [1, 1]];
 function restartGlow(elapsed, start, reducedMotion) {
   const progress = (elapsed - start) / (aimCycleSeconds - start);
@@ -605,8 +605,8 @@ export async function createBoard(container, onViewChange) {
         const eased = THREE.MathUtils.smoothstep(turn.elapsed, shutdownSeconds, turnSeconds);
         const delta = (tower.facing - turn.from + 6) % 4 - 2;
         facing = turn.from + eased * delta;
-        crystalGlow = restartGlow(turn.elapsed, turnSeconds - .28, reducedMotion);
-        lensGlow = restartGlow(turn.elapsed, turnSeconds - .14, reducedMotion);
+        crystalGlow = restartGlow(turn.elapsed, aimCycleSeconds * .71, reducedMotion);
+        lensGlow = restartGlow(turn.elapsed, aimCycleSeconds * .78, reducedMotion);
         beamGlow = restartGlow(turn.elapsed, turnSeconds, reducedMotion);
         if (fading) {
           beamGlow = 1 - THREE.MathUtils.smootherstep(turn.elapsed, 0, shutdownSeconds);

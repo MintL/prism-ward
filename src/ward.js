@@ -259,8 +259,8 @@ function identifyCrossing(tile, firstSite, secondSite) {
   return tile;
 }
 
-export const turnSeconds = 1.7;
-export const aimCycleSeconds = 2;
+export const aimCycleSeconds = 4;
+export const turnSeconds = aimCycleSeconds * .85;
 
 export function beamOffline(tower) {
   return Boolean(tower?.turn && tower.turn.elapsed < turnSeconds);

@@ -393,6 +393,10 @@ function crystalStats(crystal) {
   </div>`;
 }
 
+function aimHint(meeting) {
+  return meeting ? `Release to form ${reactionNames[meeting.reaction]} in the marked area.` : 'Release to turn toward the preview beam.';
+}
+
 function inspectCrystal(crystal) {
   if (!crystal) {
     details.replaceChildren();
@@ -400,7 +404,7 @@ function inspectCrystal(crystal) {
   }
   const placed = crystal.site !== null;
   const tower = ward.towers.get(crystal.site);
-  const hint = tower?.pendingAim ? 'Release to turn toward the faded beam.' :
+  const hint = tower?.pendingAim ? `<span class="aim-hint">${aimHint(tower.pendingAim.meeting)}</span>` :
     tower?.turn ? 'Pedestal turning and restarting.' : moving ? 'Choose a pedestal to move or swap.' :
     !placed ? 'Select an empty pedestal to place this crystal.' : beamEffects[crystal.element];
   const specimen = specimenFor(crystal.element);
@@ -575,7 +579,9 @@ if (board) {
     if (mouseAiming && event.target === siteButtons[ui.selected]) return;
     const point = board.aimPoint(event.clientX, event.clientY);
     if (point) ward.pointAt(ui.selected, point.x, point.z);
-    updateCrossingControls();
+    const hint = details.querySelector('.aim-hint');
+    const text = aimHint(ward.towers.get(ui.selected)?.pendingAim?.meeting);
+    if (hint && hint.textContent !== text) hint.textContent = text;
   }
   arena.addEventListener('pointerdown', event => {
     if (aimPointer !== null) {

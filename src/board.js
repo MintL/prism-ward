@@ -5,13 +5,13 @@ import { loadMoonwell } from '../art/moonwell/moonwell.js';
 import layout from '../art/moonwell/s-bend.json';
 import level from './furnace-level.json';
 import * as THREE from 'three';
-import { aimCycleSeconds, beamOffline, turnSeconds, golemArmor, magmaRadius, reactionRadius, steamRadius } from './ward.js';
+import { aimCycleSeconds, beamOffline, turnSeconds, golemArmor, reactionFootprint, magmaRadius, reactionRadius, steamRadius } from './ward.js';
 
 const { sites } = level;
 const beamWidth = .5;
 const beamHeight = .14;
 const emitterHeight = .46;
-const emitterReach = .39;
+const emitterReach = .30;
 const barWidth = .86;
 const stone = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, ...options });
 const flat = (color, options = {}) => new THREE.MeshBasicMaterial({ color, ...options });
@@ -131,8 +131,8 @@ const beamMaterials = {
 };
 const towerAssets = { fire: 'F1', water: 'F2', earth: 'F3', ice: 'F4' };
 
-const lensHousing = new THREE.CylinderGeometry(.235, .19, .23, 24).rotateX(Math.PI / 2);
-const lensRim = new THREE.TorusGeometry(.20, .026, 8, 24);
+const lensHousing = new THREE.CylinderGeometry(.207, .18, .09, 24).rotateX(Math.PI / 2);
+const lensRim = new THREE.TorusGeometry(.19, .014, 8, 24);
 const lensGlass = new THREE.SphereGeometry(1, 24, 12);
 const brass = stone('#ab8651', { metalness: .48, roughness: .36 });
 const offlineCrystal = stone('#29303b');
@@ -145,14 +145,14 @@ function makeSite(scene, site) {
   const rotor = new THREE.Group();
   root.add(rotor);
   const beam = mesh(rotor, beamGeometry, beamMaterials.fire.clone(), 0, emitterHeight, 0);
-  mesh(rotor, lensHousing, darkStone, 0, emitterHeight, -.24);
-  mesh(rotor, lensRim, brass, 0, emitterHeight, -.35);
-  const lens = mesh(rotor, lensGlass, stone('#ffffff', { roughness: .17, metalness: .18 }), 0, emitterHeight, -.35);
-  lens.scale.set(.19, .19, .055);
+  mesh(rotor, lensHousing, darkStone, 0, emitterHeight, -.245);
+  mesh(rotor, lensRim, brass, 0, emitterHeight, -.289);
+  const lens = mesh(rotor, lensGlass, stone('#ffffff', { roughness: .17, metalness: .18 }), 0, emitterHeight, -.289);
+  lens.scale.set(.18, .18, .019);
   const previewPivot = new THREE.Group();
   root.add(previewPivot);
   const preview = mesh(previewPivot, beamGeometry, beamMaterials.fire.clone(), 0, emitterHeight, 0);
-  preview.material.uniforms.strength.value = .32;
+  preview.material.uniforms.strength.value = .8;
   const impact = mesh(rotor, octahedron, flat('#ffffff'), 0, emitterHeight, 0);
   impact.scale.setScalar(.095);
   const emitterLight = new THREE.PointLight(0xffffff, 0, 2.4);
@@ -170,6 +170,22 @@ const rangeDisk = new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2);
 const rangeEdge = new THREE.RingGeometry(.96, 1, 64).rotateX(-Math.PI / 2);
 const rangeInk = new THREE.RingGeometry(.92, 1, 64).rotateX(-Math.PI / 2);
 const darkRim = flat('#292133', { transparent: true, opacity: .8, depthWrite: false });
+
+// A broken perimeter marks the predicted footprint alongside the live reaction.
+function makeReactionPreview(scene) {
+  const group = new THREE.Group();
+  scene.add(group);
+  const fill = flat('#ffffff', { transparent: true, opacity: .20, depthWrite: false });
+  mesh(group, rangeDisk, fill, 0, .084, 0);
+  const edge = new THREE.RingGeometry(.955, 1, 96).rotateX(-Math.PI / 2);
+  const triangles = Array.from(edge.index.array);
+  edge.setIndex(triangles.filter((_, i) => Math.floor(i / 6) % 6 < 4));
+  mesh(group, edge, flat('#292133'), 0, .09, 0);
+  const highlight = mesh(group, edge, flat('#fff1d2'), 0, .094, 0);
+  highlight.scale.setScalar(.975);
+  group.visible = false;
+  return { group, fill };
+}
 
 // Keep a low bank of vapor at the edge while taller wisps rise from the center.
 function makeSimmer(texture) {
@@ -451,6 +467,7 @@ export async function createBoard(container, onViewChange) {
   scenery.group.getObjectByName('C2_Heart').add(coreLight);
   const siteViews = sites.map(site => makeSite(scene, site));
   const activeMarkers = {};
+  const forecast = makeReactionPreview(scene);
   const groundEffects = new Map();
   const enemies = new Map();
   const breakups = [];
@@ -511,6 +528,14 @@ export async function createBoard(container, onViewChange) {
   }
 
   function syncTowers(ward, ui, time, crystalTime) {
+    const meeting = ward.towers.get(ui.selected)?.pendingAim?.meeting;
+    forecast.group.visible = Boolean(meeting);
+    if (meeting) {
+      forecast.group.position.set(meeting.x, 0, meeting.z);
+      const radius = reactionFootprint(meeting.reaction);
+      forecast.group.scale.set(radius, 1, radius);
+      forecast.fill.color.copy(meeting.reaction === 'magma' ? beamMaterials.fire.uniforms.tint.value : reactionColors[meeting.reaction].color);
+    }
     siteViews.forEach((view, index) => {
       const tower = ward.towers.get(index);
       const id = tower ? towerAssets[tower.element] : 'A6';
@@ -535,7 +560,7 @@ export async function createBoard(container, onViewChange) {
       const reach = ward.firingReach(index);
       const offline = beamOffline(tower);
       for (const [node, material] of view.crystalMeshes) node.material = offline ? offlineCrystal : material;
-      view.previewPivot.visible = Boolean(tower?.pendingAim);
+      view.previewPivot.visible = false;
       view.beam.visible = Boolean(tower) && !offline;
       view.impact.visible = reach > 0;
       view.emitterLight.visible = view.beam.visible;
@@ -577,11 +602,17 @@ export async function createBoard(container, onViewChange) {
       view.emitterLight.intensity *= strength;
       view.impact.position.z = -reach;
       const length = Math.max(.001, tower.ray.length - emitterReach);
-      if (tower.pendingAim) {
-        const { facing, ray } = tower.pendingAim;
-        const span = Math.max(.001, ray.length - emitterReach);
+      // Extend the partner's preview when its live beam stops at an earlier crossing.
+      const partnerRay = meeting?.rays.find(ray => ray.x === tower.ray.x && ray.z === tower.ray.z);
+      const previewRay = tower.pendingAim?.ray ?? partnerRay;
+      const start = tower.pendingAim ? emitterReach : tower.ray.length;
+      view.previewPivot.visible = Boolean(previewRay && previewRay.length > start);
+      if (view.previewPivot.visible) {
+        const facing = tower.pendingAim?.facing ?? tower.facing;
+        const ray = previewRay;
+        const span = ray.length - start;
         view.previewPivot.rotation.y = -facing * Math.PI / 2;
-        view.preview.position.z = -emitterReach - span / 2;
+        view.preview.position.z = -start - span / 2;
         view.preview.scale.set(beamWidth, beamHeight, span);
         view.preview.material.uniforms.beamLength.value = span;
         view.preview.material.uniforms.combined.value = Boolean(ray.combined);
@@ -597,6 +628,10 @@ export async function createBoard(container, onViewChange) {
       if (ward.hasGroundCrossing(key, 'magma')) continue;
       const [x, z] = key.split(',').map(Number);
       markers.push({ reaction: 'magma', x, z });
+    }
+    if (meeting && !markers.some(tile => tile.reaction === meeting.reaction &&
+        Math.hypot(tile.x - meeting.x, tile.z - meeting.z) < .02)) {
+      markers.push(meeting);
     }
     syncCrossingMarkers(markers, ui.crossing, time);
   }

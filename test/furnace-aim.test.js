@@ -363,6 +363,37 @@ test('preview keeps the live reaction until commit, then the turn survives pause
   assert.ok(restored.beginAim(5));
 });
 
+test('the preview predicts the committed reaction without moving the live crossing', () => {
+  const pairs = [['fire', 'water'], ['fire', 'earth'], ['fire', 'ice'],
+    ['water', 'earth'], ['water', 'ice'], ['earth', 'ice']];
+  for (const [first, second] of pairs) {
+    const ward = setup();
+    for (const [site, element] of [[5, first], [1, second]]) {
+      ward.remove(site);
+      assert.ok(ward.addCrystal(element));
+      assert.ok(ward.build(site, ward.crystals.at(-1).id));
+      ward.pointAt(site, -2.5, -3.5);
+    }
+    const original = [...ward.crossings.values()][0];
+    const tower = ward.towers.get(5);
+    ward.beginAim(5);
+    assert.equal(tower.pendingAim.meeting.reaction, original.reaction);
+    ward.pointAt(5, -4, 0);
+    assert.equal(tower.pendingAim.meeting, undefined);
+    ward.pointAt(5, -3, -2);
+    const predicted = tower.pendingAim.meeting;
+    assert.equal(predicted.reaction, original.reaction);
+    assert.notEqual(predicted.z, original.z);
+    assert.equal([...ward.crossings.values()][0], original);
+    ward.finishAim(5, true);
+    assert.equal(ward.crossings.size, 0);
+    ward.update(2);
+    const actual = [...ward.crossings.values()][0];
+    assert.equal(actual.reaction, predicted.reaction);
+    assert.ok(Math.hypot(actual.x - predicted.x, actual.z - predicted.z) < 1e-9);
+  }
+});
+
 test('Ready previews preserve the crossing and a committed turn finishes before combat', () => {
   const ward = setup();
   ward.beginAim(5);

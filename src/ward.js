@@ -88,8 +88,12 @@ export const reactionRoles = {
   shock: 'Armor penetration', fracture: 'Armor penetration',
 };
 
+export function reactionFootprint(reaction) {
+  return reaction === 'steam' ? steamRadius : reaction === 'magma' ? magmaRadius : reactionRadius;
+}
+
 function insideReaction(tile, enemy) {
-  const radius = tile.reaction === 'steam' ? steamRadius : tile.reaction === 'magma' ? magmaRadius : reactionRadius;
+  const radius = reactionFootprint(tile.reaction);
   return Math.hypot(enemy.x - tile.x, enemy.z - tile.z) <= radius;
 }
 
@@ -535,7 +539,7 @@ export class Ward {
     const tower = this.towers.get(index);
     if (!['running', 'ready'].includes(this.phase) || !tower?.ray || tower.turn ||
         [...this.towers.values()].some(t => t.pendingAim)) return false;
-    tower.pendingAim = { facing: tower.facing, ray: { ...tower.ray } };
+    this.#previewAim(index, tower, tower.facing);
     return true;
   }
 
@@ -573,7 +577,7 @@ export class Ward {
       ray.length = Math.hypot(meeting.x - ray.x, meeting.z - ray.z);
       ray.combined = true;
     }
-    tower.pendingAim = { facing, ray };
+    tower.pendingAim = { facing, ray, meeting };
   }
 
   setBearing(index, facing) {

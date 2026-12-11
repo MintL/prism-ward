@@ -62,6 +62,8 @@ const pickups = [
   { id: 'ice', name: 'Ice crystal', crystal: 'ice', damage: 5 },
   { id: 'earth', name: 'Earth crystal', crystal: 'earth', damage: 8 },
 ];
+export const highestBaseDps = Math.max(...pickups.map(crystal => crystal.damage));
+
 // Starting values for isolated crossing tests. Shorten holds if a single tile
 // stalls a pack indefinitely; increase abrasion if no plate falls in a straightaway.
 export const golemArmor = 3;

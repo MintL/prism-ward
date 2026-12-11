@@ -3,7 +3,7 @@ import { renderResearch } from './research.js';
 import { crystalPortrait, reactionArt, gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
-import { Ward, coreCapacity, cuts, elements, inventorySize, freezeDuration, magmaDuration, maxMudDepth, mudSlowPerEntry, reactionNames, shockDamage, steamInterval, waveCount } from './ward.js';
+import { Ward, coreCapacity, cuts, elements, highestBaseDps, inventorySize, freezeDuration, magmaDuration, maxMudDepth, mudSlowPerEntry, reactionNames, shockDamage, steamInterval, waveCount } from './ward.js';
 
 import level from './furnace-level.json';
 const { sites } = level;
@@ -391,14 +391,12 @@ function inspectorCard(name, subtitle, art, rules, stats = '') {
     ${stats}`;
 }
 
-// A Fire crystal with all nine wave upgrades reaches 64 permanent DPS.
-const crystalDpsScale = 64;
-
 function crystalStats(damage) {
-  return `<div class="stats" title="Beam damage per second of contact. Shared scale: 0–${crystalDpsScale} DPS.">
+  const strongest = Math.max(highestBaseDps, ...ward.crystals.map(crystal => crystal.damage));
+  return `<div class="stats" title="Beam damage per second of contact. Shared maximum across all four elements and owned upgrades: ${strongest} DPS.">
     <span>Damage per second</span><b>${damage}</b>
-    <meter class="hud-meter" aria-label="Damage per second" aria-valuetext="${damage} damage per second"
-      max="${crystalDpsScale}" value="${damage}"></meter>
+    <meter class="hud-meter" aria-label="Damage per second" aria-valuetext="${damage} damage per second on a shared scale of 0 to ${strongest}."
+      max="${strongest}" value="${damage}"></meter>
   </div>`;
 }
 

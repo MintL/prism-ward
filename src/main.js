@@ -913,13 +913,14 @@ if (board) {
 
   let previous = performance.now();
   let elapsed = 0;
+  let crystalTime = 0;
   function frame(now) {
     // Bound a step after returning from a background tab.
     const frameSeconds = (now - previous) / 1000;
     const dt = Math.min(frameSeconds, 0.06);
     previous = now;
     if (menu.open) {
-      board.draw(ward, ui, [], 0, elapsed);
+      board.draw(ward, ui, [], 0, elapsed, crystalTime);
       requestAnimationFrame(frame);
       return;
     }
@@ -937,6 +938,7 @@ if (board) {
       gameTime += dt;
     }
     elapsed += gameTime;
+    crystalTime += frameSeconds;
     if (previousPhase !== ward.phase || previousCore !== ward.core) updateHud();
     if (previousPhase !== ward.phase) {
       const messages = {
@@ -963,7 +965,7 @@ if (board) {
       saveRun();
       lastCheckpoint = now;
     }
-    board.draw(ward, ui, events, gameTime, elapsed);
+    board.draw(ward, ui, events, gameTime, elapsed, crystalTime);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(now => {

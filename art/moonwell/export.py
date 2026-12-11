@@ -16,7 +16,7 @@ def export_catalog(sources, output):
     bpy.context.window.scene = stage
     stage.render.fps = 24
     stage.frame_start = 1
-    stage.frame_end = 49
+    stage.frame_end = previous.frame_end + 1
     stage.frame_set(1)
     for col in sources.values():
         stage.collection.children.link(col)
@@ -30,6 +30,7 @@ def export_catalog(sources, output):
         export_animations=True,
         export_animation_mode="NLA_TRACKS",
         export_force_sampling=True,
+        export_anim_slide_to_zero=True,
         export_vertex_color="MATERIAL",
         export_materials="EXPORT",
         export_cameras=False,
@@ -106,7 +107,7 @@ def main():
             for obj in col.objects:
                 if obj.animation_data:
                     for track in obj.animation_data.nla_tracks:
-                        if track.name == key + "_Walk":
+                        if track.name in (key + "_Walk", key + "_Float"):
                             for strip in track.strips:
                                 strip.repeat = 1
         export_catalog(parts, args.output)

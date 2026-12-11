@@ -496,7 +496,7 @@ export async function createBoard(container, onViewChange) {
     };
   }
 
-  function syncTowers(ward, ui, time) {
+  function syncTowers(ward, ui, time, crystalTime) {
     siteViews.forEach((view, index) => {
       const tower = ward.towers.get(index);
       const id = tower ? towerAssets[tower.element] : 'A6';
@@ -506,7 +506,7 @@ export async function createBoard(container, onViewChange) {
         view.root.add(view.actor.object);
         view.asset = id;
       }
-      view.actor.mixer?.setTime(reducedMotion ? 0 : time + index * .57);
+      view.actor.mixer?.setTime(reducedMotion ? 0 : crystalTime + index * .57);
       view.rotor.visible = Boolean(tower);
       const highlighted = tower && ui.rewardTargets?.includes(tower.crystal);
       view.outline.material = highlighted ? rewardRing : index === ui.selected || (ui.placing && !tower)
@@ -751,12 +751,12 @@ export async function createBoard(container, onViewChange) {
     },
     boardPosition,
     panBy: yardCamera.panBy,
-    draw(ward, ui, events, dt, time) {
+    draw(ward, ui, events, dt, time, crystalTime = time) {
       // Moving the window between displays can change density without a layout resize.
       if (renderer.getPixelRatio() !== window.devicePixelRatio) resize();
       coreLight.intensity = (.4 + ward.core * .17) * (reducedMotion ? 1 : 1 + .12 * Math.sin(time * 2));
       if (!reducedMotion) kit.setWaterTime(time);
-      syncTowers(ward, ui, time);
+      syncTowers(ward, ui, time, crystalTime);
       syncGround(ward);
       syncEnemies(ward, time, events);
       showEvents(events, dt);

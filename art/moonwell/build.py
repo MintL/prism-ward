@@ -17,6 +17,7 @@ assert bpy.app.background, "Use a fresh background process"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 base = Path(__file__).resolve().parent
 args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+spin_frames = 12 * 24
 library = bpy.context.scene
 library.name = "01 • Moonwell | Library"
 bpy.context.preferences.filepaths.save_version = 0
@@ -956,13 +957,16 @@ def build_towers():
         finish("Base")
         jewel(name, outline, (0, 0.716), 0.142 if i > 2 else 0.188)
         gem = finish("Jewel", (0, 0, 0.716))
-        anim(gem, "location", [(0, 0, z) for z in [0.716, 0.757, 0.716, 0.675, 0.716]], 48)
-        # A clockwise revolution viewed from above, independent of the beam heading.
-        edits = bpy.context.preferences.edit
-        interpolation = edits.keyframe_new_interpolation_type
-        edits.keyframe_new_interpolation_type = "LINEAR"
-        anim(gem, "rotation_euler", [(0, 0, 0), (0, 0, -tau)], 48)
-        edits.keyframe_new_interpolation_type = interpolation
+        bob = [0.716, 0.757, 0.716, 0.675]
+        anim(gem, "location", [(0, 0, bob[j % 4]) for j in range(25)], spin_frames)
+        anim(gem, "rotation_euler", [(0, 0, 0), (0, 0, -tau)], spin_frames)
+        data = gem.animation_data
+        channels = data.action.layers[0].strips[0].channelbag(data.action_slot)
+        for curve in channels.fcurves:
+            if curve.data_path == "rotation_euler":
+                for point in curve.keyframe_points:
+                    point.interpolation = "LINEAR"
+
 
 
 def face(x, y, z, r, ears=False):
@@ -1165,7 +1169,7 @@ for ob, length in tracks.items():
     data = ob.animation_data
     act = data.action
     lane = data.nla_tracks.new()
-    lane.name = ob.name[:2] + "_" + ("Float" if length == 48 else "Walk")
+    lane.name = ob.name[:2] + "_" + ("Float" if length != 24 else "Walk")
     strip = lane.strips.new(act.name, 1, act)
     data.action = None
     strip.extrapolation = "HOLD"
@@ -1205,7 +1209,7 @@ def setup(scene, target, offset, width=0):
     scene.view_settings.look = "AgX - Very High Contrast"
     scene.render.fps = 24
     scene.frame_start = 1
-    scene.frame_end = 49
+    scene.frame_end = spin_frames
     lights = collection(scene, "Studio • " + scene.name[:2])
     for i, (power, color, angles) in enumerate(
         [(3.2, (1, 0.757, 0.53), (32, -31, -14)), (1.05, (0.52, 0.79, 1), (-56, 28, 40))]
@@ -1606,10 +1610,9 @@ def save():
                 space.shading.use_scene_world = True
                 space.region_3d.view_perspective = "CAMERA"
                 space.region_3d.view_camera_zoom = 5
-    # Repeat the short walk cycles for the full two-second Blender preview.
+    # Repeat shorter loops through one full crystal revolution.
     for obj, length in tracks.items():
-        if length == 24:
-            obj.animation_data.nla_tracks[0].strips[0].repeat = 2
+        obj.animation_data.nla_tracks[0].strips[0].repeat = spin_frames / length
     for image in bpy.data.images:
         if image.source == "FILE":
             image.pack()

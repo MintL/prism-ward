@@ -57,6 +57,6 @@ The local preview link refused connections after its Vite server stopped. Restar
 
 The playable S-bend instances Moonwell scenery and uses the ward simulation to place the four crystal types and spawn clay constructs, golems and runners. The Fire and Earth opening at `/?opening=magma` has its own save slot. Verified the Magma inspector and [a live wave with the original HUD](../docs/art/moonwell/playable-magma.jpg). Mouse and touch swaps, save restoration and aiming passed browser checks. All 53 Node tests and the production build passed.
 
-All six Moonwell tower jewels now spin clockwise as viewed from above. Checked each exported rotation track for a full turn with every step in the same direction.
+All six Moonwell tower jewels now spin clockwise as viewed from above. Each turn takes 12 seconds at a constant 30 degrees per second, including during fast-forward. Verified all six exported rotation tracks start at zero seconds, finish at 12 and hold that angular speed between samples.
 
 Play a wave on each decorated board at default zoom in daylight and at night. Check that enemies stay visible around bends and that beam previews and active crossing markers remain readable. Record any follow-up in the [board clarity review](board-readability.md).

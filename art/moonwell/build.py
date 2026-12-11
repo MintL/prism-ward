@@ -957,7 +957,12 @@ def build_towers():
         jewel(name, outline, (0, 0.716), 0.142 if i > 2 else 0.188)
         gem = finish("Jewel", (0, 0, 0.716))
         anim(gem, "location", [(0, 0, z) for z in [0.716, 0.757, 0.716, 0.675, 0.716]], 48)
-        anim(gem, "rotation_euler", [(0, 0, a) for a in [0, 0.38, 0, -0.38, 0]], 48)
+        # A clockwise revolution viewed from above, independent of the beam heading.
+        edits = bpy.context.preferences.edit
+        interpolation = edits.keyframe_new_interpolation_type
+        edits.keyframe_new_interpolation_type = "LINEAR"
+        anim(gem, "rotation_euler", [(0, 0, 0), (0, 0, -tau)], 48)
+        edits.keyframe_new_interpolation_type = interpolation
 
 
 def face(x, y, z, r, ears=False):

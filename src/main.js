@@ -1,4 +1,3 @@
-import './style.css';
 import { renderResearch } from './research.js';
 import { crystalPortrait, reactionArt, gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
@@ -25,6 +24,7 @@ function freshWard() {
 }
 
 function revealGame() {
+  document.querySelector('.game').inert = false;
   document.documentElement.removeAttribute('data-loading');
   document.querySelector('#loading-screen').remove();
 }

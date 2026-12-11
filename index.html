@@ -2,23 +2,21 @@
 <html lang="en" data-loading><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0c1421"><title>Prism Ward</title>
-  <style>
-    html[data-loading] { background: #0c1421; }
-    html[data-loading] .game { visibility: hidden; }
-    html[data-loading] dialog, html[data-loading] dialog::backdrop { opacity: 0; pointer-events: none; }
-    #loading-screen {
-      position: fixed; inset: 0; display: grid; place-content: center;
-      justify-items: center; gap: 16px; background: radial-gradient(ellipse at center, #1a3040, #0c1421 70%);
-      color: #b7e9dc; font: 20px/1.3 Baskerville, Georgia, serif;
-    }
-    #loading-screen::before {
-      content: ""; width: 18px; height: 28px; background: linear-gradient(110deg, #c9ffed 45%, #68b7ac 46%);
-      clip-path: polygon(50% 0, 100% 42%, 63% 100%, 0 59%);
-    }
-  </style>
+  <link rel="stylesheet" href="/src/style.css">
 </head><body>
-<div id="loading-screen" role="status">Loading Prism Ward…</div>
-<main class="game">
+<div id="loading-screen" role="status">
+  <div class="hud-panel loading-panel">
+    <svg class="loading-prism" viewBox="0 0 32 44" aria-hidden="true">
+      <path fill="#79cbb9" d="M16 1 30 25 16 43 2 25Z"/>
+      <path fill="#bcebdd" d="M16 1 10 25 2 25Z"/>
+      <path fill="#397f79" d="m16 1 14 24-8-2Z"/>
+      <path fill="#549d92" d="m2 25 8 0 6 18Z"/>
+      <path fill="#305b60" d="m22 23 8 2-14 18Z"/>
+    </svg>
+    <div><h1 class="hud-title">Prism Ward</h1><p>Loading…</p></div>
+  </div>
+</div>
+<main class="game" inert>
   <div class="hud-row">
     <header class="hud-panel resources" aria-label="Ward status">
       <i data-icon="heart"></i>

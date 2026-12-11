@@ -6,6 +6,15 @@ button:disabled{cursor:default}
 button:focus-visible,.arena:focus-visible{outline:2px solid #defff5;outline-offset:2px}
 svg{display:block;width:21px;height:21px}i{display:inline-flex}
 .game{position:fixed;inset:0;isolation:isolate;overflow:hidden;--edge:10px;--hud-top:max(var(--edge),env(safe-area-inset-top));--hud-left:max(var(--edge),env(safe-area-inset-left));--hud-right:max(var(--edge),env(safe-area-inset-right))}
+/* Keep the board measurable for camera setup and hide all HUD descendants together. */
+html[data-loading] .game,
+html[data-loading] dialog,
+html[data-loading] dialog::backdrop {opacity:0;pointer-events:none}
+#loading-screen {position:fixed;inset:0;display:grid;place-items:center;background:#0c1421}
+.loading-panel {display:flex;align-items:center;gap:16px;padding:18px 24px}
+.loading-panel .hud-title {font-size:26px}
+.loading-panel p {margin-top:4px;color:var(--muted);font-size:13px}
+.loading-prism {width:32px;height:44px}
 .actions,.tree-heading{display:flex;align-items:center}
 .arena{position:absolute;inset:0;min-height:0;min-width:0;overflow:hidden}
 #viewport,#site-hotspots{position:absolute;inset:0}

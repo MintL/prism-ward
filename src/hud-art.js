@@ -40,27 +40,63 @@ export function gem([,color,outline,facets]) {
   return `<svg class="gem" viewBox="0 0 32 36" aria-hidden="true" style="color:${color}"><polygon points="${outline}" fill="currentColor" stroke="currentColor"/><polyline points="${facets}" fill="#101722" fill-opacity=".29" stroke="#fff" stroke-opacity=".7" stroke-width=".8"/></svg>`;
 }
 
+// Each reaction is one fused cut. The seam joins its two elemental faces.
+const reactionCuts = {
+  // A curling plume rises from a rounded droplet.
+  steam: ['M16 1 Q23 6 18 12 Q31 17 26 25 L16 33 6 26 Q1 20 9 13 Q15 9 16 1Z', 'M16 1 Q23 6 18 12 Q31 17 26 25 L16 33 19 23 14 17 18 11Z', 'M9 13 10 23 16 33 M14 17 10 23 19 23 26 25'],
+  // A lightning-shaped split divides two opposed points.
+  shock: ['M10 1 17 10 27 4 25 19 20 25 14 33 5 24 6 14Z', 'M27 4 25 19 20 25 14 33 18 20 12 21 20 10 16 13Z', 'M10 1 10 16 5 24 14 33 M25 19 18 20'],
+  // An icicle with a broad, water-blue crown.
+  freeze: ['M16 1 24 7 28 16 21 23 16 33 11 22 4 15 8 7Z', 'M16 1 24 7 28 16 21 23 16 33 18 17 15 10Z', 'M8 7 15 10 24 7 M4 15 11 16 15 10 18 17 28 16 M11 16 16 33'],
+  // A broad basalt shell around an exposed vein of fire.
+  magma: ['M14 2 21 8 25 6 29 22 22 29 12 33 3 24 6 12 11 16Z', 'M21 8 25 6 29 22 22 29 12 33 17 25 13 21 20 16 17 13Z', 'M14 2 12 19 6 12 M3 24 13 21 M20 16 26 17 29 22 M17 25 22 29'],
+  // A low, layered stone with a blue channel across its crown.
+  mud: ['M13 5 22 6 28 13 30 22 23 29 10 32 2 23 5 12Z', 'M2 23 5 17 12 18 19 14 28 13 30 22 23 29 10 32Z', 'M13 5 11 12 5 17 M11 12 19 14 22 6 M2 23 11 25 20 20 30 22 M11 25 10 32'],
+  // Two jagged mineral faces lock along a fault.
+  fracture: ['M9 3 15 9 22 2 25 12 29 16 25 26 16 33 5 27 3 16Z', 'M22 2 25 12 29 16 25 26 16 33 19 23 13 22 20 14 15 15Z', 'M9 3 10 16 3 16 M10 16 13 22 5 27 M20 14 29 16 M19 23 25 26'],
+};
+
+export function reactionArt(reaction, first, second) {
+  const [outline, face, facets] = reactionCuts[reaction];
+  const art = `<g stroke-linejoin="round"><path d="${outline}" fill="${first[1]}" stroke="${first[1]}" stroke-width=".8"/>
+    <path d="${face}" fill="${second[1]}"/><path d="${facets}" fill="none" stroke="#fff4d8" stroke-opacity=".8" stroke-width=".55"/>
+    </g>`;
+  const shading = `<linearGradient id="reaction-shading-${reaction}" x2=".65" y2="1">
+    <stop stop-color="#fff" stop-opacity=".55"/><stop offset=".48" stop-opacity="0"/><stop offset="1" stop-color="#101722" stop-opacity=".45"/>
+  </linearGradient>`;
+  return {
+    gem: `<svg class="gem" viewBox="0 0 32 36" aria-hidden="true">${art}</svg>`,
+    portrait: socketPortrait(second[1], art + `<path d="${outline}" fill="url(#reaction-shading-${reaction})"/>`, shading, 'reaction-brass'),
+  };
+}
+
 // Enlarged specimen on the inspector's metal socket.
 export function crystalPortrait([, color, outline, facets]) {
+  const stone = `<polygon points="${outline}" fill="url(#stone-face)" stroke="currentColor" stroke-width=".8"/>
+    <polyline points="${facets}" fill="#101722" fill-opacity=".26" stroke="#fff4d8" stroke-opacity=".8" stroke-width=".55"/>`;
+  const shading = `<linearGradient id="stone-face" x2=".8" y2="1">
+    <stop stop-color="#fff"/><stop offset=".42" stop-color="currentColor"/><stop offset="1" stop-color="#263444"/>
+  </linearGradient>`;
+  return socketPortrait(color, stone, shading, 'crystal-brass');
+}
+
+function socketPortrait(color, stone, shading, brassId) {
   return `<svg class="portrait" viewBox="0 0 94 112" aria-hidden="true" style="color:${color}">
     <defs>
-      <linearGradient id="stone-face" x2=".8" y2="1">
-        <stop stop-color="#fff"/><stop offset=".42" stop-color="currentColor"/><stop offset="1" stop-color="#263444"/>
-      </linearGradient>
-      <linearGradient id="brass">
+      ${shading}
+      <linearGradient id="${brassId}">
         <stop stop-color="#69422c"/><stop offset=".32" stop-color="#f8d398"/><stop offset=".6" stop-color="#a7643b"/><stop offset="1" stop-color="#513426"/>
       </linearGradient>
     </defs>
     <path d="M10 88 23 74H71L84 88V98L68 106H26L10 98Z" fill="#121820" stroke="#080e13" stroke-width="3"/>
     <path d="M10 88 23 74H71L84 88 68 96H26Z" fill="#53616a"/>
-    <path d="M10 89 26 97H68L84 89V94L68 102H26L10 94Z" fill="url(#brass)"/>
+    <path d="M10 89 26 97H68L84 89V94L68 102H26L10 94Z" fill="url(#${brassId})"/>
     <path d="M19 79 30 67H64L75 79V86L63 92H31L19 86Z" fill="#26313b" stroke="#101720" stroke-width="2"/>
-    <ellipse cx="47" cy="76" rx="26" ry="10" fill="#101821" stroke="url(#brass)" stroke-width="4"/>
+    <ellipse cx="47" cy="76" rx="26" ry="10" fill="#101821" stroke="url(#${brassId})" stroke-width="4"/>
     <ellipse cx="47" cy="76" rx="18" ry="6" fill="currentColor"/>
     <g transform="translate(9 1) scale(2.375)" stroke-linejoin="round">
-      <polygon points="${outline}" fill="url(#stone-face)" stroke="currentColor" stroke-width=".8"/>
-      <polyline points="${facets}" fill="#101722" fill-opacity=".26" stroke="#fff4d8" stroke-opacity=".8" stroke-width=".55"/>
+      ${stone}
     </g>
-    <path d="M22 72 33 79 37 87 26 83ZM72 72 61 79 57 87 68 83Z" fill="url(#brass)"/>
+    <path d="M22 72 33 79 37 87 26 83ZM72 72 61 79 57 87 68 83Z" fill="url(#${brassId})"/>
   </svg>`;
 }

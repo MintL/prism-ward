@@ -1,6 +1,6 @@
 import './style.css';
 import { renderResearch } from './research.js';
-import { crystalPortrait, gem, icon, specimens } from './hud-art.js';
+import { crystalPortrait, reactionArt, gem, icon, specimens } from './hud-art.js';
 import { createBoard } from './board.js';
 import { bindCameraInput } from './camera-input.js';
 import { Ward, coreCapacity, cuts, elements, inventorySize, freezeDuration, magmaDuration, maxMudDepth, mudSlowPerEntry, reactionNames, shockDamage, steamInterval, waveCount } from './ward.js';
@@ -316,12 +316,12 @@ const siteButtons = sites.map((_, index) => {
 const crossingInfo = document.querySelector('#crossing-info');
 const crossingButtons = new Map();
 const crossingDetails = {
-  steam: ['Fire + Water', 'Hot steam scalds every enemy that enters the cloud. The longer they stay, the more it hurts.'],
-  shock: ['Fire + Ice', 'A sudden blast of heat and cold hurts enemies even through armor.'],
-  freeze: ['Water + Ice', 'Enemies get soaked and freeze in place for a moment.'],
-  magma: ['Fire + Earth', 'A pool of molten rock burns enemies as they cross it. It stays hot for a while after the beams move apart.'],
-  mud: ['Water + Earth', 'Each enemy churns up the mud, slowing down the ones behind it.'],
-  fracture: ['Ice + Earth', 'The crossing shatters enemy armor, leaving them open to the next attack.'],
+  steam: ['Fire + Water', tile => `Deal <b>${Number(tile.steamDamage.toFixed(2))} damage</b> on entry. Repeat every <b>${steamInterval} seconds</b> while the enemy stays in the cloud.`],
+  shock: ['Fire + Ice', () => `Deal <b>${shockDamage} damage</b> on entry. Ignores armor.`],
+  freeze: ['Water + Ice', () => `Soak entering enemies and <b>freeze</b> them for <b>${freezeDuration} seconds</b>.`],
+  magma: ['Fire + Earth', tile => `Deal <b>${Number(tile.magmaDps.toFixed(2))} damage per second</b> to enemies in the pool. The pool lingers for <b>${magmaDuration} seconds</b> after the beams separate.`],
+  mud: ['Water + Earth', () => `Slow the first enemy by <b>${Math.round(mudSlowPerEntry * 100)}%</b>. Each entry deepens the mud, up to <b>${Math.round(maxMudDepth * mudSlowPerEntry * 100)}% slow</b>.`],
+  fracture: ['Ice + Earth', () => 'Strip <b>all armor</b> from each enemy that enters.'],
 };
 
 function updateCrossingControls() {
@@ -331,12 +331,8 @@ function updateCrossingControls() {
   details.hidden = Boolean(selected || targeting);
   if (selected) {
     const [pair, effect] = crossingDetails[selected.reaction];
-    const gems = pair.split(' + ').map(name => gem(specimenFor(name.toLowerCase()))).join('');
-    crossingInfo.innerHTML = `
-      <div class="reaction-gems" aria-hidden="true">${gems}</div>
-      <div class="identity"><strong>${reactionNames[selected.reaction]}</strong><small>${pair}</small></div>
-      ${reactionStats(selected)}
-      <p>${effect}</p>`;
+    const art = reactionArt(selected.reaction, ...pair.split(' + ').map(name => specimenFor(name.toLowerCase())));
+    crossingInfo.innerHTML = reactionCard(reactionNames[selected.reaction], pair, art, effect(selected));
   }
   for (const [key, button] of crossingButtons) {
     if (ward.crossings.has(key)) continue;
@@ -388,18 +384,10 @@ function layoutBoard() {
   }
 }
 
-function reactionStats(tile) {
-  const timing = ['Trigger', 'On entry'];
-  const rowsForReaction = {
-    magma: () => [['Damage', Number(tile.magmaDps.toFixed(2)) + ' DPS'], ['Lingers', magmaDuration + ' s']],
-    steam: () => [['Pulse damage', Number(tile.steamDamage.toFixed(2))], ['Interval', steamInterval + ' s']],
-    shock: () => [['Damage', shockDamage], timing],
-    freeze: () => [['Freeze duration', freezeDuration + ' s'], timing],
-    mud: () => [['Max slow', Math.round(maxMudDepth * mudSlowPerEntry * 100) + '%'], timing],
-    fracture: () => [['Armor removed', '100%'], timing],
-  };
-  return `<div class="stats">${rowsForReaction[tile.reaction]().map(([label, value], index) =>
-    statRow(label, value, { secondary: index === 1 })).join('')}</div>`;
+function reactionCard(name, pair, art, rules) {
+  return `<div class="identity"><strong>${name}</strong><small>${pair}</small></div>
+    <div class="card-art">${art.gem}${art.portrait}</div>
+    <p class="card-rules">${rules}</p>`;
 }
 
 function statRow(label, value, { secondary = false, meter = '', title = '' } = {}) {

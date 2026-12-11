@@ -413,7 +413,9 @@ function inspectCrystal(crystal) {
     !placed ? 'Select an empty pedestal to place this crystal.' : beamEffects[crystal.element];
   const specimen = specimenFor(crystal.element);
   const art = { gem: gem(specimen), portrait: crystalPortrait(specimen) };
-  details.innerHTML = inspectorCard(elements[crystal.element], crystal.cut?.name, art, hint, crystalStats(crystal.damage));
+  const cut = crystal.cut;
+  const cutInfo = cut ? `<span class="cut-effect"><b>${cut.name}:</b> ${cut.description}${cut.bonus ? ' Included in the DPS below.' : ''}</span>` : '';
+  details.innerHTML = inspectorCard(elements[crystal.element], cut?.name, art, hint + cutInfo, crystalStats(crystal.damage));
 }
 
 function updateControls() {

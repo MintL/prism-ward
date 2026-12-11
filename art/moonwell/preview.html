@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moonwell · Prism Ward</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; display:grid; grid-template-rows:auto minmax(0,1fr); height:100dvh;
+    background:#13212e; color:#f6e2cb; font:15px "Avenir Next",system-ui,sans-serif }
+  header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 16px; border-bottom:1px solid #ae8054 }
+  strong { margin-right:12px; font-size:17px }
+  button,select { color:#b8efdF; background:#1b3242; border:1px solid #77918d; border-radius:4px;
+    font:inherit; padding:5px 10px; cursor:pointer; min-height:36px }
+  select { margin-right:auto; max-width:100% }
+  button:hover,select:hover { border-color:#ffca95 }
+  button[aria-pressed=true] { background:#e4ad76; color:#13212e }
+  main,canvas { width:100%; height:100%; min-width:0; display:block }
+  output { position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%) }
+  @media(max-width:580px){header{padding:8px}strong{display:none}select{flex:1 1 100%}button{flex:1}}
+</style>
+<header>
+  <strong>Moonwell</strong>
+  <select id="view" aria-label="View a layout or asset" disabled>
+    <option value="s-bend">S-bend</option><option value="hairpin">Hairpin</option>
+  </select>
+  <button id="light" aria-pressed="false">Night</button>
+  <button id="pause">Pause</button>
+  <button id="reset">Reset view</button>
+</header>
+<main><output>Loading Moonwell…</output></main>
+<script type="module" src="./preview.js"></script>
+</html>

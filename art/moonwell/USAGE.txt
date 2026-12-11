@@ -1,0 +1,105 @@
+MOONWELL  /  Prism Ward
+=======================
+
+Quick look
+----------
+Open Moonwell.blend in Blender 5.2. The first scene holds the 42 editable
+collections side by side. Use the scene menu for the S-bend, hairpin or
+character lineup. Press Space to preview the NLA loops. Enable overlays
+to see the empties and selection outlines. All five image maps are packed.
+
+For the Three.js viewer run npm run dev from the project root and visit
+/art/moonwell/preview.html on the printed server. Drag to orbit, scroll to
+zoom and use the selector to inspect a single asset. Try Night and Pause.
+The game entry point stays separate. The Blender S-bend Demo collection
+illustrates a Magma crossing. Combat logic and effects belong to the game.
+
+Making a board in Blender
+-------------------------
+Save a copy. In a new scene use Add > Collection Instance to place pieces
+from the library. You can also duplicate instance empties in a test scene.
+The origin of each collection compensates for its position on the display.
+Edit geometry inside its source collection to update every instance. Keep
+the root name, custom asset ID, collection offset and animation tracks.
+
+  A1–A3   One-unit paving at Z=0. Turn A3 to mark the route. A4 and A5
+          trim the outside edges and corners. A6 is an empty build site.
+  B1–B6   Two-cell arch, pier, one-cell arch, bracket, wall and end post.
+          At a build site place B4 and either A6 or one F asset at the
+          same position. Rotate the bracket toward the road.
+  C1–C6   Entrance, core, runestone, arcade, column and spring. Keep the
+          taller scenery across the water, clear of the active crystals.
+  D1–D6   Bank, headland, cliff, pool, waterfall and splash. D4 is 2×2.
+          Scale it by 4 in the horizontal plane for an 8×8 water tile.
+  E1–E6   Moss, ivy, grass, daisies, lupines and loose rocks.
+  F1–F6   Fire, Water, Earth, Ice, Lightning and Light include their sockets.
+  G1–G6   Clay, Golem, Runner, Shieldbearer, Splitter and Wraith. Walk or
+          float loops stay in place so the game can move the root.
+
+Export from a saved copy
+------------------------
+Run these from the project root with Blender 5.2 on PATH. Use your own
+file, scene and output names. Each command overwrites its output only.
+
+  blender -b art/moonwell/Moonwell.blend --python-exit-code 1 --python art/moonwell/export.py -- my-board.json --scene "02 • Moonwell | S-bend"
+  blender -b art/moonwell/Moonwell.blend --python-exit-code 1 --python art/moonwell/export.py -- my-kit.glb
+
+The first command exports collection placements and derives build sites.
+Keep rotations around Blender Z and scales positive. The exporter skips
+loose meshes, cameras, demo effects and lights. It does not infer a route.
+Set the gameplay route separately. Only re-export the catalog if the
+library itself changes. The second command removes the display offsets
+in memory, preserving the saved file. Do not export the display scene as
+a whole from Blender's File menu.
+
+Using the kit in Three.js
+-------------------------
+Paths below assume an ES module next to moonwell.js in this Vite project.
+The GLB contains 42 overlapping prototypes at the origin. Pick individual
+roots by ID or use buildLevel to instance repeated scenery.
+
+  import { loadMoonwell } from './moonwell.js';
+  import layout from './s-bend.json';
+
+  const kit = await loadMoonwell();
+  const level = kit.buildLevel(layout);
+  scene.add(level.group);
+
+  // In your render loop, with times in seconds
+  level.update(deltaSeconds);
+  kit.setWaterTime(elapsedSeconds);
+
+  // For a separate, independently animated asset
+  const fire = kit.create('F1');
+  scene.add(fire.object);
+  fire.object.position.set(x, 0, z);
+  const beam = fire.object.getObjectByName('F1_Beam');
+  // Call fire.mixer.update(deltaSeconds) each frame for this standalone gem.
+
+kit.ids lists the available IDs. Each root has userData.asset and
+userData.label. A6 and F1–F6 have Seat and Beam children prefixed with the
+ID and an underscore. B4_Mount and C2_Heart also exist on individual parts.
+Static batches omit empties. Use kit.create(id) when you need the hierarchy.
+Each layout row is [id, x, y, z, yawRadians, scaleX, scaleY, scaleZ] in
+Three.js coordinates. Blender (x, y, z) maps to Three.js (x, z, -y).
+Call level.dispose() when switching layouts. Remove standalone objects
+and call kit.dispose() after the last user of its shared resources exits.
+
+Rebuild the original designs
+----------------------------
+build.py recreates the library, layouts and renders from their procedural
+sources, textures and src/furnace-level.json. Back up hand edits first.
+Run in a new background process. Remove the render names for a faster build.
+
+  blender -b -t 8 --factory-startup --python-exit-code 1 --python art/moonwell/build.py -- export save intake hairpin wide library lineup
+
+The supplied catalog was optimized with glTF Transform CLI 4.5.1. Preserve
+empty leaf nodes because they carry attachment points.
+
+  gltf-transform prune art/moonwell/moonwell.glb /tmp/moon-prune.glb --keep-leaves true --keep-attributes false
+  gltf-transform weld /tmp/moon-prune.glb art/moonwell/moonwell.glb
+  gltf-transform validate art/moonwell/moonwell.glb
+  node --test test/moonwell.test.js
+
+See textures/prompts.txt for the ImageGen prompts and renders/library.png
+for the illustrated index.

@@ -1,0 +1,18 @@
+Built-in ImageGen, one image per suffix. JPEG copies at 512 px for Blender and glTF.
+
+Create a single square 1024x1024 seamless tileable albedo texture for a polished hand-painted stylized 3D fantasy game, Moonwell. Full bleed flat orthographic material scan, evenly lit, no border, no directional shadows, no objects, no environment, no writing. Tile all four edges. Elegant restrained painterly strokes and simplified shapes, quiet low-frequency detail.
+
+limestone
+One continuous surface of creamy warm ivory limestone, pale vanilla, toasted almond and faint white mineral flecks. Luminous. Subtle patches of broad angular facets gently hand-brushed into each other, a few very fine short hairline mineral veins. No seams, no bricks, NO tiles, no grout lines, no large cracks.
+
+slate
+One continuous surface of light cool blue-grey slate with gentle irregular periwinkle and muted warm grey mineral facets, restrained angular hand-painted planes, a few delicate white hairline fissures. NOT paving, no blocks, no divisions or tile outlines, no big cracks.
+
+pool
+Top-down open clear turquoise tropical spring pool with a subtle irregular network of luminous, soft aqua sun caustics over a teal blue base. About 9 caustic cells across. Fine glints, translucent tonal variation. No shoreline, no foam.
+
+cascade
+A front-facing texture for a flowing vertical waterfall. Entire image filled edge-to-edge with a sheet of bright turquoise blue water. Elegant slender organic white and ice-cyan silky trailing vertical glints streaking down through richer blue-green and pale cyan bands, broad painterly light ribbons with white flicks. All flow vertically. No horizon, rocks, top or bottom, no splash.
+
+portal (standalone prompt)
+Full bleed texture asset for a 3D game. Square 1:1, flat straight-on view of an otherworldly luminous cyan magical portal SURFACE ONLY. A close-up of energy, abstract. Entire frame is saturated deep blue teal at the upper and outer borders fading into a softly luminous tropical turquoise middle and an intense bright white cyan near the lower center at ground level. Inside it, subtle translucent layered vertical faceted ribbons of aqua light, thin elegant upward trailing wisps of white-blue light, a handful of tiny floating soft gold and nearly white pinpricks, faint stylized painted atmospheric magic. Bold clean graphic painterly shapes, rich saturated turquoise and swimming pool blue, like an enchanted spring. Do not depict an object, no arch geometry, no border, no frame, no horizon, no emblem, no text, no runes, no circle, no lines at the edges. This full square image will be mapped onto a polygon in Blender.

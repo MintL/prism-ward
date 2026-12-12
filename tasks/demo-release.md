@@ -25,6 +25,6 @@ When the campaign playtest passes, identify the release revision and intended ha
 
 ## Verification
 
-The current playtest is in the private GitHub repository `MintL/prism-ward`. All 56 tests passed locally and the production build resolved its entry assets under `/prism-ward/`. The Pages workflow builds from `main` and publishes `dist`. GitHub rejected Pages activation on the current account plan (HTTP 422). Once private-repository Pages is available, select GitHub Actions in the repository’s Pages settings, run Publish Prism Ward on `main`, and verify the live game.
+The [current playtest](https://mintl.github.io/prism-ward/) is hosted on GitHub Pages from the public repository `MintL/prism-ward`. Pushes to `main` build and publish `dist`. All 56 tests passed locally. The deployed page, JavaScript, stylesheet and Moonwell model returned HTTP 200.
 
 Open the packaged build in a clean browser profile and finish the final level through normal play. Reopen the build and verify unlocks, replay and progress recovery.

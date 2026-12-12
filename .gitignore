@@ -1,3 +1,20 @@
 node_modules/
 dist/
 *.local
+
+# Local tooling and attachments
+.DS_Store
+.codex-attachments/
+.ruff_cache/
+__pycache__/
+.env
+.env.*
+!.env.example
+
+# Generated test reports, recordings and browser traces
+test-results/
+playwright-report/
+playwright/.cache/
+blob-report/
+coverage/
+/output/playwright/

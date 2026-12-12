@@ -18,3 +18,11 @@ playwright/.cache/
 blob-report/
 coverage/
 /output/playwright/
+
+# Local Moonwell viewer and generated art previews
+/art/moonwell/Moonwell.html
+/art/moonwell/preview.html
+/art/moonwell/preview.js
+/art/moonwell/build-preview.mjs
+/art/moonwell/renders/
+/output/pdf/moonwell-kit.pdf
